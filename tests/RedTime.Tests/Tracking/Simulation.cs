@@ -14,7 +14,7 @@ internal sealed class Simulation
     public static readonly TrackedApp Game = new(1, AppKind.Game, "Jeu", AppStatus.Tracked, null);
     public static readonly TrackedApp Software = new(2, AppKind.Software, "Logiciel", AppStatus.Tracked, null);
 
-    private readonly TrackerEngine _engine = new(TimeSpan.FromMinutes(5));
+    private readonly TrackerEngine _engine = new() { IdleThreshold = TimeSpan.FromMinutes(5) };
     private readonly Dictionary<long, RunningApp> _running = [];
     private readonly Dictionary<long, DateTimeOffset?> _exits = [];
     private DateTimeOffset _utc = Origin;
@@ -39,6 +39,13 @@ internal sealed class Simulation
     {
         _running[app.Id] = new RunningApp(app, _utc);
         return foreground ? Focus(app) : this;
+    }
+
+    /// <summary>L'app est déjà lancée depuis un moment quand RedTime la reconnaît.</summary>
+    public Simulation OpenSince(TrackedApp app, double startedAt)
+    {
+        _running[app.Id] = new RunningApp(app, Origin.AddSeconds(startedAt));
+        return Observe();
     }
 
     public Simulation Close(TrackedApp app, bool exactTime = true)

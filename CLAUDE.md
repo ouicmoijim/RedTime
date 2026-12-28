@@ -2,7 +2,7 @@
 
 Application Windows qui mesure le temps passé sur les jeux **et** les logiciels, y compris ce que Steam ne voit pas : jeux lancés dans un émulateur, Lightroom, Affinity, etc. Elle tourne en arrière-plan et s'ouvre pour montrer des statistiques.
 
-**État : étape 1 construite** (moteur de suivi); il reste à l'utilisateur à faire l'essai réel décrit dans le plan. RedTime compte les jeux Steam, Lightroom Classic et Affinity. Les émulateurs arrivent à l'étape 2. Le plan de réalisation est dans [docs/PLAN.md](docs/PLAN.md). Mettre cette ligne à jour à la fin de chaque phase.
+**État : étapes 1 et 2 construites** (moteur de suivi, émulateurs et classement); il reste à l'utilisateur à faire les essais réels décrits dans le plan. RedTime compte les jeux Steam, les jeux lancés dans Fritchii, yuzu et Ryujinx, Lightroom Classic, Affinity et MATLAB. Les autres apps attendent dans « À classer ». Les statistiques arrivent à l'étape 3. Le plan de réalisation est dans [docs/PLAN.md](docs/PLAN.md). Mettre cette ligne à jour à la fin de chaque phase.
 
 ## Pourquoi ce projet existe
 
@@ -29,7 +29,7 @@ Steam compte bien le temps de ses propres jeux, mais rien d'autre. Le besoin pr�
 
 Ces règles définissent le produit. Ne pas les changer sans l'accord de l'utilisateur.
 
-- **Jeux : temps ouvert par défaut. Logiciels : temps actif par défaut.** Les deux mesures sont toujours enregistrées; le réglage choisit seulement laquelle afficher, et il se change app par app.
+- **Jeux : temps ouvert par défaut. Logiciels : temps actif par défaut.** Les deux mesures sont toujours enregistrées; le réglage choisit seulement laquelle afficher. Il se change pour tous les logiciels à la fois ou app par app, et s'applique aussi au temps déjà enregistré.
 - **Pas de détection d'inactivité pour les jeux.** `GetLastInputInfo` ignore les manettes : un joueur à la manette paraîtrait inactif.
 - **Logiciels : pause après 5 minutes** sans clavier ni souris (réglable).
 - **Veille, hibernation ou session verrouillée : rien ne compte.**
@@ -100,10 +100,10 @@ tests/RedTime.Tests                    Tests, surtout sur Core.
 
 Dépendances permises : `Agent → Platform → Core` et `App → Platform → Core`. `Agent` et `App` ne se référencent pas. `Core` ne dépend de rien, ce qui permet de tester tout le comptage avec une horloge simulée.
 
-**Échanges.** Chaque programme a une fenêtre invisible au nom connu, et l'autre lui poste un message (`InstanceSignal`). Les données passent par la base SQLite en mode WAL : l'agent écrit, la fenêtre lit.
+**Échanges.** Chaque programme a une fenêtre invisible au nom connu, et l'autre lui poste un message (`InstanceSignal`). Les données passent par la base SQLite en mode WAL : l'agent écrit les sessions, la fenêtre écrit les réglages et le classement des apps, puis le signale (`ConfigChanged`).
 
 - Lancer `RedTime.exe` une seconde fois ramène la fenêtre du premier.
-- Fermer la fenêtre ne quitte pas RedTime. « Quitter » dans le menu de l'icône arrête les deux programmes.
+- Fermer la fenêtre ne quitte pas RedTime. « Éteindre », dans le menu de l'icône ou sous le bouton d'alimentation de la fenêtre, arrête les deux programmes.
 - La fenêtre lancée seule démarre l'agent.
 
 Trajet d'une mesure :
@@ -119,9 +119,12 @@ Vérifiés sur la machine cible le 2026-12-28, sauf mention contraire.
 
 - **Fritchii s'exécute sous le nom `lichii.exe`**, sans nom de produit dans ses métadonnées. Format du titre avec un jeu lancé :
   `Fritchii | v5.7 | Clang 22.1.8 | <Nom du jeu> (64-bit) | Nvidia`
+- **Le titre de Fritchii suit le même format que celui de yuzu.** Il est fait de morceaux séparés par `|`, dont le nombre change avec les versions : chercher `Jeu (64-bit)`, jamais une position.
 - **Un même émulateur peut être installé en plusieurs copies**, une par dossier de jeu. Le reconnaître par **nom d'exécutable**, jamais par chemin complet.
 - **Affinity est une app du Microsoft Store (MSIX).** Son chemin contient le numéro de version et change à chaque mise à jour. L'identifier par *package family name* : `Canva.Affinity_8a0j1tnjnt4a4`.
 - **Steam garde les temps de jeu en local** dans `userdata/<id>/config/localconfig.vdf` (clés `Playtime` et `LastPlayed`). Aucune clé d'API requise. Fichier en lecture seule pour nous.
+- **MATLAB a deux exécutables** : `MATLAB.exe` (calcul et fenêtre principale) et `MATLABWindow.exe` (autres fenêtres). `MathWorksServiceHost` tourne en permanence, même sans MATLAB : ne pas le suivre.
+- **Le PID 0 veut dire deux choses** : aucune fenêtre au premier plan, et le processus inactif de Windows. Ne jamais l'associer à une app.
 - **Un PID est réutilisé par Windows.** `ProcessTable` garde un accès ouvert sur chaque processus suivi, ce qui réserve son numéro et donne son heure de fin exacte.
 - **Windows fait tourner ses propres programmes sous l'identité d'une app du Store** (`RuntimeBroker.exe`, `dllhost.exe`). Ils survivent 30 secondes à l'app, ou tournent sans elle pour un aperçu de fichier. `AppResolver` ignore l'identité de tout ce qui vient de `System32` ou `SysWOW64`.
 - **Steam vend aussi des logiciels** (Blender, Krita). Ils seraient comptés comme des jeux sans la liste de `Presets`.
@@ -154,10 +157,13 @@ Vérifiés sur la machine cible le 2026-12-28, sauf mention contraire.
 dotnet build
 dotnet test
 dotnet run --project src/RedTime.Agent -- --data-dir .devdata
-./build/publish.ps1   # version finale dans artifacts/RedTime, agent natif compris
+./build/publish.ps1               # version finale dans artifacts/RedTime, agent natif compris
+./build/publish.ps1 -Name Essai   # à part, quand l'utilisateur se sert de artifacts/RedTime
 ```
 
 Publier depuis PowerShell : Git Bash perd la variable `ProgramFiles(x86)`, et la compilation native échoue. Mesurer les ressources seulement sur la version publiée.
+
+L'utilisateur se sert souvent de la version dans `artifacts/RedTime` : ne pas l'arrêter ni la remplacer sans son accord.
 
 ## Façon de travailler
 

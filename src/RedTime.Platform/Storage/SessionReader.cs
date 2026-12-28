@@ -11,15 +11,17 @@ public sealed class SessionReader(SqliteConnection connection)
     private static readonly TimeSpan s_staleAfter = TimeSpan.FromSeconds(45);
 
     /// <summary>Sessions des apps suivies qui touchent <paramref name="range"/>, de la plus ancienne à la plus récente.</summary>
-    public IReadOnlyList<SessionRecord> Load(Interval range, DateTimeOffset now)
+    public IReadOnlyList<SessionRecord> Load(Interval range, DateTimeOffset now, CountingRules? rules = null)
     {
+        rules ??= CountingRules.Default;
         var rows = new List<Row>();
         using (var command = connection.CreateCommand())
         {
-            command.CommandText = """
-                SELECT a.id, a.kind, a.name, a.status, a.steam_appid, s.id, s.start_utc, s.end_utc, s.last_seen_utc
+            command.CommandText = $"""
+                SELECT s.id, s.start_utc, s.end_utc, s.last_seen_utc, h.name, {AppCatalog.Columns}
                 FROM sessions s
                 JOIN apps a ON a.id = s.app_id
+                LEFT JOIN apps h ON h.id = s.host_app_id
                 WHERE s.start_utc < $to AND coalesce(s.end_utc, s.last_seen_utc) >= $from AND a.status = 'tracked'
                 ORDER BY s.start_utc
                 """;
@@ -27,12 +29,13 @@ public sealed class SessionReader(SqliteConnection connection)
             using var reader = command.ExecuteReader();
             while (reader.Read())
             {
-                var end = ReadEnd(reader, 7, FromUnix(reader.GetInt64(8)), now, out var isOpen);
+                var end = ReadEnd(reader, 2, FromUnix(reader.GetInt64(3)), now, out var isOpen);
                 rows.Add(new Row(
-                    AppCatalog.ReadApp(reader, 0),
-                    reader.GetInt64(5),
-                    new Interval(FromUnix(reader.GetInt64(6)), end),
-                    isOpen));
+                    AppCatalog.ReadApp(reader, 5),
+                    reader.GetInt64(0),
+                    new Interval(FromUnix(reader.GetInt64(1)), end),
+                    isOpen,
+                    reader.IsDBNull(4) ? null : reader.GetString(4)));
             }
         }
 
@@ -40,7 +43,11 @@ public sealed class SessionReader(SqliteConnection connection)
         return rows.ConvertAll(row =>
         {
             var active = spans.GetValueOrDefault(row.SessionId);
-            return new SessionRecord(row.App, row.Open, active.Spans ?? [], row.IsOpen, active.IsOpen);
+            return new SessionRecord(row.App, row.Open, active.Spans ?? [], row.IsOpen, active.IsOpen)
+            {
+                HostName = row.HostName,
+                Counting = rules.ModeOf(row.App),
+            };
         });
     }
 
@@ -90,5 +97,5 @@ public sealed class SessionReader(SqliteConnection connection)
 
     private static DateTimeOffset FromUnix(long seconds) => DateTimeOffset.FromUnixTimeSeconds(seconds);
 
-    private sealed record Row(TrackedApp App, long SessionId, Interval Open, bool IsOpen);
+    private sealed record Row(TrackedApp App, long SessionId, Interval Open, bool IsOpen, string? HostName);
 }

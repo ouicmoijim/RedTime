@@ -56,6 +56,7 @@ public class PlatformTests
     [InlineData(InstanceCommand.UiClosed)]
     [InlineData(InstanceCommand.Quit)]
     [InlineData(InstanceCommand.DataChanged)]
+    [InlineData(InstanceCommand.ConfigChanged)]
     public void Chaque_commande_survit_a_l_aller_retour(InstanceCommand command)
     {
         Assert.True(InstanceSignal.TryParse(InstanceSignal.ToMessage(command), out var parsed));

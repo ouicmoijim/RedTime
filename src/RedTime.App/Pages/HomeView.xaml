@@ -70,7 +70,7 @@
             <TextBlock.Style>
               <Style TargetType="TextBlock">
                 <Style.Triggers>
-                  <DataTrigger Binding="{Binding IsSoftware}" Value="True">
+                  <DataTrigger Binding="{Binding CountsOpen}" Value="False">
                     <Setter Property="Foreground" Value="{StaticResource TextSoft}" />
                   </DataTrigger>
                 </Style.Triggers>
@@ -81,7 +81,7 @@
             <TextBlock.Style>
               <Style TargetType="TextBlock">
                 <Style.Triggers>
-                  <DataTrigger Binding="{Binding IsSoftware}" Value="False">
+                  <DataTrigger Binding="{Binding CountsOpen}" Value="True">
                     <Setter Property="Foreground" Value="{StaticResource TextSoft}" />
                   </DataTrigger>
                 </Style.Triggers>
@@ -120,7 +120,7 @@
           <TextBlock Grid.Column="2" Text="{x:Static app:Strings.ColumnActive}" Foreground="{StaticResource TextSoft}" FontSize="13" TextAlignment="Right" />
         </Grid>
         <ItemsControl ItemsSource="{Binding Today}" ItemTemplate="{StaticResource TodayRow}" Focusable="False" />
-        <TextBlock Style="{StaticResource Soft}" FontSize="13" Text="{x:Static app:Strings.CountingNote}" Margin="0,16,0,0" />
+        <TextBlock Style="{StaticResource Soft}" FontSize="13" Text="{Binding CountingNote}" Margin="0,16,0,0" />
       </StackPanel>
 
       <StackPanel MaxWidth="520" Margin="48" VerticalAlignment="Center" HorizontalAlignment="Center"

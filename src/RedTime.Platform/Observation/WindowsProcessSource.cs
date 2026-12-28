@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using RedTime.Core.Tracking;
 using Windows.Win32;
 using Windows.Win32.Foundation;
@@ -43,6 +44,8 @@ public sealed unsafe class WindowsProcessSource : IProcessSource
         return handle.IsNull ? null : new WindowsProcess(handle);
     }
 
+    public IReadOnlyList<string> Titles(uint processId) => OpenWindows.TitlesOf(processId);
+
     private sealed class WindowsProcess(HANDLE handle) : IProcessHandle
     {
         private const uint StillActive = 259;
@@ -76,6 +79,21 @@ public sealed unsafe class WindowsProcessSource : IProcessSource
                     return PInvoke.GetPackageFamilyName(_handle, &length, text) == WIN32_ERROR.ERROR_SUCCESS && length > 1
                         ? new string(text, 0, (int)length - 1)
                         : null;
+                }
+            }
+        }
+
+        public string? Description
+        {
+            get
+            {
+                try
+                {
+                    return Path is { } path ? FileVersionInfo.GetVersionInfo(path).FileDescription : null;
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    return null;
                 }
             }
         }

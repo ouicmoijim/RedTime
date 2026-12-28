@@ -6,7 +6,7 @@ Plan de réalisation destiné à Claude. Les règles de comptage, la pile techni
 
 - [x] Phase 0 : Squelette
 - [ ] Phase 1 : Moteur de suivi (construit; reste un essai réel par l'utilisateur, voir la phase 1)
-- [ ] Phase 2 : Émulateurs et classement
+- [ ] Phase 2 : Émulateurs et classement (construit; reste un essai réel par l'utilisateur, voir la phase 2)
 - [ ] Phase 3 : Interface et statistiques
 - [ ] Phase 4 : Bibliothèque et corrections
 - [ ] Phase 5 : Ajout de temps et import Steam
@@ -32,7 +32,7 @@ Plan de réalisation destiné à Claude. Les règles de comptage, la pile techni
 | Chemin, heures de début et de fin | `OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION)`, `QueryFullProcessImageName`, `GetProcessTimes`, `GetExitCodeProcess` |
 | App du Store | `GetPackageFamilyName` |
 | Fenêtre au premier plan | `GetForegroundWindow`, `GetWindowThreadProcessId` |
-| Titre (phase 2) | `GetWindowText` sur les fenêtres visibles de premier niveau |
+| Titre d'un émulateur | `EnumWindows` et `GetWindowText`, sur ses fenêtres visibles de premier niveau |
 | Inactivité | `GetLastInputInfo` |
 | Veille et verrouillage | `WM_POWERBROADCAST`, `WTSRegisterSessionNotification`, `WTSQuerySessionInformation` |
 
@@ -41,12 +41,16 @@ Plan de réalisation destiné à Claude. Les règles de comptage, la pile techni
 | Réveil | Mécanisme |
 |---|---|
 | Changement de fenêtre au premier plan | `SetWinEventHook(EVENT_SYSTEM_FOREGROUND)`, hors processus |
-| Changement de titre d'un émulateur ouvert (phase 2) | `EVENT_OBJECT_NAMECHANGE`, limité au processus de l'émulateur |
+| Changement de titre d'un émulateur ouvert | `EVENT_OBJECT_NAMECHANGE`, limité au processus de l'émulateur, puis un regard 0,3 seconde plus tard |
+| Nouveau titre à confirmer | Un regard quand les 5 secondes de stabilité sont écoulées |
+| Réglage changé dans la fenêtre | Message `ConfigChanged`, qui fait relire le catalogue |
 | App lancée ou fermée sans passer au premier plan, inactivité | Minuterie de 10 secondes, tolérante d'une seconde (`SetCoalescableTimer`) |
 | App du Store en train de s'afficher | Second regard 2 secondes plus tard, une seule fois |
 | Veille, verrouillage, fermeture de Windows | Messages Windows |
 
 Le retard d'une observation ne fausse pas les durées : le début, la fin et la dernière activité viennent de Windows. Seule exception, un jeu protégé qui refuse tout accès : sa fin est l'heure du constat, à 11 secondes près.
+
+Une vérification déjà prévue n'est jamais repoussée par une autre : un émulateur qui change son titre sans arrêt (compteur d'images) ne peut pas empêcher la confirmation.
 
 La liste complète est relue toutes les 10 secondes et quand un programme inconnu passe au premier plan. Un relevé prend environ 5 ms.
 
@@ -73,14 +77,26 @@ Si l'app trouvée est un émulateur, `TitleParser` cherche ensuite le jeu :
 Les règles sont des **données**, pas du code. Une règle est une expression régulière avec un groupe `game`. Préréglage Fritchii :
 
 ```regex
-^Fritchii \|.*\| (?<game>[^|]+?) \((?:32|64)-bit\)
+\| (?<game>[^|]+) \((?:32|64)-bit\)(?: \||$)
 ```
 
-Elle ne dépend ni de la version, ni du compilateur, ni de la carte graphique affichés dans le titre. Compiler avec `RegexOptions.NonBacktracking`, car l'utilisateur peut écrire ses propres règles.
+Elle ne dépend ni de la version, ni du compilateur, ni de la carte graphique affichés dans le titre. Une règle peut venir de l'utilisateur : la recherche s'arrête après 50 ms et une règle trop lente est abandonnée. `RegexOptions.NonBacktracking` donnerait la même sécurité, mais faisait passer l'agent de 3 à 9 Mo de RAM (mesuré le 2026-12-28).
+
+Titres des autres émulateurs reconnus :
+
+| Émulateur | Avec un jeu | Sans jeu |
+|---|---|---|
+| yuzu | `yuzu 1734 \| Jeu (64-bit) \| 1.0.0 \| NVIDIA` | `yuzu 1734` |
+| yuzu, anciennes versions | `yuzu 1230\| Jeu \| 1.0.0 \| HEAD-abcdef` | `yuzu 1230\| HEAD-abcdef` |
+| Ryujinx | `Ryujinx 1.1.0 - Jeu v1.0.0 (16 chiffres hexadécimaux) (64-bit)` | `Ryujinx 1.1.0` |
+
+Ces formats viennent des textes contenus dans les programmes, pas encore d'un jeu réellement lancé.
+
+**Assistant.** `TitleRule.Build` fabrique la règle à partir de la partie du titre que l'utilisateur a sélectionnée. Il s'appuie sur les séparateurs qui l'entourent, pas sur les textes voisins, qui changent d'une version à l'autre.
 
 **Normalisation** du nom extrait : retirer ™ ® ©, réduire les espaces, comparer sans tenir compte de la casse. La table `title_aliases` associe plusieurs noms au même jeu (versions française et anglaise, deux émulateurs différents).
 
-**Changement de jeu.** Un nouveau titre doit rester stable 5 secondes avant de changer de jeu. La nouvelle session est alors antidatée au premier instant où le titre est apparu. Cela évite les fausses sessions pendant un chargement.
+**Changement de jeu.** Un nouveau titre doit rester stable 5 secondes avant de changer de jeu. La nouvelle session est alors antidatée au premier instant où le titre est apparu. Cela évite les fausses sessions pendant un chargement. Le premier jeu compte depuis le lancement de l'émulateur : le chargement en fait partie.
 
 ### 1.3 Compter
 
@@ -97,7 +113,7 @@ Elle ne dépend ni de la version, ni du compilateur, ni de la carte graphique af
 
 ### 1.4 Base de données
 
-SQLite en mode WAL, un seul fichier : `%LOCALAPPDATA%\RedTime\redtime.db`, ou le dossier donné par `--data-dir`. Le schéma ci-dessous est la migration `0001_initial.sql`; toute modification passe par une nouvelle migration.
+SQLite en mode WAL, un seul fichier : `%LOCALAPPDATA%\RedTime\redtime.db`, ou le dossier donné par `--data-dir`. Le schéma ci-dessous est la migration `0001_initial.sql`. `0002_folder_names.sql` ajoute `apps.uses_folder_name` (nom du dossier utilisé à la place du titre); toute modification passe par une nouvelle migration.
 
 ```sql
 CREATE TABLE apps (
@@ -175,14 +191,18 @@ Une app qui revient en moins de 60 secondes crée une nouvelle ligne `sessions`.
 
 ### 1.5 Apps inconnues
 
-Une app inconnue devient `pending` quand elle a une fenêtre visible **et** a passé 60 secondes au premier plan. Ses sessions sont enregistrées dès ce moment, pour ne rien perdre, mais n'apparaissent pas dans les statistiques.
+Une app inconnue devient `pending` après 60 secondes au premier plan, en tout. Son temps ouvert est enregistré depuis son lancement, pour ne rien perdre, mais n'apparaît pas dans les statistiques. Son temps actif commence au moment où elle est proposée.
+
+Elle est reconnue ensuite par son paquet, sinon par son nom d'exécutable. Si ce nom est trop courant (`Launcher.exe`, `java.exe`), par son chemin complet.
 
 L'utilisateur choisit ensuite :
 
 - **Jeu**, **Logiciel** ou **Émulateur** : le temps déjà enregistré est conservé.
-- **Ignorer** : les sessions provisoires sont supprimées et l'app n'est plus proposée.
+- **Ignorer** : les sessions provisoires sont supprimées et l'app n'est plus proposée. « Reprendre » la remet dans la liste.
 
-Une liste intégrée ignore d'office l'Explorateur, les paramètres Windows, l'écran de verrouillage, les installateurs et RedTime elle-même. Les jeux Steam et les préréglages connus (Fritchii, Lightroom Classic, Affinity) passent directement à `tracked`.
+La fenêtre écrit seulement les réglages et le classement. L'agent reste seul à écrire ou supprimer des sessions.
+
+Une liste intégrée ignore d'office l'Explorateur, les paramètres Windows, l'écran de verrouillage, les installateurs et RedTime elle-même. Les jeux Steam et les préréglages connus (Fritchii, yuzu, Ryujinx, Lightroom Classic, Affinity, MATLAB) passent directement à `tracked`.
 
 ### 1.6 Statistiques
 
@@ -236,9 +256,11 @@ Les graphiques sont dessinés par un élément WPF maison (`OnRender`) : des bar
 | **Fiche d'une app** | Totaux, graphique, sessions, mode de comptage, renommer, fusionner, ignorer |
 | **Journal** | Toutes les sessions, par jour; modifier, supprimer, ajouter |
 | **À classer** | Nouvelles apps détectées, avec une pastille du nombre dans le menu |
-| **Réglages** | Démarrage, inactivité, apparence, émulateurs, import Steam, sauvegarde |
+| **Réglages** | Façon de compter les logiciels (en général et par app), émulateurs, puis démarrage, inactivité, import Steam, sauvegarde |
 
-**Icône près de l'horloge.** Clic : ouvrir. Clic droit : app en cours et sa durée, « Mettre en pause », « Ajouter du temps », « Quitter ». Fermer la fenêtre termine son programme et rend toute sa mémoire; l'agent continue le suivi. Un message l'explique la première fois.
+**Icône près de l'horloge.** Clic : ouvrir. Clic droit : app en cours et sa durée, « Mettre en pause », « Ajouter du temps », « Éteindre RedTime ». Fermer la fenêtre termine son programme et rend toute sa mémoire; l'agent continue le suivi. Un message l'explique la première fois.
+
+**Bouton d'alimentation**, en bas à gauche : « Mettre en arrière-plan » ferme la fenêtre et garde l'agent, « Éteindre » arrête les deux programmes.
 
 ---
 
@@ -275,15 +297,21 @@ Chaque phase finit par un commit, une app qui fonctionne et tous ses critères v
 
 ### Phase 2 : Émulateurs et classement
 
-- [ ] `TitleParser`, alias, repli sur le nom du dossier, délai de stabilité
-- [ ] Préréglage Fritchii
-- [ ] Relever les titres des autres émulateurs installés, **avec et sans jeu lancé**, et ajouter leurs préréglages
-- [ ] Assistant « Ajouter un émulateur » : choisir une fenêtre ouverte, sélectionner le nom du jeu dans son titre, et l'app écrit la règle
-- [ ] Apps inconnues et page À classer
+- [x] `TitleParser`, alias, repli sur le nom du dossier, délai de stabilité
+- [x] Préréglage Fritchii
+- [x] Préréglages des autres émulateurs installés : yuzu et Ryujinx
+- [ ] Confirmer leurs titres avec un vrai jeu lancé, et celui de Fritchii sans jeu
+- [x] Assistant « Ajouter un émulateur » : choisir une fenêtre ouverte, sélectionner le nom du jeu dans son titre, et l'app écrit la règle
+- [x] Apps inconnues et page À classer
+- [x] Demandes de l'utilisateur : réglage pour compter un logiciel même en arrière-plan, MATLAB, bouton d'alimentation
 
 **Tests obligatoires :** titres Fritchii avec versions et cartes graphiques différentes, nom de jeu contenant `:`, `-` ou des parenthèses, titre sans jeu, titre qui clignote pendant un chargement, deux copies du même émulateur.
 
 **Réussite :** lancer un jeu puis un autre dans Fritchii donne deux sessions au bon nom, et rien sur l'émulateur sauf le temps au menu.
+
+**Vérifié le 2026-12-28** sur la version publiée, avec de faux émulateurs aux titres réels : deux jeux l'un après l'autre, titre qui clignote, retour au menu, deux copies de Fritchii en même temps que yuzu et Ryujinx, début et fin exacts à la seconde. Émulateur inconnu ajouté par l'assistant, app classée, ignorée puis reprise, réglage de comptage, les deux choix du bouton d'alimentation. Vrai MATLAB R2026b : 21 secondes mesurées sur 21. Agent à 3,2 Mo de RAM avec trois émulateurs ouverts et 100 changements de titre.
+
+**Reste à confirmer à l'usage** : deux vrais jeux dans Fritchii, puis un jeu dans yuzu et dans Ryujinx.
 
 ### Phase 3 : Interface et statistiques
 
@@ -359,8 +387,5 @@ Aucune ne bloque le début. La valeur par défaut s'applique sans réponse de l'
 
 | Question | Par défaut | Requise avant |
 |---|---|---|
-| Que montre le titre de Fritchii sans jeu lancé ? | Temps compté sous « Menu » | Phase 2 |
-| Quels autres émulateurs prendre en charge ? | Ceux installés sur la machine | Phase 2 |
-| Les navigateurs, Discord et Spotify comptent-ils ? | Proposés dans À classer, jamais ajoutés seuls | Phase 2 |
 | L'interface doit-elle exister en anglais ? | Français seulement, textes prêts à traduire | Phase 3 |
 | Quelle licence ? | Aucune, donc tous droits réservés | Phase 7 |

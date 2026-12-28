@@ -155,6 +155,149 @@ public sealed class RecordingTests : IDisposable
         Assert.Null(reloaded.Find(MatcherType.Path, "Éditeur.exe"));
     }
 
+    [Fact]
+    public void Un_jeu_d_emulateur_garde_le_nom_de_son_emulateur()
+    {
+        var host = new AppCatalog(_db).Add(new AppDefinition(AppKind.Emulator, "Fritchii", null, []));
+        _recorder.Enqueue(
+        [
+            new(TrackerEventType.SessionOpened, Simulation.Game.Id, s_start, host.Id),
+            new(TrackerEventType.SessionClosed, Simulation.Game.Id, s_start.AddSeconds(60)),
+        ]);
+        _recorder.Flush();
+
+        Assert.Equal("Fritchii", Assert.Single(Load(60)).HostName);
+    }
+
+    [Fact]
+    public void Le_reglage_general_change_le_temps_des_logiciels_deja_enregistre()
+    {
+        Save(new Simulation().Open(Simulation.Software).Run(60).Focus(null).Run(100).Stop());
+        var settings = new SettingsStore(_db);
+        Assert.Equal(60, Counted());
+
+        settings.SetCountingRules(new CountingRules(CountingMode.Open));
+        Assert.Equal(160, Counted());
+
+        // Le choix fait pour une app l'emporte.
+        var editor = new AppEditor(_db);
+        editor.SetCounting(Simulation.Software.Id, CountingMode.Active);
+        Assert.Equal(60, Counted());
+
+        editor.SetCounting(Simulation.Software.Id, null);
+        Assert.Equal(160, Counted());
+
+        double Counted() => Assert.Single(new SessionReader(_db).Load(s_day, s_start.AddDays(1), settings.GetCountingRules()))
+            .CountedWithin(s_day).TotalSeconds;
+    }
+
+    [Fact]
+    public void Un_jeu_compte_toujours_son_temps_ouvert()
+    {
+        Save(new Simulation().Open(Simulation.Game).Run(60).Focus(null).Run(100).Stop());
+
+        Assert.All(Enum.GetValues<CountingMode>(), mode => Assert.Equal(
+            160,
+            Assert.Single(new SessionReader(_db).Load(s_day, s_start.AddDays(1), new CountingRules(mode))).CountedWithin(s_day).TotalSeconds));
+    }
+
+    [Fact]
+    public void Classer_une_app_garde_son_temps_et_l_affiche()
+    {
+        var editor = AddPending(out var app);
+        Assert.Empty(Load(200));
+        Assert.Equal(new PendingApp(app.Id, "Studio", "studio.exe", TimeSpan.FromSeconds(100), TimeSpan.FromSeconds(40)), Assert.Single(editor.Pending()));
+
+        editor.Classify(app.Id, AppKind.Game, "Mon jeu");
+
+        Assert.Empty(editor.Pending());
+        var session = Assert.Single(Load(200));
+        Assert.Equal(("Mon jeu", AppKind.Game, 100), (session.App.Name, session.App.Kind, session.CountedWithin(s_day).TotalSeconds));
+    }
+
+    [Fact]
+    public void Ignorer_une_app_efface_son_temps_provisoire_et_seulement_le_sien()
+    {
+        Save(new Simulation().Open(Simulation.Game).Run(100).Stop());
+        var editor = AddPending(out var app);
+
+        editor.Ignore(app.Id);
+        _recorder.PurgeIgnored();
+
+        Assert.Equal(1L, Scalar("SELECT count(*) FROM sessions"));
+        Assert.Equal(app.Id, Assert.Single(editor.List(AppStatus.Ignored)).Id);
+        Assert.Equal(AppStatus.Ignored, new AppCatalog(_db).Find(MatcherType.Exe, "studio.exe")!.Status);
+
+        editor.ProposeAgain(app.Id);
+        Assert.Equal(TimeSpan.Zero, Assert.Single(editor.Pending()).Open);
+    }
+
+    [Fact]
+    public void Un_emulateur_ajoute_a_la_main_utilise_d_abord_la_regle_de_l_utilisateur()
+    {
+        var catalog = new AppCatalog(_db);
+        var editor = new AppEditor(_db);
+        var process = new ProcessDetails("Dolphin.exe", null, null);
+        editor.SaveEmulator(null, process, "Dolphin", "regle 1", usesFolderName: true);
+        catalog.Reload();
+        var dolphin = catalog.Find(MatcherType.Exe, "dolphin.exe")!;
+        Assert.Equal((AppKind.Emulator, true), (dolphin.Kind, dolphin.UsesFolderName));
+
+        Assert.Equal(dolphin, editor.Find(new ProcessDetails("DOLPHIN.exe", @"C:\x\Dolphin.exe", null)));
+        editor.SaveEmulator(dolphin.Id, process, "Dolphin 5", "regle 2", usesFolderName: false);
+        editor.SaveEmulator(dolphin.Id, process, "Dolphin 5", "regle 2", usesFolderName: false);
+        catalog.Reload();
+
+        Assert.Equal(["regle 2", "regle 1"], catalog.TitlePatterns(dolphin.Id));
+        Assert.Equal(dolphin with { Name = "Dolphin 5", UsesFolderName = false }, catalog.Find(MatcherType.Exe, "Dolphin.exe"));
+    }
+
+    [Fact]
+    public void Un_jeu_vu_dans_un_emulateur_se_retrouve_meme_renomme()
+    {
+        var steam = new AppCatalog(_db).Add(new AppDefinition(AppKind.Game, "Hollow Knight", 367520, []));
+        var catalog = new AppCatalog(_db);
+        var tetris = catalog.FindOrAddGame("Tetris");
+        Assert.Equal(tetris, catalog.FindOrAddGame("TETRIS"));
+        Assert.Equal(steam, catalog.FindOrAddGame("hollow knight"));
+
+        new AppEditor(_db).Classify(tetris.Id, AppKind.Game, "La Légende");
+        catalog.Reload();
+
+        Assert.Equal((tetris.Id, "La Légende"), (catalog.FindOrAddGame("Tetris").Id, catalog.FindOrAddGame("Tetris").Name));
+    }
+
+    [Fact]
+    public void Les_regles_des_emulateurs_connus_sont_enregistrees_dans_l_ordre()
+    {
+        var yuzu = Presets.Apps.Single(p => p.Name == "yuzu");
+        var app = new AppCatalog(_db).Add(yuzu);
+
+        Assert.Equal(yuzu.TitlePatterns, new AppCatalog(_db).TitlePatterns(app.Id));
+    }
+
+    [Fact]
+    public void Un_prereglage_respecte_un_programme_deja_classe_par_l_utilisateur()
+    {
+        var catalog = new AppCatalog(_db);
+        var mine = catalog.Add(new AppDefinition(AppKind.Software, "Mes calculs", null, [new(MatcherType.Exe, "MATLABWindow.exe")]));
+
+        catalog.Add(Presets.Apps.Single(p => p.Name == "MATLAB"));
+
+        Assert.Equal(mine, new AppCatalog(_db).Find(MatcherType.Exe, "MATLABWindow.exe"));
+        Assert.Equal("MATLAB", new AppCatalog(_db).Find(MatcherType.Exe, "MATLAB.exe")!.Name);
+    }
+
+    private AppEditor AddPending(out TrackedApp app)
+    {
+        app = new AppCatalog(_db).Add(new AppDefinition(AppKind.Software, "Studio", null, [new(MatcherType.Exe, "studio.exe")])
+        {
+            Status = AppStatus.Pending,
+        });
+        Save(new Simulation().Open(app).Run(40).Focus(null).Run(60).Stop());
+        return new AppEditor(_db);
+    }
+
     private void Save(Simulation pc)
     {
         // Par petits lots, comme l'agent.

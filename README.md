@@ -4,12 +4,12 @@
 
 RedTime mesure le temps passé sur tes jeux et tes logiciels Windows, même ceux que Steam ne connaît pas : jeux sur émulateur, Lightroom, Affinity et autres. L'app tourne discrètement en arrière-plan et s'ouvre quand tu veux voir tes statistiques.
 
-> **État du projet : en construction.** RedTime compte déjà les jeux Steam, Lightroom Classic et Affinity. Les jeux sur émulateur arrivent à la prochaine étape. Il n'y a rien à télécharger pour l'instant.
+> **État du projet : en construction.** RedTime compte déjà les jeux Steam, les jeux lancés dans Fritchii, yuzu et Ryujinx, et les logiciels de ton choix. Les statistiques détaillées arrivent à la prochaine étape. Il n'y a rien à télécharger pour l'instant.
 
 ## Ce que RedTime fera
 
 - **Reconnaître le jeu dans l'émulateur.** Si Fritchii lance un jeu, puis un autre, chaque jeu reçoit son propre temps.
-- **Suivre les logiciels.** Seul le temps où tu les utilises vraiment compte, pas les heures où ils restent ouverts derrière.
+- **Suivre les logiciels.** Seul le temps où tu les utilises vraiment compte. Un réglage permet de compter aussi les heures où ils restent ouverts derrière.
 - **Ajouter du temps passé.** À la main, ou en important les heures déjà affichées dans Steam.
 - **Montrer des statistiques claires.** Par jour, semaine, mois, année, depuis toujours, ou entre deux dates.
 - **Rester léger.** La partie qui tourne pendant que tu joues utilise environ 3 Mo de mémoire. La fenêtre est un programme séparé, qui disparaît quand tu la fermes.
@@ -22,7 +22,7 @@ RedTime mesure le temps passé sur tes jeux et tes logiciels Windows, même ceux
 | **Jeux sur émulateur** | Pareil, attribué au jeu et non à l'émulateur |
 | **Logiciels** | Seulement quand la fenêtre est devant et que tu es actif |
 
-Le temps s'arrête quand l'ordinateur est en veille ou verrouillé. Le mode de comptage se change pour chaque app.
+Le temps s'arrête quand l'ordinateur est en veille ou verrouillé. Le mode de comptage des logiciels se change dans les réglages, pour tous ou un par un.
 
 ## Vie privée
 

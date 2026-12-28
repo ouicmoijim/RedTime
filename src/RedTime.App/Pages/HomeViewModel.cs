@@ -1,6 +1,6 @@
 using System.Collections.ObjectModel;
-using System.ComponentModel;
 using System.Windows.Threading;
+using RedTime.Core.Apps;
 using RedTime.Core.Statistics;
 using RedTime.Platform.Storage;
 
@@ -10,21 +10,23 @@ namespace RedTime.App.Pages;
 /// Accueil provisoire : ce qui est suivi en ce moment et les sessions du jour. Il sert à vérifier le
 /// moteur; les statistiques arrivent à l'étape 3.
 /// </summary>
-public sealed class HomeViewModel : INotifyPropertyChanged
+public sealed class HomeViewModel : ObservableModel
 {
     private readonly SessionReader _sessions;
+    private readonly SettingsStore _settings;
     private readonly DispatcherTimer _timer;
+    private CountingRules _rules;
     private bool _isVisible = true;
 
-    public HomeViewModel(SessionReader sessions)
+    public HomeViewModel(SessionReader sessions, SettingsStore settings)
     {
         _sessions = sessions;
+        _settings = settings;
+        _rules = settings.GetCountingRules();
         _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
         _timer.Tick += (_, _) => Refresh();
         Refresh();
     }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     /// <summary>Apps ouvertes, dont le compteur avance.</summary>
     public ObservableCollection<SessionRow> Current { get; } = [];
@@ -33,6 +35,8 @@ public sealed class HomeViewModel : INotifyPropertyChanged
     public ObservableCollection<SessionRow> Today { get; } = [];
 
     public string TodayTotal { get; private set; } = string.Empty;
+
+    public string CountingNote => _rules.Software == CountingMode.Active ? Strings.CountingNoteActive : Strings.CountingNoteOpen;
 
     public bool HasCurrent => Current.Count > 0;
 
@@ -54,6 +58,13 @@ public sealed class HomeViewModel : INotifyPropertyChanged
         }
     }
 
+    /// <summary>L'utilisateur a changé la façon de compter.</summary>
+    public void ReloadRules()
+    {
+        _rules = _settings.GetCountingRules();
+        Refresh();
+    }
+
     public void Refresh()
     {
         if (!_isVisible)
@@ -64,13 +75,13 @@ public sealed class HomeViewModel : INotifyPropertyChanged
 
         var now = DateTimeOffset.UtcNow;
         var day = Interval.ForDay(DateOnly.FromDateTime(DateTime.Now), TimeZoneInfo.Local);
-        var groups = SessionGroup.From(_sessions.Load(day, now));
+        var groups = SessionGroup.From(_sessions.Load(day, now, _rules));
 
         Update(Today, groups, day);
         Update(Current, [.. groups.Where(g => g.IsOpen)], day);
         TodayTotal = DurationText.Compact(
             groups.Aggregate(TimeSpan.Zero, (total, g) => total + g.CountedWithin(day)));
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
+        NotifyAll();
 
         // Le compteur ne tourne que s'il a quelque chose à compter.
         _timer.IsEnabled = HasCurrent;

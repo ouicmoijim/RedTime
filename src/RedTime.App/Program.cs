@@ -52,7 +52,7 @@ internal static class Program
         var app = new App();
         app.InitializeComponent();
         using var connection = Database.Open(folder.DatabasePath);
-        var window = new MainWindow(folder, new SessionReader(connection));
+        var window = new MainWindow(folder, connection);
 
         using var signals = new HwndSource(
             new HwndSourceParameters(InstanceSignal.WindowName(InstanceRole.Ui, folder.InstanceId), 0, 0) { WindowStyle = 0 });
@@ -83,7 +83,7 @@ internal static class Program
     }
 
     /// <summary>La fenêtre peut être lancée seule, par exemple si elle est épinglée à la barre des tâches.</summary>
-    private static void EnsureAgent(DataFolder folder)
+    internal static void EnsureAgent(DataFolder folder)
     {
         var agent = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "RedTime.exe"));
         if (InstanceSignal.IsRunning(InstanceRole.Agent, folder.InstanceId) || !File.Exists(agent))

@@ -18,10 +18,12 @@ namespace RedTime.Agent;
 /// </summary>
 internal sealed unsafe class AgentWindow : IDisposable
 {
-    private const string TrayHintKey = "tray_hint_shown";
     private const nuint ScanTimer = 1;
     private const nuint RecheckTimer = 2;
-    private const uint RecheckDelayMs = 2_000;
+
+    // Une app du Store finit de s'afficher; un titre vient de changer.
+    private const uint LoadingDelayMs = 2_000;
+    private const uint TitleDelayMs = 300;
 
     // Tolérance donnée à Windows pour regrouper ce réveil avec d'autres. Avec elle, deux relevés sont
     // séparés d'au plus 11 secondes : TrackerEngine.HeartbeatInterval en dépend.
@@ -40,6 +42,8 @@ internal sealed unsafe class AgentWindow : IDisposable
     private readonly TrayIcon _tray;
     private readonly TrayMenu _menu;
     private readonly HWINEVENTHOOK _foregroundHook;
+    private readonly Dictionary<uint, HWINEVENTHOOK> _titleHooks = [];
+    private long? _recheckDue;
 
     public AgentWindow(
         string instanceId, UiProcess ui, TrackingService tracking, SettingsStore settings, ErrorLog log)
@@ -84,6 +88,7 @@ internal sealed unsafe class AgentWindow : IDisposable
         PInvoke.KillTimer(_handle, ScanTimer);
         PInvoke.WTSUnRegisterSessionNotification(_handle);
         PInvoke.UnhookWinEvent(_foregroundHook);
+        WatchTitles([]);
         _tray.Dispose();
         _menu.Dispose();
         s_current = null;
@@ -138,14 +143,91 @@ internal sealed unsafe class AgentWindow : IDisposable
     {
         try
         {
-            if (s_current is { } agent && agent._tracking.ObserveForeground())
-            {
-                PInvoke.SetCoalescableTimer(agent._handle, RecheckTimer, RecheckDelayMs, null, ScanToleranceMs);
-            }
+            s_current?.ObserveForeground();
         }
         catch (Exception e)
         {
             s_current?._log.Write("Changement de fenêtre", e);
+        }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
+    private static void OnNameChanged(
+        HWINEVENTHOOK hook, uint eventType, HWND window, int objectId, int childId, uint threadId, uint time)
+    {
+        // Le même événement sert à tous les textes d'une fenêtre : seul son titre nous intéresse.
+        if (objectId == (int)OBJECT_IDENTIFIER.OBJID_WINDOW
+            && childId == 0
+            && PInvoke.GetAncestor(window, GET_ANCESTOR_FLAGS.GA_ROOT) == window)
+        {
+            s_current?.CheckAgainIn(TitleDelayMs);
+        }
+    }
+
+    private void ObserveAll()
+    {
+        _tracking.ObserveAll();
+        PrepareNext();
+    }
+
+    private void ObserveForeground()
+    {
+        var isLoading = _tracking.ObserveForeground();
+        PrepareNext();
+        if (isLoading)
+        {
+            CheckAgainIn(LoadingDelayMs);
+        }
+    }
+
+    private void PrepareNext()
+    {
+        WatchTitles(_tracking.Emulators.ToList());
+        if (_tracking.SettlesIn is { } delay)
+        {
+            CheckAgainIn((uint)Math.Max(0, delay.TotalMilliseconds) + 50);
+        }
+    }
+
+    // Une seule fois. Si une vérification est déjà prévue plus tôt, elle reste : un titre qui change sans
+    // arrêt ne peut pas la repousser.
+    private void CheckAgainIn(uint delayMs)
+    {
+        var due = Environment.TickCount64 + delayMs;
+        if (_recheckDue is { } planned && planned <= due)
+        {
+            return;
+        }
+
+        _recheckDue = due;
+        PInvoke.SetCoalescableTimer(_handle, RecheckTimer, delayMs, null, Math.Min(delayMs / 3, ScanToleranceMs));
+    }
+
+    /// <summary>Demande à Windows de signaler les changements de titre de ces processus, et d'aucun autre.</summary>
+    private void WatchTitles(List<uint> processIds)
+    {
+        foreach (var (processId, hook) in _titleHooks)
+        {
+            if (!processIds.Contains(processId))
+            {
+                PInvoke.UnhookWinEvent(hook);
+                _titleHooks.Remove(processId);
+            }
+        }
+
+        foreach (var processId in processIds)
+        {
+            if (!_titleHooks.ContainsKey(processId))
+            {
+                _titleHooks.Add(processId, PInvoke.SetWinEventHook(
+                    PInvoke.EVENT_OBJECT_NAMECHANGE,
+                    PInvoke.EVENT_OBJECT_NAMECHANGE,
+                    HMODULE.Null,
+                    &OnNameChanged,
+                    processId,
+                    0,
+                    PInvoke.WINEVENT_OUTOFCONTEXT));
+            }
         }
     }
 
@@ -156,11 +238,12 @@ internal sealed unsafe class AgentWindow : IDisposable
         {
             case PInvoke.WM_TIMER when wParam.Value == RecheckTimer:
                 PInvoke.KillTimer(_handle, RecheckTimer);
-                _tracking.ObserveForeground();
+                _recheckDue = null;
+                ObserveForeground();
                 return default(LRESULT);
 
             case PInvoke.WM_TIMER:
-                _tracking.ObserveAll();
+                ObserveAll();
                 return default(LRESULT);
 
             case PInvoke.WM_POWERBROADCAST when wParam.Value == PInvoke.PBT_APMSUSPEND:
@@ -248,10 +331,15 @@ internal sealed unsafe class AgentWindow : IDisposable
                 _ui.Show();
                 break;
 
-            case InstanceCommand.UiClosed when _settings.Get(TrayHintKey) is null:
+            case InstanceCommand.UiClosed when _settings.Get(SettingKeys.TrayHintShown) is null:
                 // Une seule fois : fermer la fenêtre n'arrête pas RedTime, il faut le dire.
                 _tray.Notify(Strings.StillRunningTitle, Strings.StillRunningText);
-                _settings.Set(TrayHintKey, "1");
+                _settings.Set(SettingKeys.TrayHintShown, "1");
+                break;
+
+            case InstanceCommand.ConfigChanged:
+                _tracking.ReloadConfig();
+                PrepareNext();
                 break;
 
             case InstanceCommand.Quit:

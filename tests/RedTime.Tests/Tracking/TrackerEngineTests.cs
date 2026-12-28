@@ -1,3 +1,4 @@
+using RedTime.Core.Apps;
 using RedTime.Core.Tracking;
 using static RedTime.Tests.Tracking.Simulation;
 
@@ -37,7 +38,7 @@ public class TrackerEngineTests
     public void Un_jeu_deja_ouvert_ne_compte_que_depuis_le_demarrage_de_RedTime()
     {
         var launchedLongAgo = new Dictionary<long, RunningApp> { [1] = new(Game, Origin.AddHours(-3)) };
-        var engine = new TrackerEngine(TimeSpan.FromMinutes(5));
+        var engine = new TrackerEngine { IdleThreshold = TimeSpan.FromMinutes(5) };
 
         var events = engine.Observe(new Observation(
             new ClockReading(Origin, 0), launchedLongAgo, new Dictionary<long, DateTimeOffset?>(), null, TimeSpan.Zero));
@@ -194,6 +195,43 @@ public class TrackerEngineTests
 
         pc.Open(Game).Run(3600);
         Assert.InRange(pc.Events.Count(e => e.Type == TrackerEventType.Heartbeat), 120, 200);
+    }
+
+    [Fact]
+    public void Une_app_reconnue_apres_coup_compte_depuis_son_lancement()
+    {
+        var pc = new Simulation().Run(100);
+        pc.OpenSince(Game, 20).Run(50).Stop();
+
+        Assert.Equal(["SessionOpened 1 @20", "SessionClosed 1 @150"], pc.Log);
+    }
+
+    [Fact]
+    public void Une_app_reconnue_apres_coup_ne_compte_pas_la_veille()
+    {
+        var pc = new Simulation().Run(100)
+            .Pause(PauseReasons.Suspended).Elapse(3600).Resume(PauseReasons.Suspended).Observe().Run(100);
+        pc.OpenSince(Game, 20).Run(50).Stop();
+
+        Assert.Equal(150, pc.Totals(Game).Open);
+    }
+
+    [Fact]
+    public void Une_app_fermee_puis_reconnue_autrement_n_est_jamais_comptee_deux_fois()
+    {
+        var pc = new Simulation().Open(Game, foreground: false).Run(100).Close(Game).Observe().Run(30);
+        pc.OpenSince(Game, 0).Run(50).Stop();
+
+        Assert.Equal(180, pc.Totals(Game).Open);
+    }
+
+    [Fact]
+    public void Un_logiciel_reclasse_en_jeu_ne_devient_plus_inactif()
+    {
+        var pc = new Simulation().Open(Software).Run(60);
+        pc.OpenSince(Software with { Kind = AppKind.Game }, 0).UserLeaves().Run(3600).Stop();
+
+        Assert.Equal((3660, 3660), pc.Totals(Software));
     }
 
     [Fact]

@@ -1,6 +1,7 @@
 AllowSetForegroundWindow
 CloseHandle
 CreateToolhelp32Snapshot
+EnumWindows
 FindWindow
 FindWindowEx
 GetClassName
@@ -9,7 +10,9 @@ GetForegroundWindow
 GetLastInputInfo
 GetPackageFamilyName
 GetProcessTimes
+GetWindowText
 GetWindowThreadProcessId
+IsWindowVisible
 OpenProcess
 PostMessage
 Process32FirstW

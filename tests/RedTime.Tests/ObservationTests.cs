@@ -66,13 +66,14 @@ public class ObservationTests
     [Fact]
     public void Un_releve_complet_de_Windows_reste_rapide()
     {
-        using var table = new ProcessTable(_source, new AppResolver(new Tracking.FakeCatalog(), new SteamLibrary()));
-        table.Scan();
+        var catalog = new Tracking.FakeCatalog();
+        using var table = new ProcessTable(_source, catalog, new AppResolver(catalog, new SteamLibrary()));
+        table.Scan(default);
 
         var timer = Stopwatch.StartNew();
         for (var i = 0; i < 10; i++)
         {
-            table.Scan();
+            table.Scan(default);
         }
 
         TestContext.Current.TestOutputHelper?.WriteLine($"Relevé : {timer.Elapsed.TotalMilliseconds / 10:0.00} ms");

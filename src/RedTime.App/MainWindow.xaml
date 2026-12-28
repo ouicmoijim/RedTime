@@ -10,6 +10,8 @@
         FontFamily="{StaticResource TextFont}" FontSize="15"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
   <Window.Resources>
+    <BooleanToVisibilityConverter x:Key="ShowIf" />
+
     <DataTemplate DataType="{x:Type pages:HomePage}">
       <pages:HomeView DataContext="{Binding Model}" />
     </DataTemplate>
@@ -24,20 +26,12 @@
       </ScrollViewer>
     </DataTemplate>
 
+    <DataTemplate DataType="{x:Type pages:InboxPage}">
+      <pages:InboxView DataContext="{Binding Model}" />
+    </DataTemplate>
+
     <DataTemplate DataType="{x:Type pages:SettingsPage}">
-      <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-        <StackPanel Margin="48,42" MaxWidth="680" HorizontalAlignment="Left">
-          <TextBlock Style="{StaticResource PageTitle}" Text="{Binding Name}" Margin="0,0,0,32" />
-          <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static app:Strings.SettingsData}" />
-          <TextBlock Style="{StaticResource Soft}" Text="{x:Static app:Strings.SettingsDataText}" Margin="0,6,0,14" />
-          <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="7" Padding="14,11">
-            <TextBlock Text="{Binding DataFolder}" TextWrapping="Wrap" />
-          </Border>
-          <Button Content="{x:Static app:Strings.SettingsOpenFolder}" Click="OpenDataFolder" HorizontalAlignment="Left" Margin="0,16,0,40" />
-          <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static app:Strings.SettingsAbout}" />
-          <TextBlock Style="{StaticResource Soft}" Text="{Binding Version}" Margin="0,6,0,0" />
-        </StackPanel>
-      </ScrollViewer>
+      <pages:SettingsView DataContext="{Binding Model}" />
     </DataTemplate>
   </Window.Resources>
 
@@ -49,17 +43,39 @@
 
     <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
       <DockPanel Margin="12,18,12,16">
-        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="13,0">
-          <Ellipse x:Name="AgentDot" Width="9" Height="9" VerticalAlignment="Center" Margin="0,1,10,0" />
-          <TextBlock x:Name="AgentState" Foreground="{StaticResource TextSoft}" FontSize="13" />
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
+          <Button x:Name="PowerButton" Click="OnPower" Width="42" Padding="0" ToolTip="{x:Static app:Strings.PowerLabel}"
+                  AutomationProperties.Name="{x:Static app:Strings.PowerLabel}">
+            <TextBlock Style="{StaticResource Icon}" Text="&#xE7E8;" />
+          </Button>
+          <Ellipse x:Name="AgentDot" Width="9" Height="9" VerticalAlignment="Center" Margin="13,1,9,0" />
+          <TextBlock x:Name="AgentState" Foreground="{StaticResource TextSoft}" FontSize="13" VerticalAlignment="Center" />
+          <Popup x:Name="PowerMenu" PlacementTarget="{Binding ElementName=PowerButton}" Placement="Top" VerticalOffset="-8"
+                 StaysOpen="False" PopupAnimation="None" Opened="OnPowerMenuOpened" Closed="OnPowerMenuClosed" KeyDown="OnPowerMenuKey">
+            <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource Red}" BorderThickness="1" Padding="6" Width="330">
+              <StackPanel KeyboardNavigation.DirectionalNavigation="Cycle" KeyboardNavigation.TabNavigation="Cycle">
+                <Button x:Name="BackgroundChoice" Click="OnBackground" Style="{StaticResource MenuButton}"
+                        Content="{x:Static app:Strings.PowerBackground}" Tag="{x:Static app:Strings.PowerBackgroundText}"
+                        AutomationProperties.HelpText="{x:Static app:Strings.PowerBackgroundText}" />
+                <Button Click="OnPowerOff" Style="{StaticResource MenuButton}"
+                        Content="{x:Static app:Strings.PowerOff}" Tag="{x:Static app:Strings.PowerOffText}"
+                        AutomationProperties.HelpText="{x:Static app:Strings.PowerOffText}" />
+              </StackPanel>
+            </Border>
+          </Popup>
         </StackPanel>
         <ListBox x:Name="Nav" Style="{StaticResource Nav}" AutomationProperties.Name="{x:Static app:Strings.NavLabel}">
           <ListBox.ItemTemplate>
             <DataTemplate>
-              <StackPanel Orientation="Horizontal">
+              <DockPanel>
                 <TextBlock Style="{StaticResource Icon}" Text="{Binding Icon}" Margin="0,0,13,0" />
-                <TextBlock Text="{Binding Name}" />
-              </StackPanel>
+                <Border DockPanel.Dock="Right" Background="{StaticResource RedMark}" CornerRadius="10" MinWidth="20" Height="20" Padding="6,0"
+                        VerticalAlignment="Center" Visibility="{Binding Inbox.HasPending, Converter={StaticResource ShowIf}, FallbackValue=Collapsed}">
+                  <TextBlock Text="{Binding Inbox.Count, FallbackValue=''}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Text}"
+                             HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+              </DockPanel>
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>

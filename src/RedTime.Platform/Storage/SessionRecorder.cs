@@ -32,6 +32,15 @@ public sealed class SessionRecorder(SqliteConnection connection)
         transaction.Commit();
     }
 
+    /// <summary>Efface le temps des apps que l'utilisateur a choisi d'ignorer.</summary>
+    public void PurgeIgnored()
+    {
+        // Une session encore ouverte sera effacée la prochaine fois, une fois fermée.
+        Database.Execute(
+            connection,
+            "DELETE FROM sessions WHERE end_utc IS NOT NULL AND app_id IN (SELECT id FROM apps WHERE status = 'ignored')");
+    }
+
     public void Enqueue(IReadOnlyList<TrackerEvent> events) => _pending.AddRange(events);
 
     /// <summary>Écrit tout ce qui attend, ou rien du tout en cas d'erreur.</summary>
@@ -71,9 +80,10 @@ public sealed class SessionRecorder(SqliteConnection connection)
             case TrackerEventType.SessionOpened:
                 open[e.AppId] = new OpenSession(Insert(
                     transaction,
-                    "INSERT INTO sessions (app_id, start_utc, last_seen_utc) VALUES ($id, $utc, $utc) RETURNING id",
+                    "INSERT INTO sessions (app_id, start_utc, last_seen_utc, host_app_id) VALUES ($id, $utc, $utc, $host) RETURNING id",
                     e.AppId,
-                    utc));
+                    utc,
+                    e.HostId));
                 break;
 
             case TrackerEventType.ActiveOpened:
@@ -103,9 +113,10 @@ public sealed class SessionRecorder(SqliteConnection connection)
         }
     }
 
-    private long Insert(SqliteTransaction transaction, string sql, long id, long utc)
+    private long Insert(SqliteTransaction transaction, string sql, long id, long utc, long? hostId = null)
     {
         using var command = Command(transaction, sql, id, utc);
+        command.Parameters.AddWithValue("$host", (object?)hostId ?? DBNull.Value);
         return (long)command.ExecuteScalar()!;
     }
 

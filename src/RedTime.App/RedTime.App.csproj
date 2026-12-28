@@ -16,6 +16,10 @@
     <TieredPGO>false</TieredPGO>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Dessine la sélection sous le texte, et non par-dessus. -->
+    <RuntimeHostConfigurationOption Include="Switch.System.Windows.Controls.Text.UseAdornerForTextboxSelectionRendering" Value="false" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\RedTime.Core\RedTime.Core.csproj" />
     <ProjectReference Include="..\RedTime.Platform\RedTime.Platform.csproj" />
   </ItemGroup>

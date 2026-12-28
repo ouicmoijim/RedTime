@@ -1,8 +1,11 @@
 ﻿# Publie RedTime dans artifacts\RedTime : l'agent natif, et la fenêtre dans le sous-dossier « ui ».
 # Exige les outils C++ de Visual Studio, utilisés par la compilation native.
+# « -Name Essai » publie dans artifacts\Essai, pour essayer une version pendant qu'une autre tourne.
+param([ValidatePattern('^\w+$')][string]$Name = 'RedTime')
+
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
-$output = Join-Path $root 'artifacts\RedTime'
+$output = Join-Path $root 'artifacts' | Join-Path -ChildPath $Name
 
 # Les scripts de Visual Studio cherchent vswhere.exe dans le PATH et échouent sans lui.
 $env:PATH += ";${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer"

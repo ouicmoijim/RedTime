@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.Data.Sqlite;
 using RedTime.Core.Apps;
 using RedTime.Core.Tracking;
@@ -15,11 +14,10 @@ namespace RedTime.Agent;
 /// </summary>
 internal sealed class TrackingService : IDisposable
 {
-    private const string IdleThresholdKey = "idle_threshold_seconds";
-    private const int DefaultIdleThreshold = 5 * 60;
-
     private readonly string _instanceId;
     private readonly ErrorLog _log;
+    private readonly SettingsStore _settings;
+    private readonly AppCatalog _catalog;
     private readonly ProcessTable _processes;
     private readonly TrackerEngine _engine;
     private readonly SessionRecorder _recorder;
@@ -31,12 +29,21 @@ internal sealed class TrackingService : IDisposable
     {
         _instanceId = instanceId;
         _log = log;
+        _settings = settings;
+        _catalog = new AppCatalog(connection);
         _processes = new ProcessTable(
-            new WindowsProcessSource(), new AppResolver(new AppCatalog(connection), new SteamLibrary()));
-        _engine = new TrackerEngine(ReadIdleThreshold(settings));
+            new WindowsProcessSource(), _catalog, new AppResolver(_catalog, new SteamLibrary()));
+        _engine = new TrackerEngine { IdleThreshold = settings.GetIdleThreshold() };
         _recorder = new SessionRecorder(connection);
         _recorder.Recover();
+        _recorder.PurgeIgnored();
     }
+
+    /// <summary>Émulateurs ouverts, dont le titre est à surveiller.</summary>
+    public IEnumerable<uint> Emulators => _processes.Emulators;
+
+    /// <summary>Un émulateur change de jeu : délai avant de regarder de nouveau, pour le confirmer.</summary>
+    public TimeSpan? SettlesIn => _processes.SettlesIn;
 
     public void Start() => ObserveAll();
 
@@ -72,6 +79,34 @@ internal sealed class TrackingService : IDisposable
         return isLoading;
     }
 
+    /// <summary>L'utilisateur a changé un réglage ou classé une app.</summary>
+    public void ReloadConfig()
+    {
+        if (_stopped)
+        {
+            return;
+        }
+
+        try
+        {
+            _catalog.Reload();
+            _engine.IdleThreshold = _settings.GetIdleThreshold();
+        }
+        catch (SqliteException e)
+        {
+            _log.Write("Réglages non relus", e);
+            return;
+        }
+
+        _processes.Invalidate();
+        ObserveAll();
+
+        if (!_recorder.HasPending)
+        {
+            _recorder.PurgeIgnored();
+        }
+    }
+
     public void SetPaused(PauseReasons reason, bool paused)
     {
         if (_stopped)
@@ -94,6 +129,8 @@ internal sealed class TrackingService : IDisposable
             return;
         }
 
+        // Une app fermée depuis le dernier relevé doit garder sa propre heure de fin.
+        ObserveForeground();
         Save(_engine.Stop(ReadClock()));
         _stopped = true;
     }
@@ -106,17 +143,11 @@ internal sealed class TrackingService : IDisposable
 
     private void Observe(uint foregroundProcessId, bool scan)
     {
-        if (scan)
-        {
-            TryScan();
-        }
-        else
-        {
-            _processes.Refresh();
-        }
+        var clock = ReadClock();
+        TryUpdate(foregroundProcessId, clock, scan);
 
         Save(_engine.Observe(new Observation(
-            ReadClock(),
+            clock,
             _processes.Running,
             _processes.Exits,
             _processes.AppOf(foregroundProcessId)?.Id,
@@ -124,11 +155,20 @@ internal sealed class TrackingService : IDisposable
         _processes.ClearExits();
     }
 
-    private void TryScan()
+    private void TryUpdate(uint foregroundProcessId, ClockReading clock, bool scan)
     {
         try
         {
-            _processes.Scan();
+            if (scan)
+            {
+                _processes.Scan(clock);
+            }
+            else
+            {
+                _processes.Refresh(clock);
+            }
+
+            _processes.NoteForeground(foregroundProcessId, clock);
             _scanFailed = false;
         }
         catch (Exception e)
@@ -173,10 +213,4 @@ internal sealed class TrackingService : IDisposable
     }
 
     private static ClockReading ReadClock() => new(DateTimeOffset.UtcNow, Environment.TickCount64);
-
-    private static TimeSpan ReadIdleThreshold(SettingsStore settings) => TimeSpan.FromSeconds(
-        int.TryParse(settings.Get(IdleThresholdKey), NumberStyles.None, CultureInfo.InvariantCulture, out var seconds)
-        && seconds > 0
-            ? seconds
-            : DefaultIdleThreshold);
 }

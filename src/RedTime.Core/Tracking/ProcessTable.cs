@@ -11,6 +11,9 @@ public interface IProcessSource
 
     /// <returns><c>null</c> si Windows refuse l'accès, par exemple pour un jeu protégé.</returns>
     IProcessHandle? Open(uint processId);
+
+    /// <summary>Titres des fenêtres visibles. Demandé seulement pour les émulateurs, et jamais enregistré.</summary>
+    IReadOnlyList<string> Titles(uint processId);
 }
 
 /// <summary>
@@ -23,22 +26,32 @@ public interface IProcessHandle : IDisposable
 
     string? PackageFamilyName { get; }
 
+    /// <summary>Nom lisible écrit dans le programme, s'il y en a un.</summary>
+    string? Description { get; }
+
     DateTimeOffset? StartedUtc { get; }
 
     /// <summary><c>null</c> tant que le processus tourne.</summary>
     DateTimeOffset? ExitedUtc { get; }
 }
 
-/// <summary>Une app ouverte. <paramref name="StartedUtc"/> est l'heure de son plus ancien processus.</summary>
-public sealed record RunningApp(TrackedApp App, DateTimeOffset? StartedUtc);
+/// <summary>
+/// Une app ouverte. <paramref name="StartedUtc"/> est l'heure de son plus ancien processus, et
+/// <paramref name="HostId"/> l'émulateur où tourne le jeu.
+/// </summary>
+public sealed record RunningApp(TrackedApp App, DateTimeOffset? StartedUtc, long? HostId = null);
 
 /// <summary>
 /// Suit les processus d'un relevé à l'autre. Chaque processus n'est examiné qu'à son apparition,
-/// et seuls ceux des apps suivies restent ouverts.
+/// et seuls ceux des apps suivies restent ouverts. Un émulateur est remplacé par le jeu qu'il montre.
 /// </summary>
 public sealed class ProcessTable : IDisposable
 {
+    /// <summary>Temps au premier plan à partir duquel une app inconnue est proposée.</summary>
+    public static readonly TimeSpan ProposeAfter = TimeSpan.FromSeconds(60);
+
     private readonly IProcessSource _source;
+    private readonly IAppCatalog _catalog;
     private readonly AppResolver _resolver;
     private readonly ProcessVisitor _visit;
     private readonly Dictionary<uint, Entry> _entries = [];
@@ -47,10 +60,13 @@ public sealed class ProcessTable : IDisposable
     private readonly Dictionary<long, DateTimeOffset?> _exits = [];
     private int _generation;
     private Exception? _failure;
+    private uint _foregroundId;
+    private long _foregroundSinceMs;
 
-    public ProcessTable(IProcessSource source, AppResolver resolver)
+    public ProcessTable(IProcessSource source, IAppCatalog catalog, AppResolver resolver)
     {
         _source = source;
+        _catalog = catalog;
         _resolver = resolver;
         _visit = Visit;
     }
@@ -61,27 +77,63 @@ public sealed class ProcessTable : IDisposable
     /// <summary>Apps fermées depuis le relevé précédent, avec l'heure exacte si Windows la donne.</summary>
     public IReadOnlyDictionary<long, DateTimeOffset?> Exits => _exits;
 
+    /// <summary>Émulateurs ouverts, dont le titre est à surveiller.</summary>
+    public IEnumerable<uint> Emulators => _entries.Where(e => e.Value.Watch is not null).Select(e => e.Key);
+
+    /// <summary>Un émulateur vient de changer de jeu : regarder de nouveau après ce délai pour le confirmer.</summary>
+    public TimeSpan? SettlesIn { get; private set; }
+
     public bool Contains(uint processId) => _entries.ContainsKey(processId);
 
-    public TrackedApp? AppOf(uint processId) => _entries.GetValueOrDefault(processId)?.App;
+    public TrackedApp? AppOf(uint processId) => _entries.GetValueOrDefault(processId)?.Shown;
 
     /// <summary>Relit toute la liste des processus.</summary>
-    public void Scan()
+    public void Scan(ClockReading now)
     {
         _generation++;
-        _failure = null;
         _source.List(_visit);
-        Settle(scanned: true);
+        Settle(now, scanned: true);
+    }
 
-        if (_failure is not null)
+    /// <summary>Vérifie seulement si les apps suivies sont encore ouvertes, et le titre des émulateurs.</summary>
+    public void Refresh(ClockReading now) => Settle(now, scanned: false);
+
+    /// <summary>Le catalogue a changé : chaque processus sera réexaminé au prochain relevé.</summary>
+    public void Invalidate()
+    {
+        foreach (var entry in _entries.Values)
         {
-            // Le processus en cause sera réexaminé au prochain relevé.
-            throw new InvalidOperationException("Un processus n'a pas pu être identifié.", _failure);
+            entry.IsStale = true;
         }
     }
 
-    /// <summary>Vérifie seulement si les apps suivies sont encore ouvertes. Presque gratuit.</summary>
-    public void Refresh() => Settle(scanned: false);
+    /// <summary>
+    /// Mesure le temps passé au premier plan par une app inconnue, et la propose à l'utilisateur
+    /// au bout d'une minute.
+    /// </summary>
+    public void NoteForeground(uint processId, ClockReading now)
+    {
+        var elapsed = now.MonotonicMs - _foregroundSinceMs;
+
+        // Z?ro : aucune fen?tre devant. C'est aussi le num?ro du processus inactif de Windows.
+        if (_foregroundId != 0
+            && _entries.TryGetValue(_foregroundId, out var entry)
+            && entry is { App: null, IsDismissed: false }
+            && elapsed <= TrackerEngine.MaxGap.TotalMilliseconds)
+        {
+            entry.ForegroundMs += elapsed;
+            if (entry.ForegroundMs >= ProposeAfter.TotalMilliseconds)
+            {
+                Propose(_foregroundId, entry);
+            }
+        }
+
+        _foregroundId = processId;
+        _foregroundSinceMs = now.MonotonicMs;
+    }
+
+    /// <summary>À appeler une fois les fermetures prises en compte.</summary>
+    public void ClearExits() => _exits.Clear();
 
     public void Dispose()
     {
@@ -100,6 +152,11 @@ public sealed class ProcessTable : IDisposable
             if (known.ParentId == parentId && exeName.SequenceEqual(known.ExeName))
             {
                 known.Generation = _generation;
+                if (known.IsStale)
+                {
+                    TryIdentify(processId, known);
+                }
+
                 return;
             }
 
@@ -107,9 +164,17 @@ public sealed class ProcessTable : IDisposable
             Remove(processId, known);
         }
 
+        var entry = new Entry(parentId, exeName.ToString()) { Generation = _generation, IsStale = true };
+        _entries[processId] = entry;
+        TryIdentify(processId, entry);
+    }
+
+    // Un échec, par exemple une base occupée, ne doit pas empêcher de suivre les autres processus.
+    private void TryIdentify(uint processId, Entry entry)
+    {
         try
         {
-            _entries[processId] = Examine(processId, parentId, exeName.ToString());
+            Identify(processId, entry);
         }
         catch (Exception e)
         {
@@ -117,29 +182,71 @@ public sealed class ProcessTable : IDisposable
         }
     }
 
-    private Entry Examine(uint processId, uint parentId, string exeName)
+    private void Identify(uint processId, Entry entry)
+    {
+        var handle = entry.Handle ?? _source.Open(processId);
+        try
+        {
+            entry.StartedUtc ??= handle?.StartedUtc;
+            var app = _resolver.Resolve(new ProcessDetails(entry.ExeName, handle?.Path, handle?.PackageFamilyName));
+            Assign(entry, app, handle);
+            entry.IsStale = false;
+            entry.IsDismissed = false;
+        }
+        finally
+        {
+            if (entry.Handle != handle)
+            {
+                handle?.Dispose();
+            }
+        }
+    }
+
+    private void Propose(uint processId, Entry entry)
     {
         var handle = _source.Open(processId);
         try
         {
-            var app = _resolver.Resolve(new ProcessDetails(exeName, handle?.Path, handle?.PackageFamilyName));
-            var entry = new Entry(parentId, exeName, app, handle?.StartedUtc) { Generation = _generation };
-            if (app is not null)
-            {
-                entry.Handle = handle;
-                handle = null;
-            }
-
-            return entry;
+            var details = new ProcessDetails(entry.ExeName, handle?.Path, handle?.PackageFamilyName);
+            Assign(entry, _resolver.Propose(details, handle?.Description), handle);
+            entry.IsDismissed = entry.App is null;
+            CollectRunning();
         }
         finally
         {
-            handle?.Dispose();
+            if (entry.Handle != handle)
+            {
+                handle?.Dispose();
+            }
         }
     }
 
-    private void Settle(bool scanned)
+    private void Assign(Entry entry, TrackedApp? app, IProcessHandle? handle)
     {
+        var isEmulator = app?.Kind == AppKind.Emulator;
+        if (app?.Id != entry.App?.Id || isEmulator != (entry.Watch is not null))
+        {
+            // Déjà compté pour une autre app : le nouveau classement commence maintenant.
+            var start = entry.App is null ? entry.StartedUtc : null;
+            if (entry.Shown is { } previous)
+            {
+                AddExit(previous, null);
+            }
+
+            entry.Watch = isEmulator ? new EmulatorWatch(start) : null;
+            entry.Shown = isEmulator ? null : app;
+            entry.ShownSince = start;
+        }
+
+        entry.App = app;
+        entry.Parser = isEmulator ? new TitleParser(app!, _catalog.TitlePatterns(app!.Id)) : null;
+        entry.IsShownStale = isEmulator;
+        entry.Handle = app is null ? null : handle;
+    }
+
+    private void Settle(ClockReading now, bool scanned)
+    {
+        SettlesIn = null;
         foreach (var (processId, entry) in _entries)
         {
             var missing = scanned && entry.Generation != _generation;
@@ -149,6 +256,14 @@ public sealed class ProcessTable : IDisposable
             {
                 _gone.Add(processId);
             }
+            else if (entry.Watch is not null)
+            {
+                TryReadEmulator(processId, entry, now);
+                if (entry.Watch.SettlesIn(now) is { } delay && !(delay >= SettlesIn))
+                {
+                    SettlesIn = delay;
+                }
+            }
         }
 
         foreach (var processId in _gone)
@@ -157,18 +272,70 @@ public sealed class ProcessTable : IDisposable
         }
 
         _gone.Clear();
+        CollectRunning();
 
+        if (_failure is { } failure)
+        {
+            // Ce qui a échoué est encore marqué, et sera retenté au prochain relevé.
+            _failure = null;
+            throw new InvalidOperationException("Un processus n'a pas pu être identifié.", failure);
+        }
+    }
+
+    private void TryReadEmulator(uint processId, Entry entry, ClockReading now)
+    {
+        try
+        {
+            ReadEmulator(processId, entry, now);
+        }
+        catch (Exception e)
+        {
+            _failure = e;
+        }
+    }
+
+    private void ReadEmulator(uint processId, Entry entry, ClockReading now)
+    {
+        var watch = entry.Watch!;
+        var before = watch.Content;
+        watch.Observe(entry.Parser!.Read(_source.Titles(processId), entry.Handle?.Path), now);
+        entry.HasNewContent |= watch.Content != before;
+        if (watch.Content is not { } content || !(entry.HasNewContent || entry.IsShownStale))
+        {
+            return;
+        }
+
+        var app = content.Game is { } game ? _catalog.FindOrAddGame(game) : entry.App!;
+        var shown = app.Status == AppStatus.Ignored ? null : app;
+        if (shown?.Id != entry.Shown?.Id)
+        {
+            if (entry.Shown is { } previous)
+            {
+                AddExit(previous, entry.HasNewContent ? watch.SinceUtc : null);
+            }
+
+            entry.ShownSince = entry.HasNewContent ? watch.SinceUtc : null;
+        }
+
+        entry.Shown = shown;
+        entry.HasNewContent = false;
+        entry.IsShownStale = false;
+    }
+
+    private void CollectRunning()
+    {
         _running.Clear();
         foreach (var entry in _entries.Values)
         {
-            if (entry.App is not { } app)
+            if (entry.Shown is not { } app)
             {
                 continue;
             }
 
-            if (!_running.TryGetValue(app.Id, out var running) || entry.StartedUtc < running.StartedUtc)
+            if (!_running.TryGetValue(app.Id, out var running) || entry.ShownSince < running.StartedUtc)
             {
-                _running[app.Id] = new RunningApp(app, entry.StartedUtc);
+                var host = app.Id == entry.App?.Id ? null : entry.App?.Id;
+                _running[app.Id] = new RunningApp(app, entry.ShownSince, host);
             }
         }
     }
@@ -176,34 +343,58 @@ public sealed class ProcessTable : IDisposable
     private void Remove(uint processId, Entry entry)
     {
         _entries.Remove(processId);
-        if (entry.App is { } app)
+        if (entry.Shown is { } app)
         {
-            // Plusieurs processus : l'app se ferme avec le dernier.
-            var exited = entry.Handle?.ExitedUtc;
-            if (!_exits.TryGetValue(app.Id, out var previous) || previous is null || exited > previous)
-            {
-                _exits[app.Id] = exited;
-            }
+            AddExit(app, entry.Handle?.ExitedUtc);
         }
 
         entry.Handle?.Dispose();
     }
 
-    /// <summary>À appeler une fois les fermetures prises en compte.</summary>
-    public void ClearExits() => _exits.Clear();
+    // Plusieurs processus : l'app se ferme avec le dernier.
+    private void AddExit(TrackedApp app, DateTimeOffset? utc)
+    {
+        if (!_exits.TryGetValue(app.Id, out var previous) || previous is null || utc > previous)
+        {
+            _exits[app.Id] = utc;
+        }
+    }
 
-    private sealed class Entry(uint parentId, string exeName, TrackedApp? app, DateTimeOffset? startedUtc)
+    private sealed class Entry(uint parentId, string exeName)
     {
         public uint ParentId => parentId;
 
         public string ExeName => exeName;
 
-        public TrackedApp? App => app;
+        /// <summary>L'app du processus. Pour un émulateur, c'est l'émulateur lui-même.</summary>
+        public TrackedApp? App { get; set; }
 
-        public DateTimeOffset? StartedUtc => startedUtc;
+        /// <summary>L'app qui reçoit le temps : le jeu montré par l'émulateur, ou <see cref="App"/>.</summary>
+        public TrackedApp? Shown { get; set; }
+
+        public DateTimeOffset? ShownSince { get; set; }
+
+        public DateTimeOffset? StartedUtc { get; set; }
 
         public IProcessHandle? Handle { get; set; }
 
+        public EmulatorWatch? Watch { get; set; }
+
+        public TitleParser? Parser { get; set; }
+
+        /// <summary>Le jeu a changé, mais n'est pas encore relié à une app.</summary>
+        public bool HasNewContent { get; set; }
+
+        /// <summary>Même jeu, mais le catalogue a changé.</summary>
+        public bool IsShownStale { get; set; }
+
         public int Generation { get; set; }
+
+        public bool IsStale { get; set; }
+
+        /// <summary>App inconnue qu'il ne faut pas proposer.</summary>
+        public bool IsDismissed { get; set; }
+
+        public long ForegroundMs { get; set; }
     }
 }

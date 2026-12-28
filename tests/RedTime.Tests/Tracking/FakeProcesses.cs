@@ -12,11 +12,18 @@ internal sealed class FakeProcesses : IProcessSource
 
     public int OpenHandles { get; private set; }
 
+    public Dictionary<string, string> Descriptions { get; } = [];
+
     /// <summary>Windows liste encore quelques instants un processus terminé si quelqu'un le garde ouvert.</summary>
     public bool ListExited { get; set; }
 
     public void Start(uint id, string exe, string? path = null, string? package = null, bool isProtected = false, DateTimeOffset? at = null, uint parent = 1) =>
         _processes[id] = new Process(this, exe, path, package, isProtected, at ?? Simulation.Origin, parent);
+
+    /// <summary>Titres des fenêtres visibles d'un processus.</summary>
+    public Dictionary<uint, string[]> Windows { get; } = [];
+
+    public IReadOnlyList<string> Titles(uint processId) => Windows.GetValueOrDefault(processId) ?? [];
 
     public void Kill(uint id, DateTimeOffset? at = null) => _processes[id].ExitedUtc = at ?? Simulation.Origin.AddMinutes(1);
 
@@ -56,6 +63,8 @@ internal sealed class FakeProcesses : IProcessSource
 
         public string? PackageFamilyName => package;
 
+        public string? Description => owner.Descriptions.GetValueOrDefault(exe);
+
         public DateTimeOffset? StartedUtc => started;
 
         public DateTimeOffset? ExitedUtc { get; set; }
@@ -66,29 +75,40 @@ internal sealed class FakeProcesses : IProcessSource
 
 internal sealed class FakeCatalog : IAppCatalog
 {
-    private readonly List<(TrackedApp App, IReadOnlyList<AppMatcher> Matchers)> _apps = [];
+    private readonly List<(TrackedApp App, AppDefinition Definition)> _apps = [];
 
     public IEnumerable<TrackedApp> Apps => _apps.Select(a => a.App);
+
+    public IReadOnlyList<AppMatcher> MatchersOf(TrackedApp app) => _apps.Single(a => a.App.Id == app.Id).Definition.Matchers;
+
+    /// <summary>L'utilisateur change une app.</summary>
+    public void Change(TrackedApp app) =>
+        _apps[_apps.FindIndex(a => a.App.Id == app.Id)] = (app, _apps.Single(a => a.App.Id == app.Id).Definition);
+
+    public TrackedApp FindOrAddGame(string name) =>
+        Apps.FirstOrDefault(a => a.Kind == AppKind.Game && a.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+        ?? Add(new AppDefinition(AppKind.Game, name, null, []));
+
+    public IReadOnlyList<string> TitlePatterns(long emulatorId) =>
+        _apps.Single(a => a.App.Id == emulatorId).Definition.TitlePatterns;
 
     public bool Fails { get; set; }
 
     public TrackedApp? Find(MatcherType type, string value) => _apps
-        .FirstOrDefault(a => a.Matchers.Any(m => m.Type == type && m.Value.Equals(value, StringComparison.OrdinalIgnoreCase)))
+        .FirstOrDefault(a => a.Definition.Matchers.Any(m => m.Type == type && m.Value.Equals(value, StringComparison.OrdinalIgnoreCase)))
         .App;
 
     public TrackedApp? FindSteam(int steamAppId) => _apps.FirstOrDefault(a => a.App.SteamAppId == steamAppId).App;
 
-    public TrackedApp Add(AppDefinition definition) => Add(definition, AppStatus.Tracked);
-
-    public TrackedApp Add(AppDefinition definition, AppStatus status)
+    public TrackedApp Add(AppDefinition definition)
     {
         if (Fails)
         {
             throw new InvalidOperationException("base occupée");
         }
 
-        var app = new TrackedApp(_apps.Count + 1, definition.Kind, definition.Name, status, definition.SteamAppId);
-        _apps.Add((app, definition.Matchers));
+        var app = new TrackedApp(_apps.Count + 1, definition.Kind, definition.Name, definition.Status, definition.SteamAppId);
+        _apps.Add((app, definition));
         return app;
     }
 }

@@ -27,7 +27,8 @@ public enum TrackerEventType
     Heartbeat,
 }
 
-public readonly record struct TrackerEvent(TrackerEventType Type, long AppId, DateTimeOffset Utc);
+/// <param name="HostId">Émulateur du jeu, à l'ouverture d'une session.</param>
+public readonly record struct TrackerEvent(TrackerEventType Type, long AppId, DateTimeOffset Utc, long? HostId = null);
 
 [Flags]
 public enum PauseReasons
@@ -41,7 +42,7 @@ public enum PauseReasons
 /// Applique les règles de comptage de CLAUDE.md. Aucun accès à Windows, au disque ni à l'horloge :
 /// tout vient des observations, ce qui rend chaque règle vérifiable.
 /// </summary>
-public sealed class TrackerEngine(TimeSpan idleThreshold)
+public sealed class TrackerEngine
 {
     /// <summary>Au-delà, l'ordinateur dormait : le temps écoulé n'a été vu par personne.</summary>
     public static readonly TimeSpan MaxGap = TimeSpan.FromSeconds(30);
@@ -56,11 +57,16 @@ public sealed class TrackerEngine(TimeSpan idleThreshold)
     private static readonly TimeSpan s_maxSuspend = TimeSpan.FromSeconds(60);
 
     private readonly Dictionary<long, Session> _sessions = [];
+    private readonly Dictionary<long, DateTimeOffset> _lastEnds = [];
     private readonly List<long> _closing = [];
     private readonly List<TrackerEvent> _events = [];
     private ClockReading? _last;
+    private DateTimeOffset _watchingSince;
     private long _lastHeartbeatMs;
     private long _suspendedAtMs;
+
+    /// <summary>Un logiciel laissé sans clavier ni souris plus longtemps que cela n'est plus actif.</summary>
+    public required TimeSpan IdleThreshold { get; set; }
 
     public PauseReasons Paused { get; private set; }
 
@@ -76,12 +82,13 @@ public sealed class TrackerEngine(TimeSpan idleThreshold)
             && now.Clock.MonotonicMs - _suspendedAtMs > s_maxSuspend.TotalMilliseconds)
         {
             Paused &= ~PauseReasons.Suspended;
+            _watchingSince = previous;
         }
 
         if (Paused == PauseReasons.None)
         {
             CloseEnded(now);
-            OpenStarted(now, previous);
+            OpenStarted(now);
             UpdateActive(now, previous);
             Beat(now.Clock);
         }
@@ -106,6 +113,7 @@ public sealed class TrackerEngine(TimeSpan idleThreshold)
         else
         {
             Paused &= ~reason;
+            _watchingSince = now.Utc;
         }
 
         return _events;
@@ -130,6 +138,7 @@ public sealed class TrackerEngine(TimeSpan idleThreshold)
         {
             _last = now;
             _lastHeartbeatMs = now.MonotonicMs;
+            _watchingSince = now.Utc;
             return now.Utc;
         }
 
@@ -139,12 +148,17 @@ public sealed class TrackerEngine(TimeSpan idleThreshold)
         {
             CloseAll(last.Utc);
             Paused &= ~PauseReasons.Suspended;
+            _watchingSince = now.Utc;
             return now.Utc;
         }
 
         if ((now.Utc - last.Utc - elapsed).Duration() > ClockTolerance)
         {
             CloseAll(last.Utc + elapsed);
+
+            // Les heures retenues jusqu'ici viennent d'une horloge qui n'existe plus.
+            _lastEnds.Clear();
+            _watchingSince = now.Utc;
             return now.Utc;
         }
 
@@ -169,7 +183,7 @@ public sealed class TrackerEngine(TimeSpan idleThreshold)
         _closing.Clear();
     }
 
-    private void OpenStarted(in Observation now, DateTimeOffset previous)
+    private void OpenStarted(in Observation now)
     {
         foreach (var (appId, running) in now.Running)
         {
@@ -178,11 +192,12 @@ public sealed class TrackerEngine(TimeSpan idleThreshold)
                 continue;
             }
 
-            // L'heure de lancement est exacte, mais rien ne compte avant la dernière observation :
-            // RedTime ou l'ordinateur ne tournait peut-être pas.
-            var start = Latest(Earliest(running.StartedUtc, now.Clock.Utc), previous);
-            _sessions.Add(appId, new Session(running.App.Kind, start));
-            Emit(TrackerEventType.SessionOpened, appId, start);
+            // L'heure de lancement est exacte, mais rien ne compte tant que RedTime n'observait pas,
+            // ni deux fois si l'app vient d'être fermée puis reconnue autrement.
+            var start = Latest(Earliest(running.StartedUtc, now.Clock.Utc), _watchingSince);
+            start = Latest(start, _lastEnds.GetValueOrDefault(appId));
+            _sessions.Add(appId, new Session(start));
+            _events.Add(new(TrackerEventType.SessionOpened, appId, start, running.HostId));
         }
     }
 
@@ -193,7 +208,7 @@ public sealed class TrackerEngine(TimeSpan idleThreshold)
             var inForeground = now.ForegroundAppId == appId;
 
             // Jamais d'inactivité pour un jeu : Windows ne voit pas les manettes.
-            var idle = session.Kind == AppKind.Software && now.IdleFor >= idleThreshold;
+            var idle = now.Running[appId].App.Kind == AppKind.Software && now.IdleFor >= IdleThreshold;
             var lastInput = now.Clock.Utc - now.IdleFor;
 
             if (inForeground && !idle)
@@ -253,6 +268,7 @@ public sealed class TrackerEngine(TimeSpan idleThreshold)
             Emit(TrackerEventType.ActiveClosed, appId, end);
         }
 
+        _lastEnds[appId] = end;
         Emit(TrackerEventType.SessionClosed, appId, end);
     }
 
@@ -262,10 +278,8 @@ public sealed class TrackerEngine(TimeSpan idleThreshold)
 
     private static DateTimeOffset Earliest(DateTimeOffset? a, DateTimeOffset b) => a is { } value && value < b ? value : b;
 
-    private sealed class Session(AppKind kind, DateTimeOffset start)
+    private sealed class Session(DateTimeOffset start)
     {
-        public AppKind Kind => kind;
-
         public DateTimeOffset Start => start;
 
         public DateTimeOffset? ActiveSince { get; set; }

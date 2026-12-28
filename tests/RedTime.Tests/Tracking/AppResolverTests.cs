@@ -80,13 +80,53 @@ public class AppResolverTests
     }
 
     [Theory]
-    [InlineData(AppStatus.Ignored)]
-    [InlineData(AppStatus.Pending)]
-    public void Une_app_ignoree_ou_en_attente_n_est_pas_suivie(AppStatus status)
+    [InlineData(AppStatus.Ignored, false)]
+    [InlineData(AppStatus.Pending, true)]
+    public void Une_app_ignoree_n_est_pas_suivie_mais_une_app_a_classer_l_est_deja(AppStatus status, bool isTracked)
     {
-        _catalog.Add(new AppDefinition(AppKind.Software, "Ignorée", null, [new(MatcherType.Exe, "Lightroom.exe")]), status);
+        _catalog.Add(new AppDefinition(AppKind.Software, "App", null, [new(MatcherType.Exe, "Lightroom.exe")]) { Status = status });
 
-        Assert.Null(_resolver.Resolve(new ProcessDetails("Lightroom.exe", null, null)));
+        Assert.Equal(isTracked, _resolver.Resolve(new ProcessDetails("Lightroom.exe", null, null)) is not null);
+        Assert.Null(_resolver.Propose(new ProcessDetails("Lightroom.exe", null, null), null));
+    }
+
+    [Theory]
+    [InlineData("MATLAB.exe")]
+    [InlineData("MATLABWindow.exe")]
+    public void MATLAB_est_reconnu_par_son_calcul_et_par_ses_fenetres(string exe)
+    {
+        var app = _resolver.Resolve(new ProcessDetails(exe, @"C:\Program Files\MATLAB\R2026b\bin\win64\" + exe, null));
+
+        Assert.Equal(("MATLAB", AppKind.Software), (app!.Name, app.Kind));
+    }
+
+    [Theory]
+    [InlineData("Studio.exe", @"C:\Apps\Studio 4.2\Studio.exe", null, "Studio™  Pro", "Studio Pro", MatcherType.Exe, "Studio.exe")]
+    [InlineData("Studio.exe", null, null, null, "Studio", MatcherType.Exe, "Studio.exe")]
+    [InlineData("Launcher.exe", @"C:\Jeux\Mon jeu\Launcher.exe", null, "", "Launcher", MatcherType.Path, @"C:\Jeux\Mon jeu\Launcher.exe")]
+    [InlineData("App.exe", @"C:\Program Files\WindowsApps\Studio.App_1.0_x64__abc\App.exe", "Studio.App_abc", "Studio", "Studio", MatcherType.Package, "Studio.App_abc")]
+    public void Une_app_inconnue_est_proposee_avec_un_nom_lisible(
+        string exe, string? path, string? package, string? description, string name, MatcherType type, string value)
+    {
+        var app = _resolver.Propose(new ProcessDetails(exe, path, package), description);
+
+        Assert.Equal((name, AppStatus.Pending), (app!.Name, app.Status));
+        Assert.Equal([new AppMatcher(type, value)], _catalog.MatchersOf(app));
+    }
+
+    [Theory]
+    [InlineData("notepad.exe", @"C:\Windows\System32\notepad.exe")]
+    [InlineData("explorer.exe", @"C:\WINDOWS\explorer.exe")]
+    [InlineData("RedTime.UI.exe", @"C:\RedTime\ui\RedTime.UI.exe")]
+    [InlineData("steamwebhelper.exe", @"C:\Steam\bin\steamwebhelper.exe")]
+    [InlineData("MonJeu_Setup.exe", @"C:\Users\moi\MonJeu_Setup.exe")]
+    [InlineData("wallpaper64.exe", GamePath)]
+    public void Windows_RedTime_Steam_et_les_installateurs_ne_sont_jamais_proposes(string exe, string path)
+    {
+        _steam.Install(GamePath, 431960, "Wallpaper Engine");
+
+        Assert.Null(_resolver.Propose(new ProcessDetails(exe, path, null), null));
+        Assert.Empty(_catalog.Apps);
     }
 
     [Fact]
