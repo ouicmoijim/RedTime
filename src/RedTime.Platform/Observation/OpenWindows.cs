@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Windows.Win32;
 using Windows.Win32.Foundation;
+using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace RedTime.Platform.Observation;
 
@@ -16,6 +17,10 @@ public static unsafe class OpenWindows
     [ThreadStatic]
     private static Search? s_search;
 
+    /// <summary>
+    /// Fenêtres principales d'un émulateur. Un message ou une boîte de dialogue appartient à une autre
+    /// fenêtre : son titre ne doit pas passer pour un nom de jeu.
+    /// </summary>
     public static IReadOnlyList<string> TitlesOf(uint processId) =>
         Find(processId).ConvertAll(w => w.Title);
 
@@ -35,9 +40,10 @@ public static unsafe class OpenWindows
     private static BOOL Visit(HWND window, LPARAM parameter)
     {
         var search = s_search!;
-        uint owner;
-        _ = PInvoke.GetWindowThreadProcessId(window, &owner);
-        if ((search.ProcessId is { } wanted && wanted != owner) || !PInvoke.IsWindowVisible(window))
+        uint processId;
+        _ = PInvoke.GetWindowThreadProcessId(window, &processId);
+        if ((search.ProcessId is { } wanted && (wanted != processId || !PInvoke.GetWindow(window, GET_WINDOW_CMD.GW_OWNER).IsNull))
+            || !PInvoke.IsWindowVisible(window))
         {
             return true;
         }
@@ -52,7 +58,7 @@ public static unsafe class OpenWindows
 
         if (length > 0)
         {
-            search.Found.Add(new OpenWindow(owner, new string(buffer[..length])));
+            search.Found.Add(new OpenWindow(processId, new string(buffer[..length])));
         }
 
         return true;

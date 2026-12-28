@@ -1,0 +1,32 @@
+<UserControl x:Class="RedTime.App.Pages.JournalView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="clr-namespace:RedTime.App"
+             xmlns:c="clr-namespace:RedTime.App.Controls"
+             xmlns:pages="clr-namespace:RedTime.App.Pages"
+             Focusable="False">
+  <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+    <StackPanel MaxWidth="900" Margin="40,34" VerticalAlignment="Top">
+      <Border Style="{StaticResource Card}" BorderBrush="{StaticResource RedMark}" Padding="18,12" Margin="0,0,0,24" Visibility="{Binding LongText, Converter={StaticResource ShowIfAny}}">
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Content="{x:Static app:Strings.LongShow}" Click="OnShowLong" Style="{StaticResource OutlineButton}" Margin="16,0,0,0" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding LongText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+        </DockPanel>
+      </Border>
+
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Right" Style="{StaticResource PageTitle}" Text="{Binding Total}" VerticalAlignment="Center" Margin="16,0,0,0" Visibility="{Binding HasSessions, Converter={StaticResource ShowIf}}" />
+        <WrapPanel>
+          <Button Click="OnPrevious" Style="{StaticResource IconButton}" Content="&#xE76B;" Margin="-10,0,2,0" ToolTip="{x:Static app:Strings.PreviousDay}" AutomationProperties.Name="{x:Static app:Strings.PreviousDay}" />
+          <TextBlock Style="{StaticResource PageTitle}" Text="{Binding Title}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+          <Button Click="OnNext" Style="{StaticResource IconButton}" Content="&#xE76C;" IsEnabled="{Binding CanGoNext}" Margin="2,0,12,0" ToolTip="{x:Static app:Strings.NextDay}" AutomationProperties.Name="{x:Static app:Strings.NextDay}" />
+          <c:DateField Value="{Binding Day, Mode=TwoWay}" VerticalAlignment="Center" AutomationProperties.Name="{x:Static app:Strings.PeriodDay}" />
+          <Button Click="OnToday" Style="{StaticResource QuietButton}" Content="{x:Static app:Strings.Today}" Margin="6,0,0,0" Visibility="{Binding CanGoNext, Converter={StaticResource ShowIf}}" />
+        </WrapPanel>
+      </DockPanel>
+
+      <pages:SessionList ItemsSource="{Binding Sessions}" Margin="0,22,0,0" />
+      <TextBlock Style="{StaticResource Soft}" Text="{x:Static app:Strings.JournalEmpty}" Visibility="{Binding IsEmpty, Converter={StaticResource ShowIf}}" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

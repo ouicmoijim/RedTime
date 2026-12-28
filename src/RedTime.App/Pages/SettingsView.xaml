@@ -4,8 +4,6 @@
              xmlns:app="clr-namespace:RedTime.App"
              Focusable="False">
   <UserControl.Resources>
-    <BooleanToVisibilityConverter x:Key="ShowIf" />
-
     <DataTemplate x:Key="SoftwareRow">
       <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="0,12">
         <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding OnlyWhenUsed}" AutomationProperties.Name="{Binding Name}">
@@ -30,7 +28,7 @@
   </UserControl.Resources>
 
   <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-    <StackPanel Margin="40,36" MaxWidth="680" HorizontalAlignment="Stretch">
+    <StackPanel Margin="40,34" MaxWidth="900" HorizontalAlignment="Stretch">
       <TextBlock Style="{StaticResource PageTitle}" Text="{x:Static app:Strings.NavSettings}" Margin="0,0,0,28" />
 
       <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static app:Strings.CountingTitle}" Margin="0,0,0,12" />
@@ -52,6 +50,10 @@
       <TextBlock Style="{StaticResource Soft}" Text="{x:Static app:Strings.EmulatorsHelp}" Margin="0,0,0,12" />
       <ItemsControl ItemsSource="{Binding Emulators}" ItemTemplate="{StaticResource EmulatorRow}" Focusable="False" />
       <Button Content="{x:Static app:Strings.EmulatorAdd}" Click="OnAddEmulator" HorizontalAlignment="Left" Margin="0,10,0,0" />
+
+      <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static app:Strings.LanguageTitle}" Margin="0,34,0,12" />
+      <ListBox Style="{StaticResource Segments}" ItemsSource="{Binding Languages}" SelectedValuePath="Value" SelectedValue="{Binding Language}"
+               AutomationProperties.Name="{x:Static app:Strings.LanguageTitle}" HorizontalAlignment="Left" />
 
       <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static app:Strings.SettingsData}" Margin="0,34,0,0" />
       <TextBlock Style="{StaticResource Soft}" Text="{x:Static app:Strings.SettingsDataText}" Margin="0,6,0,14" />

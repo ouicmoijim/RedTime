@@ -15,6 +15,7 @@ public sealed class AppCatalog : IAppCatalog
     private readonly Dictionary<int, TrackedApp> _bySteamId = [];
     private readonly Dictionary<string, TrackedApp> _games = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<long, List<string>> _patterns = [];
+    private readonly Dictionary<long, string> _paths = [];
 
     public AppCatalog(SqliteConnection connection, TimeProvider? time = null)
     {
@@ -97,6 +98,21 @@ public sealed class AppCatalog : IAppCatalog
     public TrackedApp FindOrAddGame(string name) =>
         _games.GetValueOrDefault(name) ?? Add(new AppDefinition(AppKind.Game, name, null, []), name);
 
+    public void NotePath(long appId, string path)
+    {
+        if (_paths.GetValueOrDefault(appId) == path)
+        {
+            return;
+        }
+
+        using var command = _connection.CreateCommand();
+        command.CommandText = "UPDATE apps SET exe_path = $path WHERE id = $id";
+        command.Parameters.AddWithValue("$path", path);
+        command.Parameters.AddWithValue("$id", appId);
+        command.ExecuteNonQuery();
+        _paths[appId] = path;
+    }
+
     /// <summary>Relit tout, après un changement fait dans la fenêtre.</summary>
     public void Reload()
     {
@@ -104,6 +120,7 @@ public sealed class AppCatalog : IAppCatalog
         _bySteamId.Clear();
         _games.Clear();
         _patterns.Clear();
+        _paths.Clear();
         Load();
     }
 
@@ -128,6 +145,15 @@ public sealed class AppCatalog : IAppCatalog
         UsesFolderName = reader.GetBoolean(first + 6),
     };
 
+    internal static AppMatcher ReadMatcher(SqliteDataReader reader, int first) => new(
+        reader.GetString(first) switch
+        {
+            "package" => MatcherType.Package,
+            "path" => MatcherType.Path,
+            _ => MatcherType.Exe,
+        },
+        reader.GetString(first + 1));
+
     internal static string ToText(AppKind kind) => kind switch
     {
         AppKind.Game => "game",
@@ -147,13 +173,28 @@ public sealed class AppCatalog : IAppCatalog
         var apps = new Dictionary<long, TrackedApp>();
         using (var command = _connection.CreateCommand())
         {
-            command.CommandText = $"SELECT {Columns} FROM apps a ORDER BY a.id";
+            command.CommandText = $"SELECT a.exe_path, {Columns} FROM apps a WHERE a.merged_into IS NULL ORDER BY a.id";
             using var reader = command.ExecuteReader();
             while (reader.Read())
             {
-                var app = ReadApp(reader, 0);
+                var app = ReadApp(reader, 1);
                 apps.Add(app.Id, app);
                 Remember(app, []);
+                if (!reader.IsDBNull(0))
+                {
+                    _paths[app.Id] = reader.GetString(0);
+                }
+            }
+        }
+
+        using (var command = _connection.CreateCommand())
+        {
+            // Deux jeux Steam fusionnés : le second numéro mène à la fiche gardée.
+            command.CommandText = "SELECT steam_appid, merged_into FROM apps WHERE merged_into IS NOT NULL AND steam_appid IS NOT NULL";
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                _bySteamId[reader.GetInt32(0)] = apps[reader.GetInt64(1)];
             }
         }
 
@@ -163,13 +204,7 @@ public sealed class AppCatalog : IAppCatalog
             using var reader = command.ExecuteReader();
             while (reader.Read())
             {
-                var type = reader.GetString(1) switch
-                {
-                    "package" => MatcherType.Package,
-                    "path" => MatcherType.Path,
-                    _ => MatcherType.Exe,
-                };
-                Remember(apps[reader.GetInt64(0)], [new AppMatcher(type, reader.GetString(2))]);
+                Remember(apps[reader.GetInt64(0)], [ReadMatcher(reader, 1)]);
             }
         }
 

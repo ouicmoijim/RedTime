@@ -22,9 +22,59 @@ public class TitleTests
     [InlineData("Ryujinx.exe", "Ryujinx 1.1.1215 - Jeu - Suite (010015100B514000) (64-bit)", "Jeu - Suite")]
     [InlineData("Ryujinx.exe", "Ryujinx 1.1.1215", null)]
     [InlineData("Ryujinx.exe", "Ryujinx - Settings", null)]
+    [InlineData("eden.exe", "Eden | v0.2.1 | MSVC 19.44 | Pikmin (64-bit) | 1.0.0 | NVIDIA", "Pikmin")]
+    [InlineData("eden.exe", "Eden | v0.2.1 | MSVC 19.44", null)]
+    [InlineData("Dolphin.exe", "Dolphin 2503 | JIT64 DC | Vulkan | HLE | Metroid Prime 2: Echoes (G2ME01)", "Metroid Prime 2: Echoes")]
+    [InlineData("Dolphin.exe", "Dolphin 2503-123 | JIT64 DC | Direct3D 11 | LLE | Jeu (Édition Or) (GABC, Revision 1)", "Jeu (Édition Or)")]
+    [InlineData("Dolphin.exe", "Dolphin 2503 | JIT64 DC | Vulkan | HLE", null)]
+    [InlineData("Dolphin.exe", "Dolphin 2503", null)]
+    [InlineData("Cemu.exe", "Cemu 2.4 - FPS: 59.94 [Vulkan] [NVIDIA GPU] [TitleId: 00050000-101c9500] Pikmin 3 [US v208]", "Pikmin 3")]
+    [InlineData("Cemu.exe", "Cemu 2.4 - FPS: 59.94 [Vulkan] [AMD GPU] [TitleId: 00050000-101c9500] [Online-Pretendo] Pikmin 3 [Deluxe] [v0]", "Pikmin 3 [Deluxe]")]
+    [InlineData("Cemu.exe", "Cemu 2.4 - Loading...", null)]
+    [InlineData("azahar.exe", "Azahar 2122.1 | Fire Emblem: Awakening", "Fire Emblem: Awakening")]
+    [InlineData("azahar.exe", "Azahar 2122.1 | Fire Emblem: Awakening | Primary Window", "Fire Emblem: Awakening")]
+    [InlineData("azahar.exe", "Azahar 2122.1", null)]
+    [InlineData("citra-qt.exe", "Citra Nightly 2104 | Fire Emblem", "Fire Emblem")]
+    [InlineData("mGBA.exe", "mGBA - Golden Sun - 0.10.3", "Golden Sun")]
+    [InlineData("mGBA.exe", "mGBA - Golden Sun - Suite (59.7 fps) - 0.10.3", "Golden Sun - Suite")]
+    [InlineData("mGBA.exe", "mGBA - Golden Sun -  Player 1 of 2 - 0.10.3", "Golden Sun")]
+    [InlineData("mGBA.exe", "mGBA - 0.10.3", null)]
+    [InlineData("visualboyadvance-m.exe", "Golden Sun (USA).gba - VisualBoyAdvance-M 2.1.8", "Golden Sun")]
+    [InlineData("visualboyadvance-m.exe", "VisualBoyAdvance-M 2.1.8", null)]
+    [InlineData("pcsx2-qt.exe", "Okami", "Okami")]
+    [InlineData("pcsx2-qtx64-avx2.exe", "PCSX2 v2.2.0", null)]
+    [InlineData("pcsx2-qt.exe", "PCSX2 Controller Settings", null)]
+    [InlineData("duckstation-qt-x64-ReleaseLTCG.exe", "Chrono Cross (Disc 1)", "Chrono Cross (Disc 1)")]
+    [InlineData("duckstation-qt-x64-ReleaseLTCG-SSE2.exe", "DuckStation 0.1-7371-g1a2b3c4d", null)]
+    [InlineData("duckstation-qt-x64-ReleaseLTCG.exe", "Log Window - SLUS-01041 [Chrono Cross.chd]", null)]
+    [InlineData("rpcs3.exe", "FPS: 59.94 | Vulkan | 0.0.34-1 | Demon's Souls [BLUS30443]", "Demon's Souls")]
+    [InlineData("rpcs3.exe", "RPCS3 0.0.34-17120-a1b2c3d4 Alpha", null)]
+    [InlineData("PPSSPPWindows64.exe", "PPSSPP v1.18.1 - ULUS10041 : Lumines - Puzzle", "Lumines - Puzzle")]
+    [InlineData("PPSSPPWindows64.exe", "PPSSPP Gold v1.18.1 - ULUS10041 : Lumines (instance: 2)", "Lumines")]
+    [InlineData("PPSSPPWindows64.exe", "PPSSPP v1.18.1", null)]
+    [InlineData("shadPS4.exe", "shadPS4 v0.9.0 | CUSA00001 - Bloodborne <01.09>", "Bloodborne")]
+    [InlineData("shadPS4.exe", "shadPS4 v0.9.1 main v0.9.0-12-gabc | CUSA00001 - Jeu - Suite <01.00>", "Jeu - Suite")]
+    [InlineData("Vita3K.exe", "Vita3K v0.2.0 3700-abc | Persona 4 Golden (PCSE00120) | Vulkan | 60 FPS (16 ms)", "Persona 4 Golden")]
+    [InlineData("Vita3K.exe", "Persona 4 Golden (PCSE00120) | Please wait, loading...", "Persona 4 Golden")]
+    [InlineData("Vita3K.exe", "Vita3K v0.2.0 3700-abc", null)]
+    [InlineData("xenia_canary.exe", "xenia-canary (canary_experimental@abc on Jan 1 2026) | [4D5307E6 v1.0.2] Halo 3 <Vulkan> | 60.00 FPS", "Halo 3")]
+    [InlineData("xenia_canary.exe", "xenia-canary (canary_experimental@abc on Jan 1 2026)", null)]
+    [InlineData("flycast.exe", "Flycast - Crazy Taxi", "Crazy Taxi")]
+    [InlineData("flycast.exe", "Flycast - mouse capture", null)]
+    [InlineData("snes9x-x64.exe", "Super Metroid (Japan, USA) (En) - Snes9x 1.63", "Super Metroid")]
+    [InlineData("snes9x-x64.exe", "Snes9x 1.63", null)]
+    [InlineData("Mesen.exe", "Mesen - Super Metroid [!] - 512x478 (2x, None)", "Super Metroid")]
+    [InlineData("Mesen.exe", "Mesen", null)]
+    [InlineData("fceux64.exe", "FCEUX 2.6.6 (New PPU): Mega Man 2 (USA)", "Mega Man 2")]
+    [InlineData("fceux64.exe", "FCEUX 2.6.6", null)]
+    [InlineData("Project64.exe", "Super Mario 64 (U) [!] - Project64 3.0.1.5664-2df3434", "Super Mario 64")]
+    [InlineData("Project64.exe", "Project64 3.0.1.5664-2df3434", null)]
+    [InlineData("RMG.exe", "Super Mario 64 (U) [!] - Rosalie's Mupen GUI (v0.6.9)", "Super Mario 64")]
+    [InlineData("EmuHawk.exe", "Super Metroid (USA) [SNES] - BizHawk", "Super Metroid")]
+    [InlineData("EmuHawk.exe", "BizHawk", null)]
     public void Les_emulateurs_connus_donnent_le_nom_du_jeu(string exe, string title, string? game)
     {
-        var preset = Presets.Apps.Single(p => p.Matchers.Contains(new AppMatcher(MatcherType.Exe, exe)));
+        var preset = Presets.Find(new ProcessDetails(exe, null, null))!;
         var parser = new TitleParser(Emulator(preset.Name), preset.TitlePatterns);
 
         Assert.Equal(game, parser.FindGame(title));
@@ -106,6 +156,15 @@ public class TitleTests
         Assert.Equal(new EmulatorContent(game), new TitleParser(Emulator("yuzu") with { UsesFolderName = true }, []).Read(titles, path));
         Assert.Equal(new EmulatorContent(null), new TitleParser(Emulator("yuzu"), []).Read(titles, path));
         Assert.Null(new TitleParser(Emulator("yuzu") with { UsesFolderName = true }, []).Read([], path));
+    }
+
+    [Fact]
+    public void Les_regles_fournies_sont_toutes_valides()
+    {
+        foreach (var pattern in Presets.Apps.SelectMany(p => p.TitlePatterns))
+        {
+            Assert.Contains(TitleParser.GameGroup, new System.Text.RegularExpressions.Regex(pattern).GetGroupNames());
+        }
     }
 
     private static TrackedApp Emulator(string name) => new(1, AppKind.Emulator, name, AppStatus.Tracked, null);

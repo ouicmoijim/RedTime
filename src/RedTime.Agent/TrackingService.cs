@@ -30,13 +30,14 @@ internal sealed class TrackingService : IDisposable
         _instanceId = instanceId;
         _log = log;
         _settings = settings;
+        _settings.ApplyLanguage();
         _catalog = new AppCatalog(connection);
         _processes = new ProcessTable(
             new WindowsProcessSource(), _catalog, new AppResolver(_catalog, new SteamLibrary()));
         _engine = new TrackerEngine { IdleThreshold = settings.GetIdleThreshold() };
         _recorder = new SessionRecorder(connection);
         _recorder.Recover();
-        _recorder.PurgeIgnored();
+        _recorder.ApplyChoices();
     }
 
     /// <summary>Émulateurs ouverts, dont le titre est à surveiller.</summary>
@@ -91,6 +92,7 @@ internal sealed class TrackingService : IDisposable
         {
             _catalog.Reload();
             _engine.IdleThreshold = _settings.GetIdleThreshold();
+            _settings.ApplyLanguage();
         }
         catch (SqliteException e)
         {
@@ -103,7 +105,7 @@ internal sealed class TrackingService : IDisposable
 
         if (!_recorder.HasPending)
         {
-            _recorder.PurgeIgnored();
+            _recorder.ApplyChoices();
         }
     }
 

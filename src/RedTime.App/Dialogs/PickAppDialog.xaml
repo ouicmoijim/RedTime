@@ -1,0 +1,27 @@
+<d:DialogWindow x:Class="RedTime.App.Dialogs.PickAppDialog"
+                xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:app="clr-namespace:RedTime.App"
+                xmlns:c="clr-namespace:RedTime.App.Controls"
+                xmlns:d="clr-namespace:RedTime.App.Dialogs"
+                Title="{x:Static app:Strings.MergeTitle}">
+  <StackPanel Margin="28,24">
+    <TextBlock x:Name="Question" Style="{StaticResource SectionTitle}" TextWrapping="Wrap" Margin="0,0,0,14" />
+    <TextBox x:Name="Search" Tag="{x:Static app:Strings.Search}" TextChanged="OnSearch" AutomationProperties.Name="{x:Static app:Strings.Search}" Margin="0,0,0,8" />
+    <ListBox x:Name="List" Style="{StaticResource Choices}" Height="260" SelectionChanged="OnSelected" AutomationProperties.Name="{x:Static app:Strings.NavLibrary}">
+      <ListBox.ItemTemplate>
+        <DataTemplate>
+          <StackPanel Orientation="Horizontal">
+            <c:AppIcon Image="{Binding Image}" AppName="{Binding Title}" IsSoftware="{Binding IsSoftware}" Width="28" Height="28" Margin="0,0,12,0" />
+            <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+          </StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+    <TextBlock x:Name="Warning" Style="{StaticResource Soft}" Margin="0,14,0,20" />
+    <WrapPanel HorizontalAlignment="Right">
+      <Button Content="{x:Static app:Strings.Cancel}" IsCancel="True" Style="{StaticResource QuietButton}" Margin="0,0,10,0" />
+      <Button x:Name="Ok" Content="{x:Static app:Strings.MergeConfirm}" Click="OnOk" IsEnabled="False" />
+    </WrapPanel>
+  </StackPanel>
+</d:DialogWindow>

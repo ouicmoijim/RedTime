@@ -22,6 +22,7 @@ internal static class Program
             var options = LaunchOptions.Parse(args);
             var folder = DataFolder.Open(options.DataDir);
             log = new ErrorLog(folder.LogDirectory, "fenetre");
+            Language.IsFrench = WindowsLanguage.IsFrench;
             Run(folder);
             return 0;
         }
@@ -52,7 +53,10 @@ internal static class Program
         var app = new App();
         app.InitializeComponent();
         using var connection = Database.Open(folder.DatabasePath);
-        var window = new MainWindow(folder, connection);
+        var services = new AppServices(folder, connection);
+        services.Settings.ApplyLanguage();
+        MainWindow window = null!;
+        window = new MainWindow(services, Reopen);
 
         using var signals = new HwndSource(
             new HwndSourceParameters(InstanceSignal.WindowName(InstanceRole.Ui, folder.InstanceId), 0, 0) { WindowStyle = 0 });
@@ -80,6 +84,16 @@ internal static class Program
 
         app.Run(window);
         InstanceSignal.Send(InstanceRole.Agent, folder.InstanceId, InstanceCommand.UiClosed);
+
+        void Reopen()
+        {
+            var old = window;
+            window = new MainWindow(services, Reopen);
+            window.TakeOver(old);
+            app.MainWindow = window;
+            window.Show();
+            old.Close();
+        }
     }
 
     /// <summary>La fenêtre peut être lancée seule, par exemple si elle est épinglée à la barre des tâches.</summary>

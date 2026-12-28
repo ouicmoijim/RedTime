@@ -8,7 +8,7 @@ public partial class InboxView : UserControl
 {
     public InboxView() => InitializeComponent();
 
-    private InboxViewModel Model => (InboxViewModel)DataContext;
+    private InboxPage Model => (InboxPage)DataContext;
 
     private static T Item<T>(object sender) => (T)((FrameworkElement)sender).DataContext;
 

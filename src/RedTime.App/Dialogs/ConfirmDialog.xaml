@@ -1,0 +1,15 @@
+<d:DialogWindow x:Class="RedTime.App.Dialogs.ConfirmDialog"
+                xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:app="clr-namespace:RedTime.App"
+                xmlns:d="clr-namespace:RedTime.App.Dialogs"
+                Title="{x:Static app:Strings.AppName}">
+  <StackPanel Margin="28,24">
+    <TextBlock x:Name="Question" Style="{StaticResource SectionTitle}" TextWrapping="Wrap" />
+    <TextBlock x:Name="Text" Style="{StaticResource Soft}" Margin="0,8,0,24" />
+    <WrapPanel HorizontalAlignment="Right">
+      <Button x:Name="No" Content="{x:Static app:Strings.Cancel}" IsCancel="True" Style="{StaticResource QuietButton}" Margin="0,0,10,0" />
+      <Button x:Name="Yes" Click="OnYes" />
+    </WrapPanel>
+  </StackPanel>
+</d:DialogWindow>

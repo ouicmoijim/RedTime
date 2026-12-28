@@ -1,18 +1,47 @@
 using System.Collections.ObjectModel;
+using System.Reflection;
+using System.Windows;
 using RedTime.Core.Apps;
 using RedTime.Core.Statistics;
 using RedTime.Platform.Storage;
 
 namespace RedTime.App.Pages;
 
-public sealed class SettingsViewModel(
-    AppEditor editor, SettingsStore settings, string dataFolder, string version, Action onChanged) : ObservableModel
+public sealed class SettingsPage(AppServices services) : Page(services)
 {
+    private const string Auto = "auto";
+
     private CountingRules _rules = CountingRules.Default;
 
-    public string DataFolder => dataFolder;
+    public override string Name => Strings.NavSettings;
 
-    public string Version => version;
+    public override string Icon => "\uE713";
+
+    public string DataFolder => Services.Folder.Path;
+
+    public string Version { get; } = Assembly.GetExecutingAssembly().GetName().Version!.ToString(3);
+
+    public Choice<string>[] Languages { get; } =
+    [
+        new(Strings.LanguageAuto, Auto),
+        new(Strings.LanguageFrench, "fr"),
+        new(Strings.LanguageEnglish, "en"),
+    ];
+
+    /// <summary>La fenêtre se reconstruit dans la nouvelle langue.</summary>
+    public string Language
+    {
+        get => Services.Settings.GetLanguage() ?? Auto;
+        set
+        {
+            if (value != Language)
+            {
+                Services.Settings.SetLanguage(value == Auto ? null : value);
+                Services.NotifyConfigChanged();
+                ((MainWindow)Application.Current.MainWindow).OnLanguageChanged();
+            }
+        }
+    }
 
     public ObservableCollection<SoftwareRow> Software { get; } = [];
 
@@ -26,14 +55,14 @@ public sealed class SettingsViewModel(
         get => _rules.Software == CountingMode.Active;
         set
         {
-            settings.SetCountingRules(new CountingRules(ToMode(value)));
-            onChanged();
+            Services.Settings.SetCountingRules(new CountingRules(ToMode(value)));
+            Services.NotifyConfigChanged();
         }
     }
 
-    public void Refresh()
+    public override void Refresh()
     {
-        _rules = settings.GetCountingRules();
+        _rules = Services.Settings.GetCountingRules();
         Update(Software, AppKind.Software, app => new SoftwareRow(app, SetMode));
         Update(Emulators, AppKind.Emulator, app => new EmulatorRow(app, SetUsesFolderName));
         NotifyAll();
@@ -41,37 +70,26 @@ public sealed class SettingsViewModel(
 
     internal static CountingMode ToMode(bool onlyWhenUsed) => onlyWhenUsed ? CountingMode.Active : CountingMode.Open;
 
-    // Les lignes déjà affichées sont mises à jour sur place, pour garder le focus du clavier.
+    protected override FrameworkElement CreateView() => new SettingsView { DataContext = this };
+
     private void Update<T>(ObservableCollection<T> rows, AppKind kind, Func<TrackedApp, T> create)
         where T : AppRow
     {
-        var apps = editor.List(AppStatus.Tracked, kind);
-        if (!rows.Select(r => r.Id).SequenceEqual(apps.Select(a => a.Id)))
-        {
-            rows.Clear();
-            foreach (var app in apps)
-            {
-                rows.Add(create(app));
-            }
-        }
-
-        for (var i = 0; i < rows.Count; i++)
-        {
-            rows[i].Update(apps[i], _rules);
-        }
+        var apps = Services.Apps.List(AppStatus.Tracked, kind);
+        rows.Sync(apps, r => r.Id, a => a.Id, create, (row, a) => row.Update(a, _rules));
     }
 
     private void SetMode(TrackedApp app, CountingMode mode)
     {
         // Même choix que le réglage général : l'app recommence à le suivre.
-        editor.SetCounting(app.Id, mode == _rules.Software ? null : mode);
-        onChanged();
+        Services.Apps.SetCounting(app.Id, mode == _rules.Software ? null : mode);
+        Services.NotifyConfigChanged();
     }
 
     private void SetUsesFolderName(TrackedApp app, bool value)
     {
-        editor.SetUsesFolderName(app.Id, value);
-        onChanged();
+        Services.Apps.SetUsesFolderName(app.Id, value);
+        Services.NotifyConfigChanged();
     }
 }
 
@@ -101,7 +119,7 @@ public sealed class SoftwareRow(TrackedApp app, Action<TrackedApp, CountingMode>
     public bool OnlyWhenUsed
     {
         get => Rules.ModeOf(App) == CountingMode.Active;
-        set => set(App, SettingsViewModel.ToMode(value));
+        set => set(App, SettingsPage.ToMode(value));
     }
 
     public string State => (OnlyWhenUsed ? Strings.CountingWhenUsed : Strings.CountingWhenOpen)

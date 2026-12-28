@@ -129,6 +129,107 @@ public class AppResolverTests
         Assert.Empty(_catalog.Apps);
     }
 
+    [Theory]
+    [InlineData("claude.exe", null, "Claude")]
+    [InlineData("Claude.exe", "Claude_pzs8sxrjxfjjc", "Claude")]
+    [InlineData("ChatGPT.exe", "OpenAI.ChatGPT-Desktop_2p2nqsd0c76g0", "ChatGPT")]
+    [InlineData("LM Studio.exe", null, "LM Studio")]
+    [InlineData("Code.exe", null, "Visual Studio Code")]
+    [InlineData("WINWORD.EXE", null, "Word")]
+    [InlineData("soffice.bin", null, "LibreOffice")]
+    public void Les_logiciels_courants_ont_leur_vrai_nom(string exe, string? package, string name)
+    {
+        var app = _resolver.Resolve(new ProcessDetails(exe, @"C:\Apps\" + exe, package));
+
+        Assert.Equal((name, AppKind.Software, AppStatus.Tracked), (app!.Name, app.Kind, app.Status));
+    }
+
+    [Fact]
+    public void Une_nouvelle_version_garde_la_meme_fiche()
+    {
+        var app = _resolver.Resolve(new ProcessDetails("gimp-2.10.exe", null, null));
+
+        Assert.Equal("GIMP", app!.Name);
+        Assert.Same(app, _resolver.Resolve(new ProcessDetails("gimp-3.exe", null, null)));
+        Assert.Same(app, _resolver.Resolve(new ProcessDetails("gimp.exe", null, null)));
+        Assert.Null(_resolver.Resolve(new ProcessDetails("gimpel.exe", null, null)));
+        Assert.Null(_resolver.Resolve(new ProcessDetails("VegasInfinite.exe", null, null)));
+        Assert.Single(_catalog.Apps);
+    }
+
+    [Theory]
+    [InlineData("chrome.exe", "Google Chrome", "Chrome Helper")]
+    [InlineData("Discord.exe", "Discord", null)]
+    public void Un_navigateur_ou_une_messagerie_attend_le_choix_de_l_utilisateur(string exe, string name, string? description)
+    {
+        var process = new ProcessDetails(exe, @"C:\Apps\" + exe, null);
+        Assert.Null(_resolver.Resolve(process));
+
+        var app = _resolver.Propose(process, description);
+
+        Assert.Equal((name, AppStatus.Pending), (app!.Name, app.Status));
+        Assert.Same(app, _resolver.Resolve(process));
+    }
+
+    [Theory]
+    [InlineData("VALORANT-Win64-Shipping.exe", @"C:\Riot Games\VALORANT\live\VALORANT-Win64-Shipping.exe", "VALORANT")]
+    [InlineData("RobloxPlayerBeta.exe", null, "Roblox")]
+    [InlineData("game.exe", @"D:\Epic Games\Alan Wake 2\bin\game.exe", "Alan Wake 2")]
+    [InlineData("ForzaHorizon5.exe", @"C:\XboxGames\Forza Horizon 5\Content\ForzaHorizon5.exe", "Forza Horizon 5")]
+    [InlineData("witcher3.exe", @"C:\GOG Games\The Witcher 3\bin\x64\witcher3.exe", "The Witcher 3")]
+    [InlineData("javaw.exe", @"C:\Users\moi\AppData\Roaming\.minecraft\runtime\bin\javaw.exe", "Minecraft")]
+    [InlineData("javaw.exe", @"C:\Program Files\Java\bin\javaw.exe", null)]
+    [InlineData("Launcher.exe", @"C:\Program Files\Rockstar Games\Launcher\Launcher.exe", null)]
+    [InlineData("LeagueClientUx.exe", @"C:\Riot Games\League of Legends\LeagueClientUx.exe", null)]
+    [InlineData("CrashReportClient.exe", @"D:\Epic Games\Alan Wake 2\Engine\CrashReportClient.exe", null)]
+    [InlineData("lisez-moi.exe", @"D:\Epic Games\lisez-moi.exe", null)]
+    public void Un_jeu_d_une_autre_boutique_est_reconnu(string exe, string? path, string? name)
+    {
+        var app = _resolver.Resolve(new ProcessDetails(exe, path, null));
+
+        Assert.Equal(name, app?.Name);
+        Assert.True(app is null or { Kind: AppKind.Game, Status: AppStatus.Tracked });
+    }
+
+    [Fact]
+    public void Un_jeu_connu_lance_depuis_Steam_garde_sa_fiche_Steam()
+    {
+        _steam.Install(GamePath, 252950, "Rocket League®");
+
+        var app = _resolver.Resolve(new ProcessDetails("RocketLeague.exe", GamePath, null));
+
+        Assert.Equal(("Rocket League", 252950), (app!.Name, app.SteamAppId));
+    }
+
+    [Fact]
+    public void Un_emulateur_installe_par_Steam_reste_un_emulateur()
+    {
+        _steam.Install(GamePath, 1118310, "RetroArch");
+
+        Assert.Equal(AppKind.Emulator, _resolver.Resolve(new ProcessDetails("retroarch.exe", GamePath, null))!.Kind);
+    }
+
+    [Fact]
+    public void Un_jeu_connu_puis_ignore_n_est_plus_propose()
+    {
+        var process = new ProcessDetails("RobloxPlayerBeta.exe", @"C:\Roblox\RobloxPlayerBeta.exe", null);
+        _catalog.Change(_resolver.Resolve(process)! with { Status = AppStatus.Ignored });
+
+        Assert.Null(_resolver.Resolve(process));
+        Assert.Null(_resolver.Propose(process, "Roblox"));
+        Assert.Single(_catalog.Apps);
+    }
+
+    [Theory]
+    [InlineData(MatcherType.Exe, "Lightroom.exe", AppTopic.Photo)]
+    [InlineData(MatcherType.Exe, "gimp*.exe", AppTopic.Design)]
+    [InlineData(MatcherType.Exe, "gimp-3.exe", AppTopic.Design)]
+    [InlineData(MatcherType.Package, "Canva.Affinity_8a0j1tnjnt4a4", AppTopic.Design)]
+    [InlineData(MatcherType.Exe, "inconnu.exe", null)]
+    [InlineData(MatcherType.Path, @"C:\Lightroom.exe", null)]
+    public void Le_sujet_d_une_app_connue_se_retrouve(MatcherType type, string value, AppTopic? topic) =>
+        Assert.Equal(topic, Presets.TopicOf(new AppMatcher(type, value)));
+
     [Fact]
     public void Le_critere_le_plus_precis_l_emporte()
     {

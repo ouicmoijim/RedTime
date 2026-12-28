@@ -32,13 +32,22 @@ public sealed class SessionRecorder(SqliteConnection connection)
         transaction.Commit();
     }
 
-    /// <summary>Efface le temps des apps que l'utilisateur a choisi d'ignorer.</summary>
-    public void PurgeIgnored()
+    /// <summary>Applique aux sessions ce que l'utilisateur a choisi : apps ignorées et apps fusionnées.</summary>
+    public void ApplyChoices()
     {
         // Une session encore ouverte sera effacée la prochaine fois, une fois fermée.
+        // Celles d'une app fusionnée entre-temps vont à l'app gardée.
+        using var transaction = connection.BeginTransaction(deferred: false);
         Database.Execute(
             connection,
-            "DELETE FROM sessions WHERE end_utc IS NOT NULL AND app_id IN (SELECT id FROM apps WHERE status = 'ignored')");
+            """
+            UPDATE sessions SET app_id = (SELECT merged_into FROM apps WHERE id = app_id)
+            WHERE app_id IN (SELECT id FROM apps WHERE merged_into IS NOT NULL);
+            DELETE FROM sessions
+            WHERE end_utc IS NOT NULL AND app_id IN (SELECT id FROM apps WHERE status = 'ignored' AND merged_into IS NULL);
+            """,
+            transaction);
+        transaction.Commit();
     }
 
     public void Enqueue(IReadOnlyList<TrackerEvent> events) => _pending.AddRange(events);

@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Windows;
 using RedTime.Core.Apps;
 using RedTime.Core.Statistics;
 using RedTime.Platform.Storage;
@@ -6,71 +7,53 @@ using RedTime.Platform.Storage;
 namespace RedTime.App.Pages;
 
 /// <summary>Apps vues par RedTime, qui attendent que l'utilisateur dise ce qu'elles sont.</summary>
-/// <param name="onChanged">À appeler après chaque choix, pour que l'agent en tienne compte.</param>
-public sealed class InboxViewModel(AppEditor editor, Action onChanged) : ObservableModel
+public sealed class InboxPage(AppServices services) : Page(services)
 {
+    public override string Name => Strings.NavInbox;
+
+    public override string Icon => "\uE7B8";
+
+    public override int Badge => Pending.Count;
+
     public ObservableCollection<PendingRow> Pending { get; } = [];
 
     public ObservableCollection<TrackedApp> Ignored { get; } = [];
 
-    public int Count => Pending.Count;
-
-    public bool HasPending => Count > 0;
+    public bool HasPending => Pending.Count > 0;
 
     public bool IsEmpty => !HasPending;
 
     public bool HasIgnored => Ignored.Count > 0;
 
-    public void Refresh()
+    public override void Refresh()
     {
-        var apps = editor.Pending();
+        var apps = Services.Apps.Pending();
 
         // Une ligne déjà affichée reste en place : l'utilisateur est peut-être en train de la renommer.
-        if (!Pending.Select(r => r.Id).SequenceEqual(apps.Select(a => a.Id)))
-        {
-            var known = Pending.ToDictionary(r => r.Id);
-            Pending.Clear();
-            foreach (var app in apps)
-            {
-                Pending.Add(known.GetValueOrDefault(app.Id) ?? new PendingRow(app));
-            }
-        }
-
-        for (var i = 0; i < apps.Count; i++)
-        {
-            Pending[i].Update(apps[i]);
-        }
-
-        var ignored = editor.List(AppStatus.Ignored);
-        if (!Ignored.SequenceEqual(ignored))
-        {
-            Ignored.Clear();
-            foreach (var app in ignored)
-            {
-                Ignored.Add(app);
-            }
-        }
-
+        Pending.Sync(apps, r => r.Id, a => a.Id, a => new PendingRow(a), (row, a) => row.Update(a));
+        Ignored.Sync(Services.Apps.List(AppStatus.Ignored), a => a, a => a, a => a);
         NotifyAll();
     }
 
     public void Classify(PendingRow row, AppKind kind)
     {
-        editor.Classify(row.Id, kind, row.CleanName);
-        onChanged();
+        Services.Apps.Classify(row.Id, kind, row.CleanName);
+        Services.NotifyConfigChanged();
     }
 
     public void Ignore(PendingRow row)
     {
-        editor.Ignore(row.Id);
-        onChanged();
+        Services.Apps.Ignore(row.Id);
+        Services.NotifyConfigChanged();
     }
 
     public void ProposeAgain(TrackedApp app)
     {
-        editor.ProposeAgain(app.Id);
-        onChanged();
+        Services.Apps.ProposeAgain(app.Id);
+        Services.NotifyConfigChanged();
     }
+
+    protected override FrameworkElement CreateView() => new InboxView { DataContext = this };
 }
 
 public sealed class PendingRow(PendingApp app) : ObservableModel
@@ -91,8 +74,8 @@ public sealed class PendingRow(PendingApp app) : ObservableModel
     public void Update(PendingApp current)
     {
         var program = current.Matcher[(current.Matcher.LastIndexOf('\\') + 1)..];
-        Details = $"{program}, {Strings.InboxOpen} {DurationText.Compact(current.Open)}, "
-            + $"{Strings.InboxActive} {DurationText.Compact(current.Active)}";
+        Details = Format.Text(
+            Strings.InboxDetails, program, DurationText.Compact(current.Open), DurationText.Compact(current.Active));
         NotifyAll();
     }
 }

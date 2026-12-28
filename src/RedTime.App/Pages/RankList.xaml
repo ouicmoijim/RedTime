@@ -1,0 +1,29 @@
+<ItemsControl x:Class="RedTime.App.Pages.RankList"
+              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:c="clr-namespace:RedTime.App.Controls"
+              Focusable="False">
+  <ItemsControl.ItemTemplate>
+    <DataTemplate>
+      <Button Click="OnOpen" Style="{StaticResource RowButton}" AutomationProperties.Name="{Binding Spoken}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <c:AppIcon Image="{Binding Image}" AppName="{Binding Name}" IsSoftware="{Binding IsSoftware}" Width="34" Height="34" Margin="0,0,14,0"
+                     Visibility="{Binding IsApp, Converter={StaticResource ShowIf}}" />
+          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+            <c:ShareBar Games="{Binding Games}" Software="{Binding Software}" Height="6" Margin="0,7,0,3" />
+          </StackPanel>
+          <StackPanel Grid.Column="2" MinWidth="118" Margin="22,0,0,0" VerticalAlignment="Center">
+            <TextBlock Text="{Binding Time}" FontWeight="SemiBold" TextAlignment="Right" />
+            <TextBlock Text="{Binding Details}" Foreground="{StaticResource TextSoft}" FontSize="13" TextAlignment="Right" Margin="0,2,0,0" />
+          </StackPanel>
+        </Grid>
+      </Button>
+    </DataTemplate>
+  </ItemsControl.ItemTemplate>
+</ItemsControl>

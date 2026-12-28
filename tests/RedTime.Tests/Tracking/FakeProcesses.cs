@@ -92,6 +92,10 @@ internal sealed class FakeCatalog : IAppCatalog
     public IReadOnlyList<string> TitlePatterns(long emulatorId) =>
         _apps.Single(a => a.App.Id == emulatorId).Definition.TitlePatterns;
 
+    public Dictionary<long, string> Paths { get; } = [];
+
+    public void NotePath(long appId, string path) => Paths.Add(appId, path);
+
     public bool Fails { get; set; }
 
     public TrackedApp? Find(MatcherType type, string value) => _apps

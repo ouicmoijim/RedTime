@@ -65,6 +65,9 @@ public interface IAppCatalog
     TrackedApp FindOrAddGame(string name);
 
     IReadOnlyList<string> TitlePatterns(long emulatorId);
+
+    /// <summary>Retient où est le programme d'une app, pour que la fenêtre trouve son icône.</summary>
+    void NotePath(long appId, string path);
 }
 
 public sealed record SteamGame(int AppId, string Name);

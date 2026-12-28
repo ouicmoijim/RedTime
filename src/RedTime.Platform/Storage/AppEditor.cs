@@ -46,7 +46,7 @@ public sealed class AppEditor(SqliteConnection connection)
         command.CommandText = $"""
             SELECT {AppCatalog.Columns}
             FROM apps a
-            WHERE a.status = $status AND ($kind IS NULL OR a.kind = $kind)
+            WHERE a.status = $status AND a.merged_into IS NULL AND ($kind IS NULL OR a.kind = $kind)
             ORDER BY a.name COLLATE NOCASE
             """;
         command.Parameters.AddWithValue("$status", AppCatalog.ToText(status));
@@ -68,7 +68,96 @@ public sealed class AppEditor(SqliteConnection connection)
         AppCatalog.ToText(kind),
         name);
 
-    /// <summary>L'agent effacera le temps provisoire.</summary>
+    public void Rename(long appId, string name) => Update("UPDATE apps SET name = $value WHERE id = $id", appId, name);
+
+    /// <summary>
+    /// Donne à <paramref name="keptId"/> tout le temps, les programmes et les groupes de l'autre app, qui
+    /// disparaît. Aucune durée n'est changée : la somme des deux temps est exactement conservée.
+    /// </summary>
+    public void Merge(long keptId, TrackedApp other)
+    {
+        using var transaction = connection.BeginTransaction(deferred: false);
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.Parameters.AddWithValue("$kept", keptId);
+        command.Parameters.AddWithValue("$other", other.Id);
+        command.Parameters.AddWithValue("$name", AppName.Clean(other.Name));
+        command.Parameters.AddWithValue("$steam", (object?)other.SteamAppId ?? DBNull.Value);
+        command.CommandText = """
+            UPDATE sessions SET app_id = $kept WHERE app_id = $other;
+            UPDATE app_matchers SET app_id = $kept WHERE app_id = $other;
+            UPDATE title_aliases SET game_app_id = $kept WHERE game_app_id = $other;
+            INSERT OR IGNORE INTO user_group_apps (group_id, app_id) SELECT group_id, $kept FROM user_group_apps WHERE app_id = $other;
+            DELETE FROM user_group_apps WHERE app_id = $other;
+
+            -- Une app n'a qu'un import Steam : les deux s'additionnent.
+            UPDATE manual_entries
+            SET seconds = seconds + (SELECT seconds FROM manual_entries WHERE app_id = $other AND source = 'steam')
+            WHERE app_id = $kept AND source = 'steam'
+              AND EXISTS (SELECT 1 FROM manual_entries WHERE app_id = $other AND source = 'steam');
+            DELETE FROM manual_entries
+            WHERE app_id = $other AND source = 'steam'
+              AND EXISTS (SELECT 1 FROM manual_entries WHERE app_id = $kept AND source = 'steam');
+            UPDATE manual_entries SET app_id = $kept WHERE app_id = $other;
+
+            UPDATE apps SET merged_into = $kept WHERE merged_into = $other;
+            UPDATE apps SET status = 'ignored', merged_into = $kept,
+              steam_appid = CASE WHEN (SELECT steam_appid FROM apps WHERE id = $kept) IS NULL THEN NULL ELSE steam_appid END
+            WHERE id = $other;
+            UPDATE apps SET steam_appid = $steam WHERE id = $kept AND steam_appid IS NULL;
+            """;
+        command.ExecuteNonQuery();
+
+        if (other.Kind == AppKind.Game)
+        {
+            // Un émulateur qui montre l'ancien nom mène désormais à l'app gardée.
+            command.CommandText = "INSERT OR IGNORE INTO title_aliases (raw_title, game_app_id) VALUES ($name, $kept)";
+            command.ExecuteNonQuery();
+        }
+
+        transaction.Commit();
+    }
+
+    /// <summary>Image choisie par l'utilisateur, dans le dossier d'icônes, ou <c>null</c> pour celle du programme.</summary>
+    public void SetIcon(long appId, string? fileName) =>
+        Update("UPDATE apps SET icon_file = $value WHERE id = $id", appId, (object?)fileName ?? DBNull.Value);
+
+    /// <summary>Où trouver l'image de chaque app suivie : choisie par l'utilisateur, ou dans le programme.</summary>
+    public IReadOnlyDictionary<long, (string? IconFile, string? ExePath)> IconSources()
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT id, icon_file, exe_path FROM apps WHERE merged_into IS NULL";
+        using var reader = command.ExecuteReader();
+        var result = new Dictionary<long, (string? IconFile, string? ExePath)>();
+        while (reader.Read())
+        {
+            result.Add(
+                reader.GetInt64(0),
+                (reader.IsDBNull(1) ? null : reader.GetString(1), reader.IsDBNull(2) ? null : reader.GetString(2)));
+        }
+
+        return result;
+    }
+
+    /// <summary>Sujet de chaque app que RedTime connaissait d'avance.</summary>
+    public IReadOnlyDictionary<long, AppTopic> Topics()
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT app_id, type, value FROM app_matchers";
+        using var reader = command.ExecuteReader();
+        var result = new Dictionary<long, AppTopic>();
+        while (reader.Read())
+        {
+            if (Presets.TopicOf(AppCatalog.ReadMatcher(reader, 1)) is { } topic)
+            {
+                result.TryAdd(reader.GetInt64(0), topic);
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>L'agent effacera le temps enregistré.</summary>
     public void Ignore(long appId) => SetStatus(appId, AppStatus.Ignored);
 
     public void ProposeAgain(long appId) => SetStatus(appId, AppStatus.Pending);
@@ -143,13 +232,14 @@ public sealed class AppEditor(SqliteConnection connection)
             JOIN apps a ON a.id = m.app_id
             WHERE (m.type = 'package' AND m.value = $package)
                OR (m.type = 'path' AND m.value = $path)
-               OR (m.type = 'exe' AND m.value = $exe)
+               OR (m.type = 'exe' AND m.value IN ($exe, $pattern))
             ORDER BY CASE m.type WHEN 'package' THEN 0 WHEN 'path' THEN 1 ELSE 2 END
             LIMIT 1
             """;
         command.Parameters.AddWithValue("$package", (object?)process.PackageFamilyName ?? DBNull.Value);
         command.Parameters.AddWithValue("$path", (object?)process.Path ?? DBNull.Value);
         command.Parameters.AddWithValue("$exe", process.ExeName);
+        command.Parameters.AddWithValue("$pattern", (object?)Presets.PatternOf(process.ExeName) ?? DBNull.Value);
         using var reader = command.ExecuteReader();
         return reader.Read() ? AppCatalog.ReadApp(reader, 0) : null;
     }

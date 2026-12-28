@@ -11,8 +11,7 @@ public sealed class AppResolver(IAppCatalog catalog, ISteamLibrary steam)
             process = process with { PackageFamilyName = null };
         }
 
-        var app = FindKnown(process) ?? FindPreset(process) ?? FindSteam(process);
-        return app is { Status: not AppStatus.Ignored } ? app : null;
+        return Identify(process) is { Status: not AppStatus.Ignored } app ? app : null;
     }
 
     /// <summary>L'utilisateur se sert d'une app inconnue : l'ajouter à celles qu'il devra classer.</summary>
@@ -22,10 +21,16 @@ public sealed class AppResolver(IAppCatalog catalog, ISteamLibrary steam)
     {
         if (process.Path?.Contains(@":\Windows\", StringComparison.OrdinalIgnoreCase) == true
             || Presets.IsNeverProposed(process.ExeName)
-            || FindKnown(process) is not null
+            || Identify(process) is not null
             || (process.Path is { } path && steam.FindByExecutable(path) is { } game && Presets.IsIgnoredOnSteam(game.AppId)))
         {
             return null;
+        }
+
+        // Un navigateur ou une messagerie : le nom est connu, le choix de les compter revient à l'utilisateur.
+        if (Presets.Find(process) is { } preset)
+        {
+            return catalog.Add(preset);
         }
 
         var name = AppName.Clean(description ?? string.Empty);
@@ -56,33 +61,23 @@ public sealed class AppResolver(IAppCatalog catalog, ISteamLibrary steam)
         && (path.Contains(@":\Windows\System32\", StringComparison.OrdinalIgnoreCase)
             || path.Contains(@":\Windows\SysWOW64\", StringComparison.OrdinalIgnoreCase));
 
+    /// <returns>L'app, même ignorée, ajoutée au besoin si RedTime la connaît d'avance.</returns>
+    private TrackedApp? Identify(ProcessDetails process) =>
+        FindKnown(process)
+        ?? FindPreset(process, AppKind.Emulator)
+        ?? FindSteam(process)
+        ?? FindPreset(process, AppKind.Software)
+        ?? (Presets.GameName(process) is { } game ? catalog.FindOrAddGame(game) : null);
+
     // Du plus précis au plus vague.
     private TrackedApp? FindKnown(ProcessDetails process) =>
         (process.PackageFamilyName is { } package ? catalog.Find(MatcherType.Package, package) : null)
         ?? (process.Path is { } path ? catalog.Find(MatcherType.Path, path) : null)
-        ?? catalog.Find(MatcherType.Exe, process.ExeName);
+        ?? catalog.Find(MatcherType.Exe, process.ExeName)
+        ?? (Presets.PatternOf(process.ExeName) is { } pattern ? catalog.Find(MatcherType.Exe, pattern) : null);
 
-    private TrackedApp? FindPreset(ProcessDetails process)
-    {
-        foreach (var preset in Presets.Apps)
-        {
-            foreach (var matcher in preset.Matchers)
-            {
-                var actual = matcher.Type switch
-                {
-                    MatcherType.Package => process.PackageFamilyName,
-                    MatcherType.Path => process.Path,
-                    _ => process.ExeName,
-                };
-                if (string.Equals(actual, matcher.Value, StringComparison.OrdinalIgnoreCase))
-                {
-                    return catalog.Add(preset);
-                }
-            }
-        }
-
-        return null;
-    }
+    private TrackedApp? FindPreset(ProcessDetails process, AppKind kind) =>
+        Presets.Find(process) is { Status: AppStatus.Tracked } preset && preset.Kind == kind ? catalog.Add(preset) : null;
 
     private TrackedApp? FindSteam(ProcessDetails process)
     {
@@ -94,6 +89,6 @@ public sealed class AppResolver(IAppCatalog catalog, ISteamLibrary steam)
         }
 
         return catalog.FindSteam(game.AppId)
-            ?? catalog.Add(new AppDefinition(Presets.SteamKind(game.AppId), AppName.Clean(game.Name), game.AppId, []));
+            ?? catalog.Add(new AppDefinition(Presets.SteamKind(game.AppId, process), AppName.Clean(game.Name), game.AppId, []));
     }
 }

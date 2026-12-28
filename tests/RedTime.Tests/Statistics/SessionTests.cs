@@ -75,7 +75,7 @@ public class SessionTests
     [InlineData(360000, "100 h 00", "100:00:00")]
     public void Les_durees_se_lisent_bien(double seconds, string text, string clock)
     {
-        Assert.Equal(text, DurationText.Compact(TimeSpan.FromSeconds(seconds)));
+        Assert.Equal(text, DurationText.Compact(TimeSpan.FromSeconds(seconds), french: true));
         Assert.Equal(clock, DurationText.Stopwatch(TimeSpan.FromSeconds(seconds)));
     }
 

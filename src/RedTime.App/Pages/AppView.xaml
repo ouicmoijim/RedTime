@@ -1,0 +1,104 @@
+<UserControl x:Class="RedTime.App.Pages.AppView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="clr-namespace:RedTime.App"
+             xmlns:c="clr-namespace:RedTime.App.Controls"
+             xmlns:pages="clr-namespace:RedTime.App.Pages"
+             Focusable="False">
+  <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+    <StackPanel MaxWidth="900" Margin="40,22,40,40" VerticalAlignment="Top">
+      <Grid Margin="0,0,0,28">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition />
+        </Grid.ColumnDefinitions>
+        <c:AppIcon Image="{Binding Image}" AppName="{Binding Name}" IsSoftware="{Binding IsSoftware}" Width="72" Height="72" Margin="0,0,20,0" VerticalAlignment="Top" />
+        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Click="OnRename" Style="{StaticResource IconButton}" Content="&#xE8AC;" VerticalAlignment="Top"
+                    ToolTip="{x:Static app:Strings.Rename}" AutomationProperties.Name="{x:Static app:Strings.Rename}" />
+            <TextBlock Style="{StaticResource PageTitle}" Text="{Binding Name}" VerticalAlignment="Center" />
+          </DockPanel>
+          <TextBlock Style="{StaticResource Soft}" Margin="0,3,0,0">
+            <Run Text="{Binding KindName, Mode=OneWay}" /><Run Text=", " /><Run Text="{Binding AllTime, Mode=OneWay}" Foreground="{StaticResource Text}" /><Run Text=". " /><Run Text="{Binding LastUsed, Mode=OneWay}" /><Run Text="." />
+          </TextBlock>
+        </StackPanel>
+      </Grid>
+
+      <c:PeriodBar DataContext="{Binding Stats.Period}" />
+      <pages:StatsPanel DataContext="{Binding Stats}" Margin="0,16,0,0" />
+
+      <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static app:Strings.SessionsOfPeriod}" Margin="0,34,0,12" />
+      <TextBlock Style="{StaticResource Soft}" Text="{x:Static app:Strings.NoSession}" Visibility="{Binding HasNoSession, Converter={StaticResource ShowIf}}" />
+      <pages:SessionList ItemsSource="{Binding Sessions}" />
+      <TextBlock Style="{StaticResource Soft}" FontSize="13" Text="{Binding LimitNote}" Margin="0,8,0,0" Visibility="{Binding LimitNote, Converter={StaticResource ShowIfAny}}" />
+
+      <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static app:Strings.NavGroups}" Margin="0,38,0,10" />
+      <WrapPanel>
+        <ItemsControl ItemsSource="{Binding Groups}" Focusable="False">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <ToggleButton Style="{StaticResource Chip}" IsChecked="{Binding IsMember}" Content="{Binding Name}" Margin="0,0,8,8" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Button Click="OnNewGroup" Content="{x:Static app:Strings.GroupNew}" Style="{StaticResource QuietButton}" MinHeight="36" Margin="0,0,0,8" />
+      </WrapPanel>
+
+      <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static app:Strings.AppSettings}" Margin="0,30,0,12" />
+      <Border Style="{StaticResource Card}" Padding="22,6">
+        <StackPanel>
+          <DockPanel Margin="0,14">
+            <ListBox DockPanel.Dock="Right" Style="{StaticResource Segments}" ItemsSource="{Binding Kinds}" SelectedValuePath="Value" SelectedValue="{Binding Kind}"
+                     AutomationProperties.Name="{x:Static app:Strings.KindTitle}" />
+            <TextBlock Text="{x:Static app:Strings.KindTitle}" VerticalAlignment="Center" />
+          </DockPanel>
+
+          <Border Style="{StaticResource SettingLine}" Visibility="{Binding CanCount, Converter={StaticResource ShowIf}}">
+            <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding OnlyWhenUsed}" AutomationProperties.Name="{x:Static app:Strings.CountWhenUsed}">
+              <StackPanel>
+                <TextBlock Text="{x:Static app:Strings.CountWhenUsed}" TextWrapping="Wrap" />
+                <TextBlock Text="{x:Static app:Strings.CountWhenUsedHelp}" Style="{StaticResource Hint}" />
+              </StackPanel>
+            </CheckBox>
+          </Border>
+
+          <Border Style="{StaticResource SettingLine}">
+            <DockPanel>
+              <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+                <Button Click="OnResetImage" Content="{x:Static app:Strings.ImageReset}" Style="{StaticResource QuietButton}" Visibility="{Binding HasCustomImage, Converter={StaticResource ShowIf}}" />
+                <Button Click="OnChooseImage" Content="{x:Static app:Strings.ImageChoose}" Style="{StaticResource OutlineButton}" />
+              </WrapPanel>
+              <TextBlock Text="{x:Static app:Strings.ImageTitle}" VerticalAlignment="Center" />
+            </DockPanel>
+          </Border>
+
+          <Border Style="{StaticResource SettingLine}" Visibility="{Binding CanCount, Converter={StaticResource ShowIf}}">
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Click="OnMerge" Content="{x:Static app:Strings.MergeButton}" Style="{StaticResource OutlineButton}" VerticalAlignment="Center" Margin="20,0,0,0" />
+              <StackPanel>
+                <TextBlock Text="{x:Static app:Strings.MergeTitle}" TextWrapping="Wrap" />
+                <TextBlock Text="{x:Static app:Strings.MergeHelp}" Style="{StaticResource Hint}" />
+              </StackPanel>
+            </DockPanel>
+          </Border>
+
+          <Border Style="{StaticResource SettingLine}">
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Click="OnIgnore" Content="{x:Static app:Strings.IgnoreButton}" Style="{StaticResource OutlineButton}" VerticalAlignment="Center" Margin="20,0,0,0" />
+              <StackPanel>
+                <TextBlock Text="{x:Static app:Strings.IgnoreTitle}" TextWrapping="Wrap" />
+                <TextBlock Text="{x:Static app:Strings.IgnoreHelp}" Style="{StaticResource Hint}" />
+              </StackPanel>
+            </DockPanel>
+          </Border>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

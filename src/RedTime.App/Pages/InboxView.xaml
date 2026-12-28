@@ -4,8 +4,6 @@
              xmlns:app="clr-namespace:RedTime.App"
              Focusable="False">
   <UserControl.Resources>
-    <BooleanToVisibilityConverter x:Key="ShowIf" />
-
     <DataTemplate x:Key="PendingCard">
       <Border Style="{StaticResource Card}" Margin="0,0,0,12">
         <StackPanel>
@@ -42,7 +40,7 @@
         </StackPanel>
       </StackPanel>
 
-      <StackPanel MaxWidth="760" Margin="40,36" VerticalAlignment="Top"
+      <StackPanel MaxWidth="900" Margin="40,34" VerticalAlignment="Top"
                   Visibility="{Binding HasPending, Converter={StaticResource ShowIf}}">
         <TextBlock Style="{StaticResource PageTitle}" Text="{x:Static app:Strings.NavInbox}" />
         <TextBlock Style="{StaticResource Soft}" Text="{x:Static app:Strings.InboxHelp}" Margin="0,8,0,22" />

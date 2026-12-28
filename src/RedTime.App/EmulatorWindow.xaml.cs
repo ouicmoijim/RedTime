@@ -41,7 +41,7 @@ public partial class EmulatorWindow : Window
     {
         base.OnContentRendered(e);
 
-        // WPF ne montre la partie s?lectionn?e d'un texte qu'une fois qu'il a re?u le clavier.
+        // WPF ne montre la partie sélectionnée d'un texte qu'une fois qu'il a reçu le clavier.
         WindowTitle.Focus();
         if (Windows.SelectedItem is null)
         {
@@ -126,7 +126,7 @@ public partial class EmulatorWindow : Window
             : null;
         Detected.Text = (hasSelection, _pattern) switch
         {
-            (true, not null) => $"{Strings.EmulatorDetected} {AppName.Clean(WindowTitle.SelectedText)}",
+            (true, not null) => Format.Text(Strings.EmulatorDetected, AppName.Clean(WindowTitle.SelectedText)),
             (true, null) => Strings.EmulatorBadSelection,
             _ => Strings.EmulatorNoSelection,
         };

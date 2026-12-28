@@ -1,0 +1,81 @@
+<UserControl x:Class="RedTime.App.Pages.LibraryView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="clr-namespace:RedTime.App"
+             xmlns:c="clr-namespace:RedTime.App.Controls"
+             Focusable="False">
+  <Grid>
+    <DockPanel Visibility="{Binding HasApps, Converter={StaticResource ShowIf}}">
+      <StackPanel DockPanel.Dock="Top" Margin="40,34,40,12">
+        <DockPanel Margin="0,0,0,16">
+          <TextBlock DockPanel.Dock="Right" Text="{Binding Count}" Foreground="{StaticResource TextSoft}" VerticalAlignment="Bottom" Margin="0,0,0,4" />
+          <TextBlock Style="{StaticResource PageTitle}" Text="{x:Static app:Strings.NavLibrary}" />
+        </DockPanel>
+        <WrapPanel>
+          <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=120}" Tag="{x:Static app:Strings.Search}" Width="230" Margin="0,0,10,8"
+                   AutomationProperties.Name="{x:Static app:Strings.Search}" />
+          <ListBox Style="{StaticResource Segments}" ItemsSource="{Binding Kinds}" SelectedValuePath="Value" SelectedValue="{Binding Kind}"
+                   AutomationProperties.Name="{x:Static app:Strings.KindFilter}" Margin="0,0,10,8" />
+          <ComboBox ItemsSource="{Binding GroupChoices}" SelectedItem="{Binding Group}" Visibility="{Binding HasGroups, Converter={StaticResource ShowIf}}"
+                    AutomationProperties.Name="{x:Static app:Strings.GroupFilter}" MinWidth="180" Margin="0,0,10,8" />
+          <ComboBox ItemsSource="{Binding Sorts}" SelectedValuePath="Value" SelectedValue="{Binding Sort}"
+                    AutomationProperties.Name="{x:Static app:Strings.SortLabel}" MinWidth="180" Margin="0,0,0,8" />
+        </WrapPanel>
+      </StackPanel>
+
+      <Grid>
+        <ItemsControl x:Name="List" ItemsSource="{Binding Rows}" Focusable="False" SizeChanged="OnResize"
+                      VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel">
+          <ItemsControl.Template>
+            <ControlTemplate TargetType="ItemsControl">
+              <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto" Focusable="False" Padding="34,0,34,30">
+                <ItemsPresenter />
+              </ScrollViewer>
+            </ControlTemplate>
+          </ItemsControl.Template>
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <VirtualizingStackPanel />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <ItemsControl ItemsSource="{Binding Cards}" Tag="{Binding Columns}" Focusable="False">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <UniformGrid Rows="1" Columns="{Binding Columns}" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Button Click="OnOpen" Style="{StaticResource CardButton}" Padding="14,13" Margin="6" AutomationProperties.Name="{Binding Spoken}">
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="Auto" />
+                          <ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+                        <c:AppIcon Image="{Binding Image}" AppName="{Binding Name}" IsSoftware="{Binding IsSoftware}" Width="48" Height="48" Margin="0,0,14,0" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                          <TextBlock Text="{Binding Time}" FontFamily="{StaticResource TitleFont}" FontSize="19" FontWeight="SemiBold" Margin="0,1,0,1" />
+                          <TextBlock Text="{Binding Used}" Foreground="{StaticResource TextSoft}" FontSize="13" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                      </Grid>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Style="{StaticResource Soft}" Text="{x:Static app:Strings.LibraryNoMatch}" Margin="40,20" Visibility="{Binding HasNoMatch, Converter={StaticResource ShowIf}}" />
+      </Grid>
+    </DockPanel>
+
+    <StackPanel MaxWidth="460" Margin="48" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="{Binding IsEmpty, Converter={StaticResource ShowIf}}">
+      <TextBlock Style="{StaticResource Icon}" Text="&#xE8F1;" FontSize="52" Foreground="{StaticResource RedMark}" HorizontalAlignment="Center" Margin="0,0,0,26" />
+      <TextBlock Style="{StaticResource PageTitle}" Text="{x:Static app:Strings.LibraryEmptyTitle}" TextAlignment="Center" />
+      <TextBlock Style="{StaticResource Soft}" Text="{x:Static app:Strings.LibraryEmptyText}" TextAlignment="Center" Margin="0,14,0,0" />
+    </StackPanel>
+  </Grid>
+</UserControl>

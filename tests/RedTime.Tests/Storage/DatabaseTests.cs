@@ -17,7 +17,7 @@ public sealed class DatabaseTests : IDisposable
         using var db = Database.Open(DatabasePath);
 
         Assert.Equal(
-            ["active_spans", "app_matchers", "apps", "manual_entries", "sessions", "settings", "title_aliases", "title_rules"],
+            ["active_spans", "app_matchers", "apps", "manual_entries", "sessions", "settings", "title_aliases", "title_rules", "user_group_apps", "user_groups"],
             Column(db, "SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name"));
         Assert.Equal((long)Migrator.Embedded[^1].Version, Scalar(db, "PRAGMA user_version"));
         Assert.Equal("wal", Scalar(db, "PRAGMA journal_mode"));

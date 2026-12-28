@@ -2,7 +2,7 @@
 
 Application Windows qui mesure le temps passé sur les jeux **et** les logiciels, y compris ce que Steam ne voit pas : jeux lancés dans un émulateur, Lightroom, Affinity, etc. Elle tourne en arrière-plan et s'ouvre pour montrer des statistiques.
 
-**État : étapes 1 et 2 construites** (moteur de suivi, émulateurs et classement); il reste à l'utilisateur à faire les essais réels décrits dans le plan. RedTime compte les jeux Steam, les jeux lancés dans Fritchii, yuzu et Ryujinx, Lightroom Classic, Affinity et MATLAB. Les autres apps attendent dans « À classer ». Les statistiques arrivent à l'étape 3. Le plan de réalisation est dans [docs/PLAN.md](docs/PLAN.md). Mettre cette ligne à jour à la fin de chaque phase.
+**État : étapes 1 à 4 construites** (suivi, émulateurs et classement, statistiques, bibliothèque et corrections, plus les groupes et l'anglais); il reste à l'utilisateur à faire les essais réels décrits dans le plan. RedTime reconnaît d'office une trentaine d'émulateurs, les jeux des principales boutiques et plus de cent logiciels. Les autres apps attendent dans « À classer ». L'ajout de temps et l'import Steam arrivent à l'étape 5. Le plan de réalisation est dans [docs/PLAN.md](docs/PLAN.md). Mettre cette ligne à jour à la fin de chaque phase.
 
 ## Pourquoi ce projet existe
 
@@ -12,6 +12,9 @@ Steam compte bien le temps de ses propres jeux, mais rien d'autre. Le besoin pr�
 2. **Logiciels hors Steam.** Lightroom Classic, Affinity et autres.
 3. **Temps déjà joué.** Pouvoir ajouter du temps à la main, par exemple les heures déjà accumulées sur un jeu Steam.
 4. **Une belle interface**, avec des statistiques par jour, semaine, mois, année, depuis toujours, ou sur une période choisie.
+5. **Des groupes** créés par l'utilisateur (photographie, gaming, école), avec leur récapitulatif.
+
+Le projet est né d'un besoin personnel, mais il est public : il doit servir à n'importe qui dès l'installation, sans réglage.
 
 ## Vocabulaire
 
@@ -23,18 +26,21 @@ Steam compte bien le temps de ses propres jeux, mais rien d'autre. Le besoin pr�
 | **Temps ouvert** | L'app tourne, peu importe la fenêtre au premier plan. C'est ce que Steam compte. |
 | **Temps actif** | La fenêtre est au premier plan. Pour un logiciel, il faut aussi une activité clavier/souris récente. |
 | **Entrée manuelle** | Temps ajouté par l'utilisateur ou importé de Steam. Datée, étalée sur une période, ou non datée. |
-| **À classer** | App détectée mais pas encore acceptée ni ignorée par l'utilisateur. |
+| **À classer** | App détectée mais pas encore acceptée ni ignorée par l'utilisateur. Elle y arrive après une minute **au premier plan**. |
+| **Groupe** | Des apps rangées ensemble par l'utilisateur. Une app peut être dans plusieurs groupes. |
+| **Fusion** | Deux apps qui n'en font plus qu'une, avec la somme de leurs temps. Sans retour possible. |
 
 ## Règles de comptage
 
 Ces règles définissent le produit. Ne pas les changer sans l'accord de l'utilisateur.
 
-- **Jeux : temps ouvert par défaut. Logiciels : temps actif par défaut.** Les deux mesures sont toujours enregistrées; le réglage choisit seulement laquelle afficher. Il se change pour tous les logiciels à la fois ou app par app, et s'applique aussi au temps déjà enregistré.
+- **Jeux : temps ouvert par défaut. Logiciels : temps actif par défaut.** Les deux mesures sont toujours enregistrées; le réglage choisit seulement laquelle afficher. Il se change pour tous les logiciels à la fois, ou app par app (jeux compris) dans sa fiche, et s'applique aussi au temps déjà enregistré.
 - **Pas de détection d'inactivité pour les jeux.** `GetLastInputInfo` ignore les manettes : un joueur à la manette paraîtrait inactif.
 - **Logiciels : pause après 5 minutes** sans clavier ni souris (réglable).
 - **Veille, hibernation ou session verrouillée : rien ne compte.**
 - **Le temps non daté n'apparaît que dans « Depuis toujours ».** Il ne doit jamais gonfler une semaine ou une année.
 - **Le total est la somme des apps.** Deux apps ouvertes en même temps comptent toutes les deux, comme sur Steam.
+- **Une app dans deux groupes compte dans les deux.** La somme des groupes peut donc dépasser le total.
 - **Un import Steam se remplace, il ne s'additionne pas.** Réimporter ne doit jamais doubler les heures.
 - **Une session coupée par un plantage** se termine au dernier battement enregistré, jamais à l'heure du redémarrage.
 
@@ -96,11 +102,12 @@ src/RedTime.Platform  net10.0-windows  SQLite, dossier de données, échanges en
 src/RedTime.Agent     net10.0-windows  RedTime.exe : natif, toujours ouvert. Icône, menu, suivi.
 src/RedTime.App       net10.0-windows  ui/RedTime.UI.exe : la fenêtre WPF, ouverte à la demande.
 tests/RedTime.Tests                    Tests, surtout sur Core.
+tools/SampleData.cs                    Cinq ans de données inventées, pour le développement.
 ```
 
 Dépendances permises : `Agent → Platform → Core` et `App → Platform → Core`. `Agent` et `App` ne se référencent pas. `Core` ne dépend de rien, ce qui permet de tester tout le comptage avec une horloge simulée.
 
-**Échanges.** Chaque programme a une fenêtre invisible au nom connu, et l'autre lui poste un message (`InstanceSignal`). Les données passent par la base SQLite en mode WAL : l'agent écrit les sessions, la fenêtre écrit les réglages et le classement des apps, puis le signale (`ConfigChanged`).
+**Échanges.** Chaque programme a une fenêtre invisible au nom connu, et l'autre lui poste un message (`InstanceSignal`). Les données passent par la base SQLite en mode WAL : l'agent écrit les sessions, la fenêtre écrit les réglages, le classement des apps et les groupes, puis le signale (`ConfigChanged`). La fenêtre peut aussi corriger une session, seulement si elle est terminée.
 
 - Lancer `RedTime.exe` une seconde fois ramène la fenêtre du premier.
 - Fermer la fenêtre ne quitte pas RedTime. « Éteindre », dans le menu de l'icône ou sous le bouton d'alimentation de la fenêtre, arrête les deux programmes.
@@ -127,7 +134,9 @@ Vérifiés sur la machine cible le 2026-12-28, sauf mention contraire.
 - **Le PID 0 veut dire deux choses** : aucune fenêtre au premier plan, et le processus inactif de Windows. Ne jamais l'associer à une app.
 - **Un PID est réutilisé par Windows.** `ProcessTable` garde un accès ouvert sur chaque processus suivi, ce qui réserve son numéro et donne son heure de fin exacte.
 - **Windows fait tourner ses propres programmes sous l'identité d'une app du Store** (`RuntimeBroker.exe`, `dllhost.exe`). Ils survivent 30 secondes à l'app, ou tournent sans elle pour un aperçu de fichier. `AppResolver` ignore l'identité de tout ce qui vient de `System32` ou `SysWOW64`.
-- **Steam vend aussi des logiciels** (Blender, Krita). Ils seraient comptés comme des jeux sans la liste de `Presets`.
+- **Steam vend aussi des logiciels** (Blender, Krita). Ils seraient comptés comme des jeux sans la liste de `KnownApps`.
+- **Les titres des émulateurs ajoutés d'office viennent de leur code source**, pas d'un vrai jeu lancé ici. RetroArch, melonDS, DeSmuME, xemu, bsnes, BlueStacks et LDPlayer n'affichent pas le nom du jeu.
+- **L'automatisation de Windows (UIA) attend 2 secondes à chaque clic simulé** sur un bureau séparé. Ne pas y voir une lenteur de RedTime : mesurer un affichage avec une touche postée et une capture.
 - **Données de développement.** Lancée depuis l'app de bureau Claude, RedTime verrait une copie privée de `%LOCALAPPDATA%` et du registre `HKCU`. En développement, toujours passer `--data-dir .devdata`. Deux dossiers différents donnent deux instances indépendantes. Faire tester le démarrage automatique par l'utilisateur depuis son propre terminal.
 - **La compilation native appelle les outils C++ de Visual Studio**, qui cherchent `vswhere.exe` dans le PATH. `build/publish.ps1` l'ajoute.
 - **Le compilateur natif fourni avec le SDK 10.0.300 a une faille connue** (GHSA-p3jp-9v83-76w9). `RedTime.Agent.csproj` force une version corrigée.
@@ -143,9 +152,9 @@ Vérifiés sur la machine cible le 2026-12-28, sauf mention contraire.
 
 ## Conventions
 
-- **Langue.** Ce qui présente RedTime au public est en **anglais** : README, page du dépôt, notes de version. Ce qui sert à l'utilisateur ou au code est en **français** : interface, commentaires, `docs/`, ce fichier, commits. Les noms dans le code (classes, fichiers, tables) restent en anglais.
+- **Langue.** Ce qui présente RedTime au public est en **anglais** : README, page du dépôt, notes de version. L'interface existe dans les **deux langues**, selon Windows ou le réglage. Le reste est en **français** : commentaires, `docs/`, ce fichier, commits. Les noms dans le code (classes, fichiers, tables) restent en anglais.
 - **Le README reste général** : ne nommer ni boutique, ni jeu, ni émulateur, ni logiciel suivi. Y annoncer seulement ce qui marche déjà, et mettre le reste sous « Coming next ».
-- Textes de l'interface dans le fichier `Strings.cs` de chaque programme, jamais en dur dans le XAML ni ailleurs dans le code. Des constantes plutôt qu'un `.resx`, pour ne rien charger à l'exécution.
+- Textes de l'interface dans le fichier `Strings.cs` de chaque programme, sous la forme `Pick("français", "English")`, jamais en dur dans le XAML ni ailleurs dans le code. Pas de `.resx`, pour ne rien charger à l'exécution.
 - Dates stockées en **UTC** (secondes Unix). Conversion en heure locale seulement pour l'affichage et le découpage en jours.
 - Une horloge monotone surveille l'heure système : si les deux divergent de plus de 5 secondes, la session est coupée. Une durée ne dépend donc jamais d'un changement d'heure.
 - `Nullable` activé et avertissements traités comme des erreurs.
@@ -158,6 +167,7 @@ Vérifiés sur la machine cible le 2026-12-28, sauf mention contraire.
 dotnet build
 dotnet test
 dotnet run --project src/RedTime.Agent -- --data-dir .devdata
+dotnet run tools/SampleData.cs -- .devdata   # données inventées, dans un dossier sans base
 ./build/publish.ps1               # version finale dans artifacts/RedTime, agent natif compris
 ./build/publish.ps1 -Name Essai   # à part, quand l'utilisateur se sert de artifacts/RedTime
 ```

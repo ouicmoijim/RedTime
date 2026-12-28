@@ -7,8 +7,8 @@ Plan de réalisation destiné à Claude. Les règles de comptage, la pile techni
 - [x] Phase 0 : Squelette
 - [ ] Phase 1 : Moteur de suivi (construit; reste un essai réel par l'utilisateur, voir la phase 1)
 - [ ] Phase 2 : Émulateurs et classement (construit; reste un essai réel par l'utilisateur, voir la phase 2)
-- [ ] Phase 3 : Interface et statistiques
-- [ ] Phase 4 : Bibliothèque et corrections
+- [ ] Phase 3 : Interface et statistiques (construit; reste l'avis de l'utilisateur sur l'apparence)
+- [x] Phase 4 : Bibliothèque et corrections
 - [ ] Phase 5 : Ajout de temps et import Steam
 - [ ] Phase 6 : Réglages et finition
 - [ ] Phase 7 : Installateur et version 1.0
@@ -65,7 +65,7 @@ Pour une app du Store, la fenêtre au premier plan peut appartenir à `Applicati
 3. Chemin complet connu.
 4. Nom d'exécutable connu.
 5. Préréglage intégré (`Presets`), ajouté à la base la première fois qu'il est vu.
-6. Exécutable situé dans `steamapps\common\<dossier>` : jeu Steam. L'identifiant vient du `appmanifest_*.acf` dont `installdir` correspond. Steam vend aussi des logiciels (Blender, Krita) : `Presets` en tient une courte liste, le reste se corrige en phase 4.
+6. Exécutable situé dans `steamapps\common\<dossier>` : jeu Steam. L'identifiant vient du `appmanifest_*.acf` dont `installdir` correspond. Steam vend aussi des logiciels (Blender, Krita) : `KnownApps` en connaît beaucoup, le reste se corrige dans la fiche de l'app.
 7. Sinon, l'app est inconnue (voir 1.5).
 
 Si l'app trouvée est un émulateur, `TitleParser` cherche ensuite le jeu :
@@ -92,6 +92,8 @@ Titres des autres émulateurs reconnus :
 
 Ces formats viennent des textes contenus dans les programmes, pas encore d'un jeu réellement lancé.
 
+`KnownApps` contient aussi les règles d'une trentaine d'autres émulateurs (consoles de salon, portables, arcade, Android). Leurs formats viennent de leur code source public et sont tous couverts par `TitleTests`, mais aucun n'a été essayé avec un vrai jeu. RetroArch, melonDS, DeSmuME, xemu, bsnes, BlueStacks et LDPlayer n'écrivent pas le nom du jeu dans leur titre : leur temps reste sur l'émulateur.
+
 **Assistant.** `TitleRule.Build` fabrique la règle à partir de la partie du titre que l'utilisateur a sélectionnée. Il s'appuie sur les séparateurs qui l'entourent, pas sur les textes voisins, qui changent d'une version à l'autre.
 
 **Normalisation** du nom extrait : retirer ™ ® ©, réduire les espaces, comparer sans tenir compte de la casse. La table `title_aliases` associe plusieurs noms au même jeu (versions française et anglaise, deux émulateurs différents).
@@ -113,7 +115,12 @@ Ces formats viennent des textes contenus dans les programmes, pas encore d'un je
 
 ### 1.4 Base de données
 
-SQLite en mode WAL, un seul fichier : `%LOCALAPPDATA%\RedTime\redtime.db`, ou le dossier donné par `--data-dir`. Le schéma ci-dessous est la migration `0001_initial.sql`. `0002_folder_names.sql` ajoute `apps.uses_folder_name` (nom du dossier utilisé à la place du titre); toute modification passe par une nouvelle migration.
+SQLite en mode WAL, un seul fichier : `%LOCALAPPDATA%\RedTime\redtime.db`, ou le dossier donné par `--data-dir`. Le schéma ci-dessous est la migration `0001_initial.sql`. Toute modification passe par une nouvelle migration :
+
+| Migration | Ajoute |
+|---|---|
+| `0002_folder_names.sql` | `apps.uses_folder_name` : nom du dossier utilisé à la place du titre |
+| `0003_groups.sql` | `user_groups` et `user_group_apps` : les groupes, une app pouvant être dans plusieurs. `apps.exe_path` : où prendre l'icône. `apps.merged_into` : app gardée après une fusion. Deux déclencheurs font entrer chaque nouveau jeu dans les groupes qui le demandent (`adds_games`) |
 
 ```sql
 CREATE TABLE apps (
@@ -200,13 +207,21 @@ L'utilisateur choisit ensuite :
 - **Jeu**, **Logiciel** ou **Émulateur** : le temps déjà enregistré est conservé.
 - **Ignorer** : les sessions provisoires sont supprimées et l'app n'est plus proposée. « Reprendre » la remet dans la liste.
 
-La fenêtre écrit seulement les réglages et le classement. L'agent reste seul à écrire ou supprimer des sessions.
+La fenêtre écrit les réglages, le classement, les groupes et les corrections de sessions **terminées**. L'agent reste seul à écrire une session en cours. Après une fusion ou une app ignorée, il range ou supprime les sessions qu'il écrivait encore (`SessionRecorder.ApplyChoices`).
 
-Une liste intégrée ignore d'office l'Explorateur, les paramètres Windows, l'écran de verrouillage, les installateurs et RedTime elle-même. Les jeux Steam et les préréglages connus (Fritchii, yuzu, Ryujinx, Lightroom Classic, Affinity, MATLAB) passent directement à `tracked`.
+`Presets` et `KnownApps` reconnaissent les programmes courants pour que RedTime serve à tout le monde dès l'installation :
+
+| Programme | Ce que RedTime en fait |
+|---|---|
+| Émulateurs, jeux et logiciels de création, d'étude ou de code connus, IA de bureau (Claude, ChatGPT et autres), jeux des dossiers de Steam, Epic, GOG et autres boutiques | Suivis tout de suite |
+| Navigateurs, messageries, lecteurs de musique | Attendent dans « À classer », avec le bon nom : les compter est un choix personnel |
+| Explorateur, paramètres et écran de verrouillage de Windows, installateurs, lanceurs de boutiques, RedTime | Jamais proposés |
+
+Chaque logiciel connu a un sujet (`AppTopic`), qui sert seulement à préparer les groupes suggérés.
 
 ### 1.6 Statistiques
 
-`StatsService.Query(range, filter)` :
+`StatsReader` charge les données de la période, puis `StatsService.Compute` fait tout le calcul, sans accès au disque :
 
 1. Convertir la période locale en bornes UTC. Un jour de changement d'heure dure 23 ou 25 heures : passer par `TimeZoneInfo`, jamais par « + 24 h ».
 2. Charger les intervalles qui **chevauchent** la période, puis les couper à ses bornes.
@@ -220,10 +235,12 @@ Une liste intégrée ignore d'office l'Explorateur, les paramètres Windows, l'�
 | Semaine (commence le lundi) | Jours |
 | Mois | Jours |
 | Année | Mois |
-| Depuis toujours | Années, plus une barre « Non daté » |
+| Depuis toujours | Mois tant que l'historique est court, années ensuite, plus une barre « Non daté » |
 | Personnalisée | Jours jusqu'à 31 jours, semaines jusqu'à 180 jours, mois au-delà |
 
 Valeurs calculées : total, moyenne par jour, comparaison avec la période précédente, nombre de sessions, plus longue session, jours de suite, classement des apps. Filtres : jeux ou logiciels, une app, avec ou sans temps ajouté.
+
+**Groupes** : `StatsResult.By(groups)` additionne les apps de chaque groupe. Une app dans deux groupes compte dans les deux; la somme des groupes peut donc dépasser le total, et l'écran le dit.
 
 Pour une période en cours, comparer à la **même portion** de la période précédente (du lundi au mercredi avec du lundi au mercredi).
 
@@ -251,12 +268,17 @@ Les graphiques sont dessinés par un élément WPF maison (`OnRender`) : des bar
 
 | Page | Contenu |
 |---|---|
-| **Accueil** | App en cours avec chrono, sélecteur de période, total, comparaison, graphique empilé jeux et logiciels, classement |
+| **Accueil** | App en cours avec chrono, sélecteur de période, total, comparaison, graphique empilé jeux et logiciels, classement par app ou par groupe |
 | **Bibliothèque** | Grille des apps avec icône et total, recherche, tri, filtre par type |
-| **Fiche d'une app** | Totaux, graphique, sessions, mode de comptage, renommer, fusionner, ignorer |
-| **Journal** | Toutes les sessions, par jour; modifier, supprimer, ajouter |
+| **Fiche d'une app** | Totaux, graphique, sessions, groupes, type, mode de comptage, image, renommer, fusionner, ignorer |
+| **Groupes** | Récapitulatif de chaque groupe pour la période, suggestions prêtes à créer. La fiche d'un groupe a ses statistiques et la liste de ses apps |
+| **Journal** | Toutes les sessions, par jour; modifier, supprimer, annuler, puis ajouter (phase 5) |
 | **À classer** | Nouvelles apps détectées, avec une pastille du nombre dans le menu |
-| **Réglages** | Façon de compter les logiciels (en général et par app), émulateurs, puis démarrage, inactivité, import Steam, sauvegarde |
+| **Réglages** | Façon de compter les logiciels (en général et par app), émulateurs, langue, puis démarrage, inactivité, import Steam, sauvegarde |
+
+**Langue.** Français ou anglais, d'après Windows, avec un réglage. Changer de langue reconstruit la fenêtre sur la même page. Une base créée avant ce choix reste en français.
+
+**Construction.** Chaque page est une classe `Page` avec sa vue. Les pages partagent `AppServices` : la base, les icônes, la période choisie et le signal « quelque chose a changé ». `Rows.Sync` met les listes à jour ligne par ligne, pour ne pas faire perdre sa place au clavier ni aux lecteurs d'écran.
 
 **Icône près de l'horloge.** Clic : ouvrir. Clic droit : app en cours et sa durée, « Mettre en pause », « Ajouter du temps », « Éteindre RedTime ». Fermer la fenêtre termine son programme et rend toute sa mémoire; l'agent continue le suivi. Un message l'explique la première fois.
 
@@ -315,23 +337,30 @@ Chaque phase finit par un commit, une app qui fonctionne et tous ses critères v
 
 ### Phase 3 : Interface et statistiques
 
-- [ ] `StatsService` complet et ses tests, dont les deux jours de changement d'heure
-- [ ] Accueil : chrono, périodes, comparaison, graphique, classement
-- [ ] Choix de dates personnalisées, flèches période précédente et suivante
-- [ ] États vides soignés : première ouverture, période sans données
-- [ ] Générateur de données d'exemple, réservé au développement
+- [x] `StatsService` complet et ses tests, dont les deux jours de changement d'heure
+- [x] Accueil : chrono, périodes, comparaison, graphique, classement
+- [x] Choix de dates personnalisées, flèches période précédente et suivante
+- [x] États vides soignés : première ouverture, période sans données
+- [x] Générateur de données d'exemple, réservé au développement (`tools/SampleData.cs`)
+- [x] Demandes de l'utilisateur : programmes courants reconnus d'office, groupes et leur récapitulatif, interface en anglais
 
 **Réussite :** le total de chaque période correspond à un calcul fait à la main; l'année s'affiche en moins de 200 ms avec 5 ans de données; l'utilisateur approuve l'apparence.
 
+**Vérifié le 2026-12-28** sur la version publiée, avec cinq ans de données inventées (4 358 sessions) : les totaux du mois, de l'année et depuis toujours égalent un calcul séparé fait en Python sur la base. Le jour et la semaine étaient vides dans ces données : leur calcul est couvert par les tests. L'année s'affiche 25 ms après l'appui sur une touche. Base de l'étape 2 convertie sans perte, faux Fritchii avec deux jeux suivi en direct, petite fenêtre, français et anglais. Agent entre 2,9 et 3,4 Mo de RAM; fenêtre entre 47 et 94 Mo pendant qu'elle est ouverte.
+
+**Reste à confirmer** : l'avis de l'utilisateur sur l'apparence.
+
 ### Phase 4 : Bibliothèque et corrections
 
-- [ ] Bibliothèque et fiche d'app
-- [ ] Journal : modifier, supprimer, avec annulation
-- [ ] Fusionner deux apps, par exemple un jeu joué sur Steam et sur émulateur
-- [ ] Icônes extraites des exécutables, image personnalisée au choix
-- [ ] Signaler les sessions de plus de 12 heures, souvent une app oubliée ouverte
+- [x] Bibliothèque et fiche d'app
+- [x] Journal : modifier, supprimer, avec annulation
+- [x] Fusionner deux apps, par exemple un jeu joué sur Steam et sur émulateur
+- [x] Icônes extraites des exécutables, image personnalisée au choix
+- [x] Signaler les sessions de plus de 12 heures, souvent une app oubliée ouverte
 
 **Réussite :** corriger une session met à jour tous les totaux; une fusion conserve exactement la somme des deux temps.
+
+**Vérifié le 2026-12-28** sur la version publiée, en comparant chaque fois l'accueil à un calcul séparé sur la base : session raccourcie puis annulée, session supprimée puis annulée, fusion (81 h 15 et 45 h 18 donnent 126 h 33, total inchangé), app renommée, app comptée autrement, app ignorée, groupes créés et modifiés.
 
 ### Phase 5 : Ajout de temps et import Steam
 
@@ -387,5 +416,4 @@ Aucune ne bloque le début. La valeur par défaut s'applique sans réponse de l'
 
 | Question | Par défaut | Requise avant |
 |---|---|---|
-| L'interface doit-elle exister en anglais ? | Français seulement, textes prêts à traduire | Phase 3 |
 | Quelle licence ? | Aucune, donc tous droits réservés | Phase 7 |

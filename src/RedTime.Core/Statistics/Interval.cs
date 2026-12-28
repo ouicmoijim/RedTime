@@ -16,12 +16,12 @@ public readonly record struct Interval(DateTimeOffset Start, DateTimeOffset End)
     /// <summary>
     /// Une journée locale en UTC. Le jour d'un changement d'heure dure 23 ou 25 heures.
     /// </summary>
-    public static Interval ForDay(DateOnly day, TimeZoneInfo zone) => new(Midnight(day, zone), Midnight(day.AddDays(1), zone));
+    public static Interval ForDay(DateOnly day, TimeZoneInfo zone) =>
+        new(ToUtc(day.ToDateTime(TimeOnly.MinValue), zone), ToUtc(day.AddDays(1).ToDateTime(TimeOnly.MinValue), zone));
 
-    private static DateTimeOffset Midnight(DateOnly day, TimeZoneInfo zone)
+    /// <summary>Convertit une heure locale. Une heure sautée au changement d'heure devient la suivante.</summary>
+    public static DateTimeOffset ToUtc(DateTime local, TimeZoneInfo zone)
     {
-        var local = day.ToDateTime(TimeOnly.MinValue);
-
         // Dans quelques pays, l'heure avance à minuit : ce jour-là commence à 1 h.
         while (zone.IsInvalidTime(local))
         {

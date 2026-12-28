@@ -222,7 +222,7 @@ public sealed class RecordingTests : IDisposable
         var editor = AddPending(out var app);
 
         editor.Ignore(app.Id);
-        _recorder.PurgeIgnored();
+        _recorder.ApplyChoices();
 
         Assert.Equal(1L, Scalar("SELECT count(*) FROM sessions"));
         Assert.Equal(app.Id, Assert.Single(editor.List(AppStatus.Ignored)).Id);

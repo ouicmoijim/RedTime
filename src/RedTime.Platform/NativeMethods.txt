@@ -10,6 +10,8 @@ GetForegroundWindow
 GetLastInputInfo
 GetPackageFamilyName
 GetProcessTimes
+GetUserDefaultUILanguage
+GetWindow
 GetWindowText
 GetWindowThreadProcessId
 IsWindowVisible

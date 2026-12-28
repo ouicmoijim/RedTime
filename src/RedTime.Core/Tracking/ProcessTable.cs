@@ -115,7 +115,7 @@ public sealed class ProcessTable : IDisposable
     {
         var elapsed = now.MonotonicMs - _foregroundSinceMs;
 
-        // Z?ro : aucune fen?tre devant. C'est aussi le num?ro du processus inactif de Windows.
+        // Zéro : aucune fenêtre devant. C'est aussi le numéro du processus inactif de Windows.
         if (_foregroundId != 0
             && _entries.TryGetValue(_foregroundId, out var entry)
             && entry is { App: null, IsDismissed: false }
@@ -130,6 +130,7 @@ public sealed class ProcessTable : IDisposable
 
         _foregroundId = processId;
         _foregroundSinceMs = now.MonotonicMs;
+        NotePath(processId);
     }
 
     /// <summary>À appeler une fois les fermetures prises en compte.</summary>
@@ -143,6 +144,20 @@ public sealed class ProcessTable : IDisposable
         }
 
         _entries.Clear();
+    }
+
+    // Le programme qui a montré une fenêtre est celui qui porte l'icône de l'app.
+    private void NotePath(uint processId)
+    {
+        if (_entries.TryGetValue(processId, out var entry) && entry is { App: { } app, IsPathNoted: false })
+        {
+            if (entry.Handle?.Path is { } path)
+            {
+                _catalog.NotePath(app.Id, path);
+            }
+
+            entry.IsPathNoted = true;
+        }
     }
 
     private void Visit(uint processId, uint parentId, ReadOnlySpan<char> exeName)
@@ -238,6 +253,7 @@ public sealed class ProcessTable : IDisposable
             entry.ShownSince = start;
         }
 
+        entry.IsPathNoted &= app?.Id == entry.App?.Id;
         entry.App = app;
         entry.Parser = isEmulator ? new TitleParser(app!, _catalog.TitlePatterns(app!.Id)) : null;
         entry.IsShownStale = isEmulator;
@@ -391,6 +407,9 @@ public sealed class ProcessTable : IDisposable
         public int Generation { get; set; }
 
         public bool IsStale { get; set; }
+
+        /// <summary>Le chemin du programme est déjà connu du catalogue.</summary>
+        public bool IsPathNoted { get; set; }
 
         /// <summary>App inconnue qu'il ne faut pas proposer.</summary>
         public bool IsDismissed { get; set; }

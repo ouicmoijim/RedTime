@@ -1,73 +1,75 @@
-using System.Globalization;
+using System.Windows.Media;
 using RedTime.Core.Apps;
 using RedTime.Core.Statistics;
 
 namespace RedTime.App.Pages;
 
-/// <summary>Une session affichée.</summary>
-public sealed class SessionRow(SessionGroup group) : ObservableModel
+/// <summary>Une session du journal ou d'une fiche.</summary>
+public sealed class SessionRow(SessionGroup group, SessionCorrections corrections, Action? openApp) : ObservableModel
 {
-    public (long AppId, DateTimeOffset Start) Key { get; } = KeyOf(group);
+    /// <summary>Ce que montre la ligne. Lu aussi par la fenêtre de correction.</summary>
+    public SessionGroup Group { get; private set; } = group;
 
-    public string Name { get; private set; } = string.Empty;
+    /// <summary>L'app sur le journal, le jour sur une fiche.</summary>
+    public string Title { get; private set; } = string.Empty;
 
-    public bool IsSoftware { get; private set; }
-
-    /// <summary>La mesure qui compte est le temps ouvert, et non le temps actif.</summary>
-    public bool CountsOpen { get; private set; }
-
-    /// <summary>Faux pour un logiciel ouvert mais laissé de côté.</summary>
-    public bool IsCounting { get; private set; }
-
-    public string State => IsCounting ? Strings.LegendRunning : Strings.StatePaused;
-
-    /// <summary>« Jeu, ouvert depuis 20 h 10 ».</summary>
-    public string Details { get; private set; } = string.Empty;
-
-    /// <summary>« 20 h 10 – 22 h 24 ».</summary>
+    /// <summary>« 20 h 10 – 22 h 24, sur Fritchii ».</summary>
     public string Period { get; private set; } = string.Empty;
 
-    /// <summary>Compteur de toute la session, même commencée hier.</summary>
-    public string Stopwatch { get; private set; } = string.Empty;
+    public string Time { get; private set; } = string.Empty;
 
-    public string Open { get; private set; } = string.Empty;
+    public bool IsSoftware => Group.App.Kind == AppKind.Software;
 
-    public string Active { get; private set; } = string.Empty;
+    public string AppName => Group.App.Name;
+
+    public ImageSource? Image { get; private set; }
+
+    /// <summary>Le journal montre l'icône et mène à la fiche.</summary>
+    public bool HasApp => openApp is not null;
+
+    /// <summary>Seul l'agent touche à une session en cours.</summary>
+    public bool CanEdit => !Group.IsOpen;
+
+    public bool IsSuspicious => Group.IsSuspicious;
+
+    public bool IsChecked => Group.Sessions.All(s => s.IsChecked);
+
+    public void Open() => openApp?.Invoke();
+
+    public void Edit() => corrections.Edit(Group);
+
+    public void Delete() => corrections.Delete(Group);
+
+    public void Confirm() => corrections.Confirm(Group);
 
     /// <summary>Lu par les lecteurs d'écran.</summary>
-    public string Description => $"{Name}, {Period}, {Strings.ColumnOpen} {Open}, {Strings.ColumnActive} {Active}";
-
-    public override string ToString() => Description;
+    public override string ToString() => $"{Title}, {Period}, {Time}";
 
     public static (long AppId, DateTimeOffset Start) KeyOf(SessionGroup group) => (group.App.Id, group.Span.Start);
 
-    public void Update(SessionGroup group, Interval day)
+    public static (long AppId, DateTimeOffset Start) KeyOf(SessionRow row) => KeyOf(row.Group);
+
+    /// <param name="range">Seul le temps compris dedans est affiché.</param>
+    /// <param name="day">Jour du journal, ou <c>null</c> pour écrire la date de chaque session.</param>
+    public void Update(SessionGroup current, Interval range, DateOnly? day, ImageSource? image)
     {
-        var start = Time(group.Span.Start);
-        var isMenu = group.App.Kind == AppKind.Emulator;
-        Name = isMenu ? group.App.Name + Strings.EmulatorMenu : group.App.Name;
-        IsSoftware = group.App.Kind == AppKind.Software;
-        CountsOpen = group.Counting == CountingMode.Open;
-        IsCounting = group.IsCounting;
-        var kind = group switch
+        Group = current;
+        Image = image;
+        var (start, end) = (current.Span.Start, current.Span.End);
+        Title = day is null ? Format.RelativeDay(Format.DayOf(start)) : current.App.Name;
+        Period = $"{Moment(start, day ?? Format.DayOf(start))} – "
+            + (current.IsOpen ? Strings.Ongoing : Moment(end, day ?? Format.DayOf(start)));
+        if (current.HostName is { } host)
         {
-            { App.Kind: AppKind.Software } => Strings.KindSoftware,
-            { App.Kind: AppKind.Emulator } => Strings.KindEmulator,
-            { HostName: { } host } => $"{Strings.KindGame} {Strings.On} {host}",
-            _ => Strings.KindGame,
-        };
-        Details = $"{kind}, {Strings.OpenSince} {start}";
-        Period = $"{start} – {(group.IsOpen ? Strings.Ongoing : Time(group.Span.End))}"
-            + (group.HostName is { } name ? $", {Strings.On} {name}" : string.Empty);
-        Stopwatch = DurationText.Stopwatch(group.CountedWithin(group.Span));
-        Open = DurationText.Compact(group.OpenWithin(day));
-        Active = DurationText.Compact(group.ActiveWithin(day));
+            Period = Format.Text(Strings.PeriodOnHost, Period, host);
+        }
+
+        Time = DurationText.Compact(current.CountedWithin(range));
         NotifyAll();
     }
 
-    private static string Time(DateTimeOffset utc)
-    {
-        var local = utc.ToLocalTime();
-        return string.Create(CultureInfo.InvariantCulture, $"{local.Hour} h {local.Minute:00}");
-    }
+    // Une session qui passe minuit écrit aussi la date de l'autre jour.
+    private static string Moment(DateTimeOffset time, DateOnly day) => Format.DayOf(time) == day
+        ? Format.Time(time)
+        : $"{Format.ShortDay(Format.DayOf(time))}, {Format.Time(time)}";
 }

@@ -12,5 +12,5 @@ public partial class SettingsView : UserControl
         ((MainWindow)Window.GetWindow(this)).AddEmulator(null, string.Empty);
 
     private void OnOpenDataFolder(object sender, RoutedEventArgs e) =>
-        Process.Start(new ProcessStartInfo(((SettingsViewModel)DataContext).DataFolder) { UseShellExecute = true })?.Dispose();
+        Process.Start(new ProcessStartInfo(((SettingsPage)DataContext).DataFolder) { UseShellExecute = true })?.Dispose();
 }

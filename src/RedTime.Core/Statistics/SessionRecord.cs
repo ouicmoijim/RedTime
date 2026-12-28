@@ -8,6 +8,11 @@ namespace RedTime.Core.Statistics;
 /// </summary>
 public sealed record SessionRecord(TrackedApp App, Interval Open, IReadOnlyList<Interval> Active, bool IsOpen, bool IsActive)
 {
+    public long Id { get; init; }
+
+    /// <summary>L'utilisateur a corrigé cette session, ou confirmé qu'elle est juste.</summary>
+    public bool IsChecked { get; init; }
+
     /// <summary>Nom de l'émulateur où le jeu tournait.</summary>
     public string? HostName { get; init; }
 
@@ -29,7 +34,13 @@ public sealed record SessionGroup(TrackedApp App, IReadOnlyList<SessionRecord> S
     /// <summary>Une app relancée avant ce délai continue la même session. Le trou n'est pas compté.</summary>
     public static readonly TimeSpan ResumeDelay = TimeSpan.FromSeconds(60);
 
+    /// <summary>Une session comptée plus longue que cela vient souvent d'une app oubliée ouverte.</summary>
+    public static readonly TimeSpan SuspiciousLength = TimeSpan.FromHours(12);
+
     public Interval Span => new(Sessions[0].Open.Start, Sessions[^1].Open.End);
+
+    public bool IsSuspicious =>
+        !IsOpen && !Sessions.All(s => s.IsChecked) && CountedWithin(Span) >= SuspiciousLength;
 
     public bool IsOpen => Sessions[^1].IsOpen;
 
