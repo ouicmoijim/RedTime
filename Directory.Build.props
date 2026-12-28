@@ -1,0 +1,19 @@
+<Project>
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <Product>RedTime</Product>
+    <Company>RedTime</Company>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Une nouvelle faille publiée dans un paquet doit se voir, sans casser la compilation. -->
+    <WarningsNotAsErrors>NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+    <!-- CA1416 compare à Windows 7; RedTime exige Windows 10. -->
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <!-- Pas de fil d'exécution réservé au ramasse-miettes : nos programmes allouent très peu. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <SatelliteResourceLanguages>fr</SatelliteResourceLanguages>
+  </PropertyGroup>
+</Project>

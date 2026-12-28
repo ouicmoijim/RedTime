@@ -4,7 +4,7 @@
 
 RedTime mesure le temps passé sur tes jeux et tes logiciels Windows, même ceux que Steam ne connaît pas : jeux sur émulateur, Lightroom, Affinity et autres. L'app tourne discrètement en arrière-plan et s'ouvre quand tu veux voir tes statistiques.
 
-> **État du projet : en conception.** Le plan est prêt, le code n'est pas commencé. Il n'y a rien à télécharger pour l'instant.
+> **État du projet : début de la construction.** L'app s'ouvre et tourne en arrière-plan, mais elle ne compte encore rien. Il n'y a rien à télécharger pour l'instant.
 
 ## Ce que RedTime fera
 
@@ -12,7 +12,7 @@ RedTime mesure le temps passé sur tes jeux et tes logiciels Windows, même ceux
 - **Suivre les logiciels.** Seul le temps où tu les utilises vraiment compte, pas les heures où ils restent ouverts derrière.
 - **Ajouter du temps passé.** À la main, ou en important les heures déjà affichées dans Steam.
 - **Montrer des statistiques claires.** Par jour, semaine, mois, année, depuis toujours, ou entre deux dates.
-- **Rester léger.** Une icône près de l'horloge, un démarrage avec Windows, et c'est tout.
+- **Rester léger.** La partie qui tourne pendant que tu joues utilise environ 2 Mo de mémoire. La fenêtre est un programme séparé, qui disparaît quand tu la fermes.
 
 ## Comment le temps est compté
 
@@ -38,14 +38,20 @@ Tout reste sur ton ordinateur, dans un seul fichier. Pas de compte, pas de serve
 
 ## Technologies
 
-C# et .NET 10, WPF, SQLite. Windows 10 et 11.
+C# et .NET 10 (agent compilé en natif), WPF, SQLite. Windows 10 et 11.
 
 ## Compiler le projet
 
-Disponible après la phase 0 du plan. Il faudra le [SDK .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0) :
+Il faut le [SDK .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0) :
 
 ```powershell
 git clone https://github.com/ouicmoijim/RedTime.git
 cd RedTime
-dotnet run --project src/RedTime.App
+dotnet run --project src/RedTime.Agent
+```
+
+Pour la version finale avec l'agent natif, il faut aussi les outils C++ de Visual Studio :
+
+```powershell
+./build/publish.ps1
 ```

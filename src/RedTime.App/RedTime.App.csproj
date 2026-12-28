@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>RedTime.UI</AssemblyName>
+    <AssemblyTitle>RedTime</AssemblyTitle>
+    <ApplicationIcon>..\..\assets\redtime.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Code préparé à la publication : la fenêtre s'ouvre plus vite et use moins le processeur. -->
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <StartupObject>RedTime.App.Program</StartupObject>
+    <TieredPGO>false</TieredPGO>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RedTime.Core\RedTime.Core.csproj" />
+    <ProjectReference Include="..\RedTime.Platform\RedTime.Platform.csproj" />
+  </ItemGroup>
+
+  <!-- Utilisé par l'agent pour copier la fenêtre dans son sous-dossier « ui ». -->
+  <Target Name="GetUiOutputDirectory" Returns="$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(OutDir)'))" />
+</Project>

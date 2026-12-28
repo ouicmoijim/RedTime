@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RedTime.Agent/RedTime.Agent.csproj" />
+    <Project Path="src/RedTime.App/RedTime.App.csproj" />
+    <Project Path="src/RedTime.Core/RedTime.Core.csproj" />
+    <Project Path="src/RedTime.Platform/RedTime.Platform.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RedTime.Tests/RedTime.Tests.csproj" />
+  </Folder>
+</Solution>

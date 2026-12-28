@@ -2,7 +2,7 @@
 
 Application Windows qui mesure le temps passé sur les jeux **et** les logiciels, y compris ce que Steam ne voit pas : jeux lancés dans un émulateur, Lightroom, Affinity, etc. Elle tourne en arrière-plan et s'ouvre pour montrer des statistiques.
 
-**État : conception terminée, aucun code écrit.** Le plan de réalisation est dans [docs/PLAN.md](docs/PLAN.md). Mettre cette ligne à jour à la fin de chaque phase.
+**État : étape 0 terminée** (squelette : agent, fenêtre, base vide). Rien n'est encore compté. Le plan de réalisation est dans [docs/PLAN.md](docs/PLAN.md). Mettre cette ligne à jour à la fin de chaque phase.
 
 ## Pourquoi ce projet existe
 
@@ -43,37 +43,74 @@ Ces règles définissent le produit. Ne pas les changer sans l'accord de l'utili
 | Besoin | Choix |
 |---|---|
 | Langage et runtime | C# sur **.NET 10 (LTS)** |
-| Interface | WPF, avec WPF-UI pour le style Windows 11 |
-| Architecture UI | MVVM avec CommunityToolkit.Mvvm |
-| Graphiques | LiveCharts2 (SkiaSharp) |
-| Icône près de l'horloge | H.NotifyIcon.Wpf |
-| Données | SQLite (Microsoft.Data.Sqlite) + Dapper |
-| Appels Windows | CsWin32 (génère les P/Invoke) |
+| Agent d'arrière-plan | Win32 direct, compilé en natif (**NativeAOT**) |
+| Fenêtre | WPF, styles et graphiques écrits à la main, sans bibliothèque d'interface |
+| Données | SQLite (Microsoft.Data.Sqlite), SQL direct sans ORM |
+| Appels Windows | CsWin32 (génère les P/Invoke), `allowMarshaling: false` |
 | Tests | xUnit v3 |
 | Installateur et mises à jour | Velopack + GitHub Releases |
 
 Rester sur .NET 10 et les paquets `Microsoft.*` en **10.0.x**. NuGet propose déjà la version 11, qui n'est pas LTS.
 
-**Pourquoi pas Electron ou un service Windows ?** L'app reste ouverte pendant les jeux, donc elle doit être légère. Un service Windows tourne dans une session isolée et ne voit pas les fenêtres de l'utilisateur, ce qui empêche de lire le titre des émulateurs.
+**Pourquoi pas un service Windows ?** Il tourne dans une session isolée et ne voit pas les fenêtres de l'utilisateur, ce qui empêche de lire le titre des émulateurs.
+
+## Légèreté
+
+RedTime reste ouverte pendant les jeux : consommer peu est une exigence du produit, pas une finition. Mémoire privée mesurée le 2026-12-28, en arrière-plan :
+
+| Architecture | RAM |
+|---|---|
+| Un seul programme avec WPF-UI et LiveCharts2 (plan d'origine) | 68,5 Mo |
+| Un seul programme WPF sans bibliothèque | 18 à 22 Mo |
+| **Agent natif séparé (retenu)** | **2,3 Mo**, 0 ms de processeur sur 25 s |
+
+Limites à respecter, à remesurer à la fin de chaque étape : **agent sous 5 Mo de RAM privée et sous 0,1 % du processeur**, aucune écriture sur le disque quand rien n'est suivi.
+
+- **L'agent ne charge jamais WPF.** La fenêtre est un autre programme, qui se termine quand on la ferme.
+- **Attendre plutôt que vérifier en boucle.** Préférer un événement Windows à une minuterie. Une minuterie doit être tolérante (`SetCoalescableTimer`) et s'arrêter quand elle ne sert à rien.
+- **Pas de nouvelle dépendance** sans mesurer son coût. Dans `Core` et `Platform`, rien qui exige la réflexion : l'agent est compilé en natif.
+- **Fenêtre : dessin par le processeur** (`SoftwareOnly`), pour laisser la carte graphique au jeu. Pas d'animation permanente, d'ombre floue ni de fenêtre transparente. Pinceaux figés, listes virtualisées.
+
+## Palette
+
+Choisie par l'utilisateur pour **toute** l'interface. Il n'y a pas de thème clair.
+
+| Couleur | Rôle |
+|---|---|
+| `#801616` | Couleur principale : sélection, boutons, bordure de la fenêtre, jeux |
+| `#000000` | Fond |
+| `#161680` | Logiciels, en petite quantité |
+| `#168016` | En cours, en petite quantité |
+
+Sur du noir, `#801616` et `#161680` sont trop sombres pour un trait fin (contraste de 2,0 et 1,5). Pour les **graphiques et petits repères seulement**, utiliser les mêmes teintes plus vives, `#B52424` et `#4A4AE6`, validées pour le daltonisme. Le texte est toujours presque blanc, jamais coloré.
+
+Source unique : `src/RedTime.App/Theme/Palette.xaml`. Le menu de l'agent et la barre de titre en recopient quelques valeurs.
 
 ## Architecture
 
-Un seul processus, une seule instance. Une seconde ouverture affiche la fenêtre de la première.
+Deux programmes, une seule instance de chacun par dossier de données.
 
 ```
 src/RedTime.Core      net10.0          Règles de comptage, moteur de suivi, statistiques. Aucun appel Windows.
-src/RedTime.Platform  net10.0-windows  Processus et fenêtres, SQLite, lecture de Steam.
-src/RedTime.App       net10.0-windows  WPF : icône, fenêtre, pages, réglages.
+src/RedTime.Platform  net10.0-windows  SQLite, dossier de données, échanges entre programmes, processus, Steam.
+src/RedTime.Agent     net10.0-windows  RedTime.exe : natif, toujours ouvert. Icône, menu, suivi.
+src/RedTime.App       net10.0-windows  ui/RedTime.UI.exe : la fenêtre WPF, ouverte à la demande.
 tests/RedTime.Tests                    Tests, surtout sur Core.
 ```
 
-Dépendances permises : `App → Platform → Core`. `Core` ne dépend de rien, ce qui permet de tester tout le comptage avec une horloge simulée.
+Dépendances permises : `Agent → Platform → Core` et `App → Platform → Core`. `Agent` et `App` ne se référencent pas. `Core` ne dépend de rien, ce qui permet de tester tout le comptage avec une horloge simulée.
+
+**Échanges.** Chaque programme a une fenêtre invisible au nom connu, et l'autre lui poste un message (`InstanceSignal`). Les données passent par la base SQLite en mode WAL : l'agent écrit, la fenêtre lit.
+
+- Lancer `RedTime.exe` une seconde fois ramène la fenêtre du premier.
+- Fermer la fenêtre ne quitte pas RedTime. « Quitter » dans le menu de l'icône arrête les deux programmes.
+- La fenêtre lancée seule démarre l'agent.
 
 Trajet d'une mesure :
 
 ```
-Windows → SystemSnapshot (toutes les 2 s) → AppResolver (quelle app ? quel jeu ?)
-        → TrackerEngine (ouvre, prolonge, ferme) → SQLite → StatsService → interface
+Windows → SystemSnapshot → AppResolver (quelle app ? quel jeu ?)
+        → TrackerEngine (ouvre, prolonge, ferme) → SQLite → StatsService → fenêtre
 ```
 
 ## Pièges connus
@@ -86,7 +123,9 @@ Vérifiés sur la machine cible le 2026-12-28, sauf mention contraire.
 - **Affinity est une app du Microsoft Store (MSIX).** Son chemin contient le numéro de version et change à chaque mise à jour. L'identifier par *package family name* : `Canva.Affinity_8a0j1tnjnt4a4`.
 - **Steam garde les temps de jeu en local** dans `userdata/<id>/config/localconfig.vdf` (clés `Playtime` et `LastPlayed`). Aucune clé d'API requise. Fichier en lecture seule pour nous.
 - **Un PID est réutilisé par Windows.** Identifier un processus par `(PID, heure de création)`.
-- **Données de développement.** Lancée depuis l'app de bureau Claude, RedTime verrait une copie privée de `%LOCALAPPDATA%` et du registre `HKCU`. En développement, toujours passer `--data-dir .devdata`, et faire tester le démarrage automatique par l'utilisateur depuis son propre terminal.
+- **Données de développement.** Lancée depuis l'app de bureau Claude, RedTime verrait une copie privée de `%LOCALAPPDATA%` et du registre `HKCU`. En développement, toujours passer `--data-dir .devdata`. Deux dossiers différents donnent deux instances indépendantes. Faire tester le démarrage automatique par l'utilisateur depuis son propre terminal.
+- **La compilation native appelle les outils C++ de Visual Studio**, qui cherchent `vswhere.exe` dans le PATH. `build/publish.ps1` l'ajoute.
+- **Le compilateur natif fourni avec le SDK 10.0.300 a une faille connue** (GHSA-p3jp-9v83-76w9). `RedTime.Agent.csproj` force une version corrigée.
 
 ## Interdits
 
@@ -100,7 +139,7 @@ Vérifiés sur la machine cible le 2026-12-28, sauf mention contraire.
 ## Conventions
 
 - Code, noms de fichiers et de tables en **anglais**. Textes de l'interface, documentation et commits en **français**.
-- Textes de l'interface dans `Strings.resx`, jamais écrits en dur dans le XAML.
+- Textes de l'interface dans le fichier `Strings.cs` de chaque programme, jamais en dur dans le XAML ni ailleurs dans le code. Des constantes plutôt qu'un `.resx`, pour ne rien charger à l'exécution.
 - Dates stockées en **UTC** (secondes Unix). Conversion en heure locale seulement pour l'affichage et le découpage en jours.
 - Durées mesurées avec une horloge monotone, pas en soustrayant deux heures système.
 - `Nullable` activé et avertissements traités comme des erreurs.
@@ -109,13 +148,14 @@ Vérifiés sur la machine cible le 2026-12-28, sauf mention contraire.
 
 ## Commandes
 
-Valides à partir de la fin de la phase 0 :
-
 ```powershell
 dotnet build
 dotnet test
-dotnet run --project src/RedTime.App -- --data-dir .devdata
+dotnet run --project src/RedTime.Agent -- --data-dir .devdata
+./build/publish.ps1   # version finale dans artifacts/RedTime, agent natif compris
 ```
+
+Publier depuis PowerShell : Git Bash perd la variable `ProgramFiles(x86)`, et la compilation native échoue. Mesurer les ressources seulement sur la version publiée.
 
 ## Façon de travailler
 

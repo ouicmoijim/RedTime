@@ -1,0 +1,96 @@
+<Window x:Class="RedTime.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="clr-namespace:RedTime.App"
+        xmlns:pages="clr-namespace:RedTime.App.Pages"
+        Title="{x:Static app:Strings.AppName}"
+        Width="1080" Height="700" MinWidth="620" MinHeight="440"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource Black}" Foreground="{StaticResource Text}"
+        FontFamily="{StaticResource TextFont}" FontSize="15"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+  <Window.Resources>
+    <DataTemplate DataType="{x:Type pages:HomePage}">
+      <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel MaxWidth="520" Margin="48" VerticalAlignment="Center" HorizontalAlignment="Center">
+          <Viewbox Width="180" Height="180" HorizontalAlignment="Center" Margin="0,0,0,36">
+            <!-- Le cadran de l'icône, encore vide. -->
+            <Canvas Width="200" Height="200">
+              <Ellipse Width="200" Height="200" Fill="{StaticResource Surface}" />
+              <Path Stroke="{StaticResource Red}" StrokeThickness="22" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                    Data="M 100,24 A 76,76 0 1 1 28.6,74" />
+              <Path Fill="{StaticResource Text}" Data="M 84,70 L 84,130 L 134,100 Z" />
+            </Canvas>
+          </Viewbox>
+          <TextBlock Style="{StaticResource PageTitle}" Text="{x:Static app:Strings.HomeTitle}" TextAlignment="Center" />
+          <TextBlock Style="{StaticResource Soft}" Text="{x:Static app:Strings.HomeText}" TextAlignment="Center" Margin="0,14,0,30" />
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+            <Border Style="{StaticResource Tag}" Background="{StaticResource Red}">
+              <TextBlock FontSize="13" Text="{x:Static app:Strings.LegendGames}" />
+            </Border>
+            <Border Style="{StaticResource Tag}" Background="{StaticResource Blue}">
+              <TextBlock FontSize="13" Text="{x:Static app:Strings.LegendSoftware}" />
+            </Border>
+            <Border Style="{StaticResource Tag}" Background="{StaticResource Green}">
+              <TextBlock FontSize="13" Text="{x:Static app:Strings.LegendRunning}" />
+            </Border>
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type pages:UpcomingPage}">
+      <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel MaxWidth="460" Margin="48" VerticalAlignment="Center" HorizontalAlignment="Center">
+          <TextBlock Style="{StaticResource Icon}" Text="{Binding Icon}" FontSize="52" Foreground="{StaticResource RedMark}" HorizontalAlignment="Center" Margin="0,0,0,26" />
+          <TextBlock Style="{StaticResource PageTitle}" Text="{Binding Title}" TextAlignment="Center" />
+          <TextBlock Style="{StaticResource Soft}" Text="{Binding Text}" TextAlignment="Center" Margin="0,14,0,0" />
+        </StackPanel>
+      </ScrollViewer>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type pages:SettingsPage}">
+      <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="48,42" MaxWidth="680" HorizontalAlignment="Left">
+          <TextBlock Style="{StaticResource PageTitle}" Text="{Binding Name}" Margin="0,0,0,32" />
+          <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static app:Strings.SettingsData}" />
+          <TextBlock Style="{StaticResource Soft}" Text="{x:Static app:Strings.SettingsDataText}" Margin="0,6,0,14" />
+          <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="7" Padding="14,11">
+            <TextBlock Text="{Binding DataFolder}" TextWrapping="Wrap" />
+          </Border>
+          <Button Content="{x:Static app:Strings.SettingsOpenFolder}" Click="OpenDataFolder" HorizontalAlignment="Left" Margin="0,16,0,40" />
+          <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static app:Strings.SettingsAbout}" />
+          <TextBlock Style="{StaticResource Soft}" Text="{Binding Version}" Margin="0,6,0,0" />
+        </StackPanel>
+      </ScrollViewer>
+    </DataTemplate>
+  </Window.Resources>
+
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="212" />
+      <ColumnDefinition />
+    </Grid.ColumnDefinitions>
+
+    <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
+      <DockPanel Margin="12,18,12,16">
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="13,0">
+          <Ellipse x:Name="AgentDot" Width="9" Height="9" VerticalAlignment="Center" Margin="0,1,10,0" />
+          <TextBlock x:Name="AgentState" Foreground="{StaticResource TextSoft}" FontSize="13" />
+        </StackPanel>
+        <ListBox x:Name="Nav" Style="{StaticResource Nav}" AutomationProperties.Name="{x:Static app:Strings.NavLabel}">
+          <ListBox.ItemTemplate>
+            <DataTemplate>
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Style="{StaticResource Icon}" Text="{Binding Icon}" Margin="0,0,13,0" />
+                <TextBlock Text="{Binding Name}" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </Border>
+
+    <ContentControl Grid.Column="1" Content="{Binding SelectedItem, ElementName=Nav}" Focusable="False" />
+  </Grid>
+</Window>

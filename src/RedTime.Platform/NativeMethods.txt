@@ -1,0 +1,5 @@
+AllowSetForegroundWindow
+FindWindow
+GetWindowThreadProcessId
+PostMessage
+WM_APP

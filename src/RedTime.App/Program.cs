@@ -1,0 +1,95 @@
+using System.Diagnostics;
+using System.IO;
+using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media;
+using RedTime.Core;
+using RedTime.Platform;
+
+namespace RedTime.App;
+
+internal static class Program
+{
+    private static readonly TimeSpan StartupWait = TimeSpan.FromSeconds(5);
+
+    [STAThread]
+    private static int Main(string[] args)
+    {
+        ErrorLog? log = null;
+        try
+        {
+            var options = LaunchOptions.Parse(args);
+            var folder = DataFolder.Open(options.DataDir);
+            log = new ErrorLog(folder.LogDirectory, "fenetre");
+            Run(folder);
+            return 0;
+        }
+        catch (Exception e)
+        {
+            log?.Write("Arrêt de la fenêtre", e);
+            var details = log is null ? e.Message : $"{e.Message}\n\n{Strings.LogLocation}\n{log.FilePath}";
+            MessageBox.Show(
+                $"{Strings.StartupFailed}\n\n{details}", Strings.AppName, MessageBoxButton.OK, MessageBoxImage.Error);
+            return 1;
+        }
+    }
+
+    private static void Run(DataFolder folder)
+    {
+        using var instance = SingleInstance.TryAcquire(InstanceRole.Ui, folder.InstanceId);
+        if (instance is null)
+        {
+            InstanceSignal.Send(InstanceRole.Ui, folder.InstanceId, InstanceCommand.Show, StartupWait);
+            return;
+        }
+
+        EnsureAgent(folder);
+
+        // Dessin par le processeur : l'interface bouge peu, et la carte graphique reste toute au jeu.
+        RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
+
+        var app = new App();
+        app.InitializeComponent();
+        var window = new MainWindow(folder);
+
+        using var signals = new HwndSource(
+            new HwndSourceParameters(InstanceSignal.WindowName(InstanceRole.Ui, folder.InstanceId), 0, 0) { WindowStyle = 0 });
+        signals.AddHook((nint _, int message, nint _, nint _, ref bool handled) =>
+        {
+            if (InstanceSignal.TryParse((uint)message, out var command))
+            {
+                handled = true;
+                switch (command)
+                {
+                    case InstanceCommand.Show:
+                        window.BringToFront();
+                        break;
+                    case InstanceCommand.Quit:
+                        app.Shutdown();
+                        break;
+                }
+            }
+
+            return 0;
+        });
+
+        app.Run(window);
+        InstanceSignal.Send(InstanceRole.Agent, folder.InstanceId, InstanceCommand.UiClosed);
+    }
+
+    /// <summary>La fenêtre peut être lancée seule, par exemple si elle est épinglée à la barre des tâches.</summary>
+    private static void EnsureAgent(DataFolder folder)
+    {
+        var agent = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "RedTime.exe"));
+        if (InstanceSignal.IsRunning(InstanceRole.Agent, folder.InstanceId) || !File.Exists(agent))
+        {
+            return;
+        }
+
+        var start = new ProcessStartInfo(agent) { UseShellExecute = false };
+        start.ArgumentList.Add(LaunchOptions.BackgroundFlag);
+        start.ArgumentList.Add(LaunchOptions.DataDirFlag);
+        start.ArgumentList.Add(folder.Path);
+        Process.Start(start)?.Dispose();
+    }
+}

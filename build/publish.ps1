@@ -1,0 +1,15 @@
+﻿# Publie RedTime dans artifacts\RedTime : l'agent natif, et la fenêtre dans le sous-dossier « ui ».
+# Exige les outils C++ de Visual Studio, utilisés par la compilation native.
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot
+$output = Join-Path $root 'artifacts\RedTime'
+
+# Les scripts de Visual Studio cherchent vswhere.exe dans le PATH et échouent sans lui.
+$env:PATH += ";${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer"
+
+if (Test-Path $output) { Remove-Item $output -Recurse -Force }
+dotnet publish (Join-Path $root 'src\RedTime.Agent') -c Release -o $output --nologo -v quiet
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+$size = (Get-ChildItem $output -Recurse -File -Exclude *.pdb | Measure-Object Length -Sum).Sum / 1MB
+'Publié dans {0} ({1:N1} Mo)' -f $output, $size

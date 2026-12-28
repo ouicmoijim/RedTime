@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <AssemblyName>RedTime</AssemblyName>
+    <AssemblyTitle>RedTime</AssemblyTitle>
+    <ApplicationIcon>..\..\assets\redtime.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <!-- Compilé en code natif à la publication : ce programme reste ouvert pendant les jeux. -->
+  <PropertyGroup>
+    <PublishAot>true</PublishAot>
+    <OptimizationPreference>Size</OptimizationPreference>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
+    <EventSourceSupport>false</EventSourceSupport>
+    <!-- Le compilateur 10.0.8 fourni avec le SDK 10.0.300 a une faille connue (GHSA-p3jp-9v83-76w9). -->
+    <ILCompilerVersion>10.0.16</ILCompilerVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <KnownILCompilerPack Update="Microsoft.DotNet.ILCompiler" ILCompilerPackVersion="$(ILCompilerVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RedTime.Core\RedTime.Core.csproj" />
+    <ProjectReference Include="..\RedTime.Platform\RedTime.Platform.csproj" />
+    <PackageReference Include="Microsoft.Windows.CsWin32" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- La fenêtre est un programme à part, placé dans le sous-dossier « ui ». Rien ne la relie à l'agent. -->
+  <PropertyGroup>
+    <UiProject>..\RedTime.App\RedTime.App.csproj</UiProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(UiProject)" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="PublishAot;SelfContained" />
+  </ItemGroup>
+  <Target Name="CopyUi" AfterTargets="Build">
+    <MSBuild Projects="$(UiProject)" Targets="GetUiOutputDirectory" Properties="Configuration=$(Configuration)" RemoveProperties="RuntimeIdentifier;PublishAot;SelfContained;PublishDir">
+      <Output TaskParameter="TargetOutputs" PropertyName="UiOutputDirectory" />
+    </MSBuild>
+    <ItemGroup>
+      <UiFile Include="$(UiOutputDirectory)**\*" Exclude="$(UiOutputDirectory)publish\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(UiFile)" DestinationFiles="@(UiFile->'$(OutDir)ui\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+  <Target Name="PublishUi" AfterTargets="Publish">
+    <MSBuild Projects="$(UiProject)" Targets="Publish" Properties="Configuration=$(Configuration);PublishDir=$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(PublishDir)'))ui\" RemoveProperties="RuntimeIdentifier;PublishAot;SelfContained" />
+  </Target>
+</Project>

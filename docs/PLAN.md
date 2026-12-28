@@ -4,7 +4,7 @@ Plan de réalisation destiné à Claude. Les règles de comptage, la pile techni
 
 **Avancement**
 
-- [ ] Phase 0 : Squelette
+- [x] Phase 0 : Squelette
 - [ ] Phase 1 : Moteur de suivi
 - [ ] Phase 2 : Émulateurs et classement
 - [ ] Phase 3 : Interface et statistiques
@@ -21,7 +21,7 @@ Plan de réalisation destiné à Claude. Les règles de comptage, la pile techni
 
 ### 1.1 Observer Windows
 
-`RedTime.Platform` produit un instantané toutes les 2 secondes. `Core` ne voit que cet objet :
+`RedTime.Platform` produit un instantané quand quelque chose change. `Core` ne voit que cet objet :
 
 ```csharp
 record ProcessKey(int Pid, long CreatedAtTicks);
@@ -52,6 +52,18 @@ record SystemSnapshot(
 | Titre | `GetWindowText` sur les fenêtres visibles de premier niveau |
 | Inactivité | `GetLastInputInfo` |
 | Veille et verrouillage | `SystemEvents.PowerModeChanged`, `SystemEvents.SessionSwitch` |
+
+**Quand prendre un instantané.** L'agent dort et se réveille seulement dans ces cas, pour respecter les limites de « Légèreté » dans CLAUDE.md :
+
+| Réveil | Mécanisme |
+|---|---|
+| Changement de fenêtre au premier plan | `SetWinEventHook(EVENT_SYSTEM_FOREGROUND)`, hors processus |
+| Changement de titre d'un émulateur ouvert | `EVENT_OBJECT_NAMECHANGE`, limité au processus de l'émulateur |
+| App lancée ou fermée sans passer au premier plan | Minuterie de 10 secondes, tolérante (`SetCoalescableTimer`) |
+| Seuil d'inactivité d'un logiciel | Minuterie calculée à partir de la dernière activité, seulement si un logiciel est au premier plan |
+| Veille, verrouillage, fermeture de Windows | Messages Windows |
+
+La fin d'une app peut donc être vue avec 10 secondes de retard. Si la précision ne suffit pas, attendre la fin de son processus avec le droit `SYNCHRONIZE`, à condition que les jeux protégés l'acceptent (à vérifier en phase 1).
 
 Chemin, heure de création et paquet sont lus une seule fois par processus, puis gardés en cache jusqu'à sa disparition.
 
@@ -101,7 +113,7 @@ Elle ne dépend ni de la version, ni du compilateur, ni de la carte graphique af
 
 ### 1.4 Base de données
 
-SQLite en mode WAL, un seul fichier : `%LOCALAPPDATA%\RedTime\redtime.db`, ou le dossier donné par `--data-dir`.
+SQLite en mode WAL, un seul fichier : `%LOCALAPPDATA%\RedTime\redtime.db`, ou le dossier donné par `--data-dir`. Le schéma ci-dessous est la migration `0001_initial.sql`; toute modification passe par une nouvelle migration.
 
 ```sql
 CREATE TABLE apps (
@@ -229,7 +241,9 @@ Le total affiché égale alors celui de Steam, même après plusieurs imports. S
 
 ### 1.8 Interface
 
-Thème sombre par défaut, accent rouge, thème clair offert. Police Segoe UI Variable, chiffres du total en Bahnschrift. Les deux sont fournies avec Windows.
+Palette et règles de légèreté : voir CLAUDE.md. Texte en Segoe UI Variable, titres en Bahnschrift. Les deux sont fournies avec Windows.
+
+Les graphiques sont dessinés par un élément WPF maison (`OnRender`) : des barres empilées, des axes et une infobulle ne justifient pas une bibliothèque. WPF-UI et LiveCharts2 ensemble ajoutaient environ 47 Mo de RAM au prototype.
 
 | Page | Contenu |
 |---|---|
@@ -240,7 +254,7 @@ Thème sombre par défaut, accent rouge, thème clair offert. Police Segoe UI Va
 | **À classer** | Nouvelles apps détectées, avec une pastille du nombre dans le menu |
 | **Réglages** | Démarrage, inactivité, apparence, émulateurs, import Steam, sauvegarde |
 
-**Icône près de l'horloge.** Clic : ouvrir. Clic droit : app en cours et sa durée, « Mettre en pause », « Ajouter du temps », « Quitter ». Fermer la fenêtre la **cache** et libère sa mémoire; le suivi continue. Un message l'explique la première fois.
+**Icône près de l'horloge.** Clic : ouvrir. Clic droit : app en cours et sa durée, « Mettre en pause », « Ajouter du temps », « Quitter ». Fermer la fenêtre termine son programme et rend toute sa mémoire; l'agent continue le suivi. Un message l'explique la première fois.
 
 ---
 
@@ -250,11 +264,11 @@ Chaque phase finit par un commit, une app qui fonctionne et tous ses critères v
 
 ### Phase 0 : Squelette
 
-- [ ] `RedTime.slnx` avec les quatre projets de CLAUDE.md, `Directory.Build.props`, versions centralisées dans `Directory.Packages.props`
-- [ ] Vérifier que WPF-UI, LiveCharts2 et H.NotifyIcon fonctionnent sur .NET 10
-- [ ] Fenêtre vide avec le thème, icône près de l'horloge, instance unique
-- [ ] `--data-dir`, journal d'erreurs tournant, base créée par une première migration
-- [ ] GitHub Actions : compilation et tests sur `windows-latest`
+- [x] `RedTime.slnx` avec les projets de CLAUDE.md, `Directory.Build.props`, versions centralisées dans `Directory.Packages.props`
+- [x] Mesurer WPF-UI, LiveCharts2 et les autres architectures possibles. Résultat : deux programmes, sans ces bibliothèques
+- [x] Fenêtre avec la palette, icône et menu près de l'horloge, instance unique
+- [x] `--data-dir`, journal d'erreurs tournant, base créée par une première migration
+- [x] GitHub Actions : compilation, tests et publication native sur `windows-latest`
 
 **Réussite :** `dotnet run` affiche la fenêtre; fermer la fenêtre laisse l'icône; un second lancement rouvre la première; la vérification GitHub est verte.
 
@@ -269,7 +283,7 @@ Chaque phase finit par un commit, une app qui fonctionne et tous ses critères v
 
 **Tests obligatoires :** ouverture et fermeture, deux processus pour une app, PID réutilisé, reprise avant 60 s, veille avec et sans signal, verrouillage, inactivité pour un logiciel et non pour un jeu, passage de minuit, recul de l'heure système, plantage.
 
-**Réussite :** 10 minutes dans Lightroom et dans Affinity donnent la bonne durée à 5 secondes près; tuer RedTime puis la relancer perd au plus 30 secondes; processeur sous 1 % en moyenne avec un jeu ouvert.
+**Réussite :** 10 minutes dans Lightroom et dans Affinity donnent la bonne durée à 5 secondes près; tuer RedTime puis la relancer perd au plus 30 secondes; l'agent reste sous 5 Mo de RAM privée et 0,1 % du processeur avec un jeu ouvert.
 
 ### Phase 2 : Émulateurs et classement
 
@@ -315,7 +329,7 @@ Chaque phase finit par un commit, une app qui fonctionne et tous ses critères v
 ### Phase 6 : Réglages et finition
 
 - [ ] Démarrage avec Windows, sans fenêtre (`HKCU\...\Run` avec `--background`)
-- [ ] Pause du suivi, seuil d'inactivité, thème, premier jour de la semaine
+- [ ] Pause du suivi, seuil d'inactivité, premier jour de la semaine
 - [ ] Sauvegarde quotidienne avec `VACUUM INTO`, 14 copies conservées, restauration
 - [ ] Export CSV et JSON
 - [ ] Navigation au clavier, noms pour lecteurs d'écran, mise à l'échelle de 100 à 200 %
@@ -326,6 +340,7 @@ Chaque phase finit par un commit, une app qui fonctionne et tous ses critères v
 ### Phase 7 : Installateur et version 1.0
 
 - [ ] Installateur Velopack sans droits administrateur, mises à jour par GitHub Releases
+- [ ] Décider si la fenêtre embarque .NET ou l'installe au besoin (l'agent natif n'en a pas besoin)
 - [ ] Désinstallation qui demande s'il faut garder les données
 - [ ] README final avec captures d'écran et données d'exemple
 - [ ] Choix d'une licence par l'utilisateur
@@ -344,7 +359,6 @@ L'installateur ne sera pas signé, donc Windows affichera un avertissement Smart
 | Un jeu protégé refuse l'accès à son chemin | Se contenter du nom d'exécutable, toujours lisible |
 | Steam change `localconfig.vdf` | Lecteur tolérant, message clair, saisie à la main toujours possible |
 | Une app oubliée ouverte gonfle les heures | Signalement après 12 heures, session modifiable |
-| Une bibliothèque UI est incompatible | Vérifiée dès la phase 0, avant d'en dépendre |
 | Perte de la base | WAL, sauvegardes quotidiennes, export |
 
 ## 4. Hors de la version 1.0

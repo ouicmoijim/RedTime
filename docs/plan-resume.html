@@ -6,14 +6,10 @@
 <title>Plan de RedTime</title>
 <style>
 :root{
-  color-scheme:light dark;
-  --bg:light-dark(#ffffff,#141011);
-  --ink:light-dark(#1a1214,#f6eff0);
-  --soft:light-dark(#665a5d,#b5a7aa);
-  --line:light-dark(#e2dadb,#372c2e);
-  --tint:light-dark(#f7f1f1,#1d1718);
-  --red:#c4122f;
-  --mark:light-dark(#c4122f,#ff6076);
+  color-scheme:dark;
+  --bg:#000;--ink:#f6eeee;--soft:#b7a9a9;--line:#2b1a1a;--tint:#0c0707;
+  --red:#801616;--blue:#161680;--green:#168016;
+  --mark:#b52424;
   --title:Bahnschrift,"DIN Alternate","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
   --text:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
 }
@@ -39,28 +35,28 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 /* Aperçu de l'app : toujours sombre */
 .app{
-  --s:#1b1617;--s2:#262021;--l:#3a3133;--t:#f7f1f2;--t2:#b8abae;--jeu:#ee3f56;--log:#338ced;
+  --s:#000;--s2:#1c1010;--l:#2b1a1a;--t:#f6eeee;--t2:#b7a9a9;--jeu:#b52424;--log:#4a4ae6;
   color-scheme:dark;background:var(--s);color:var(--t);border-radius:12px;overflow:hidden;
-  box-shadow:0 0 0 1px #0006,0 30px 60px -18px #0009;font-size:15px;line-height:1.4
+  box-shadow:0 0 0 1px var(--red),0 30px 60px -18px #000;font-size:15px;line-height:1.4
 }
 .app :focus-visible{outline-color:#fff}
-.bar{display:flex;align-items:center;gap:10px;padding:10px 16px;font-size:13px;color:var(--t2);background:#120e0f}
+.bar{display:flex;align-items:center;gap:10px;padding:10px 16px;font-size:13px;color:var(--t2);background:#000}
 .bar i{width:12px;height:12px;border-radius:50%;border:3px solid var(--jeu)}
 .bar span:last-child{margin-left:auto;letter-spacing:12px;margin-right:-12px}
 .body{display:grid;grid-template-columns:190px minmax(0,1fr)}
-.nav{list-style:none;padding:18px 12px;border-right:1px solid var(--l);display:grid;gap:4px;align-content:start}
+.nav{background:var(--tint);list-style:none;padding:18px 12px;border-right:1px solid var(--l);display:grid;gap:4px;align-content:start}
 .nav li{padding:9px 12px;border-radius:7px;color:var(--t2);display:flex;justify-content:space-between}
-.nav li:first-child{background:var(--s2);color:var(--t);font-weight:600}
-.nav b{background:var(--jeu);color:#1b0408;border-radius:9px;padding:0 7px;font-size:13px}
+.nav li:first-child{background:var(--red);color:var(--t);font-weight:600}
+.nav b{background:var(--blue);color:#fff;border-radius:9px;padding:0 7px;font-size:13px}
 .main{padding:22px clamp(16px,2.4vw,30px) 28px}
 .now{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:12px 16px;background:var(--s2);border-radius:9px}
-.now i{width:9px;height:9px;border-radius:50%;background:var(--jeu)}
+.now i{width:9px;height:9px;border-radius:50%;background:var(--green)}
 .now span{color:var(--t2)}
 .now time{margin-left:auto;font:600 21px var(--title);font-variant-numeric:tabular-nums}
 .seg{display:flex;flex-wrap:wrap;gap:4px;margin:20px 0 18px}
 .seg button{min-height:44px;padding:0 16px;border:0;border-radius:7px;background:none;color:var(--t2)}
 .seg button:hover{background:var(--s2)}
-.seg [aria-pressed=true]{background:var(--t);color:#1b1617;font-weight:600}
+.seg [aria-pressed=true]{background:var(--red);color:var(--t);font-weight:600}
 .sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 18px}
 .sum strong{font:600 clamp(44px,5.4vw,66px)/1 var(--text);letter-spacing:-.03em}
 .sum span{color:var(--t2)}
@@ -77,7 +73,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .col i:first-child{border-radius:4px 4px 0 0}
 .xs{display:flex;margin:8px 0 0 46px;color:var(--t2);font-size:13px}
 .xs span{flex:1;text-align:center;white-space:nowrap;display:flex;justify-content:center}
-.tip{position:absolute;z-index:2;bottom:calc(100% - 34px);transform:translateX(-50%);background:var(--t);color:#1b1617;border-radius:7px;padding:8px 12px;font-size:13px;white-space:nowrap;pointer-events:none}
+.tip{position:absolute;z-index:2;bottom:calc(100% - 34px);transform:translateX(-50%);background:var(--t);color:#000;border-radius:7px;padding:8px 12px;font-size:13px;white-space:nowrap;pointer-events:none}
 .tip b{display:block}
 .rank{list-style:none;display:grid;gap:14px;align-content:start}
 .rank div{display:flex;justify-content:space-between;gap:12px}
@@ -98,7 +94,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .count div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:12px 0;border-bottom:1px solid var(--line);color:var(--soft)}
 .count dd{font:600 28px var(--title);font-variant-numeric:tabular-nums;white-space:nowrap}
 .count .on{color:var(--ink)}
-.count .on dt::after{content:"en cours";margin-left:10px;color:var(--mark);font-size:14px}
+.count .on dt::after{content:"en cours";margin-left:10px;background:var(--green);color:#fff;border-radius:11px;padding:2px 10px;font-size:13px}
 
 /* Journée */
 .day{margin-top:40px;display:grid;gap:30px}
@@ -123,8 +119,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* Étapes */
 .steps{list-style:none;margin-top:36px}
 .steps li{display:grid;grid-template-columns:clamp(56px,9vw,120px) minmax(0,15em) minmax(0,1fr);gap:4px 24px;padding:20px 0;border-top:1px solid var(--line);align-items:baseline}
-.steps b{font:600 clamp(34px,4.4vw,54px)/1 var(--title);color:var(--mark)}
-.steps strong{display:block;margin-top:8px;color:var(--mark)}
+.steps b{font:600 clamp(34px,4.4vw,54px)/1 var(--title)}
+.steps .done b{color:var(--soft)}
+.steps em{display:inline-block;margin-top:8px;background:var(--green);color:#fff;border-radius:11px;padding:2px 12px;font-style:normal;font-size:14px}
+.steps strong{display:table;margin-top:8px;background:var(--red);color:#fff;border-radius:11px;padding:2px 12px;font-size:14px;font-weight:600}
 
 /* Choix */
 .ask{background:var(--red);color:#fff}
@@ -229,10 +227,10 @@ footer{padding:32px max(5vw,16px);color:var(--soft);font-size:15px}
   <dl>
     <div><dt>Navigateur, Discord, Spotify</dt><dd>RedTime te demande avant de les suivre. Rien n'est ajouté tout seul. Avant l'étape 2.</dd></div>
     <div><dt>Pause d'un logiciel</dt><dd>Après 5 minutes sans clavier ni souris. Avant l'étape 1, et réglable ensuite.</dd></div>
-    <div><dt>Apparence</dt><dd>Sombre avec du rouge, comme la maquette, plus un thème clair. Avant l'étape 3.</dd></div>
+    <div><dt>Couleurs des graphiques</dt><dd>Ton rouge et ton bleu y sont un peu plus vifs. Sur du noir, les teintes exactes se voient mal en traits fins. Avant l'étape 3.</dd></div>
     <div><dt>Langue</dt><dd>Français seulement pour la version 1.0. Avant l'étape 3.</dd></div>
     <div><dt>Tes données</dt><dd>Un seul fichier sur ton PC, sauvegardé chaque jour. Pas de compte, et rien n'est envoyé en ligne. Avant l'étape 1.</dd></div>
-    <div><dt>Construction</dt><dd>C# avec .NET 10, déjà installé chez toi. Plus léger qu'une app de type navigateur pendant que tu joues.</dd></div>
+    <div><dt>Construction</dt><dd>Deux programmes. Celui qui reste ouvert pendant que tu joues utilise 2,3 Mo de mémoire. La fenêtre disparaît complètement quand tu la fermes.</dd></div>
   </dl>
 </div></section>
 </main>
@@ -315,15 +313,15 @@ $('t2').innerHTML=seg('open',9,18)+seg('ok',9+25/60,10)+seg('ok',10+8/60,11+20/6
 
 /* Étapes */
 $('steps').innerHTML=[
-  ['Squelette','Une fenêtre vide, l\'icône près de l\'horloge et la base du projet.'],
+  ['Squelette','La fenêtre à tes couleurs, l\'icône près de l\'horloge et la base du projet.','',1],
   ['Moteur de suivi','RedTime mesure Lightroom, Affinity et les jeux ordinaires, et survit à un plantage.'],
   ['Émulateurs','Fritchii d\'abord, puis les autres. Les nouvelles apps attendent ton choix dans « À classer ».','RedTime commence à accumuler tes vraies heures.'],
   ['Interface et statistiques','L\'accueil de la maquette, avec toutes les périodes et le choix de dates.','Tu peux t\'en servir tous les jours.'],
   ['Bibliothèque et corrections','Une fiche par jeu ou logiciel. Tu corriges une session ou fusionnes deux apps.'],
   ['Ajout de temps et Steam','Les quatre façons d\'ajouter tes heures d\'avant.'],
-  ['Réglages et finition','Démarrage avec Windows, sauvegardes, export, thème clair.'],
+  ['Réglages et finition','Démarrage avec Windows, pause du suivi, sauvegardes, export.'],
   ['Installateur','Un fichier à double-cliquer et des mises à jour automatiques.','Version 1.0.']
-].map((s,i)=>`<li><b>${i}</b><h3>${s[0]}</h3><div>${s[1]}${s[2]?`<strong>${s[2]}</strong>`:''}</div></li>`).join('');
+].map((s,i)=>`<li${s[3]?' class="done"':''}><b>${i}</b><h3>${s[0]}</h3><div>${s[1]}${s[2]?`<strong>${s[2]}</strong>`:''}${s[3]?'<br><em>Terminé</em>':''}</div></li>`).join('');
 }
 </script>
 </body>
