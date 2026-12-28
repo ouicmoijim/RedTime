@@ -1,48 +1,46 @@
 # RedTime
 
-**Le compteur d'heures de Steam, mais pour tout le reste.**
+**See where your time goes, in every game and every app.**
 
-RedTime mesure le temps passé sur tes jeux et tes logiciels Windows, même ceux que Steam ne connaît pas : jeux sur émulateur, Lightroom, Affinity et autres. L'app tourne discrètement en arrière-plan et s'ouvre quand tu veux voir tes statistiques.
+RedTime is a time tracker for Windows. It measures how long you spend in your games and your software, wherever they come from. It runs quietly in the background and opens when you want to look at your numbers.
 
-> **État du projet : en construction.** RedTime compte déjà les jeux Steam, les jeux lancés dans Fritchii, yuzu et Ryujinx, et les logiciels de ton choix. Les statistiques détaillées arrivent à la prochaine étape. Il n'y a rien à télécharger pour l'instant.
+> **Work in progress.** Tracking works today, but there is no installer yet and the interface is only available in French. For now, you can [build it from source](#build-from-source).
 
-## Ce que RedTime fera
+## What works today
 
-- **Reconnaître le jeu dans l'émulateur.** Si Fritchii lance un jeu, puis un autre, chaque jeu reçoit son propre temps.
-- **Suivre les logiciels.** Seul le temps où tu les utilises vraiment compte. Un réglage permet de compter aussi les heures où ils restent ouverts derrière.
-- **Ajouter du temps passé.** À la main, ou en important les heures déjà affichées dans Steam.
-- **Montrer des statistiques claires.** Par jour, semaine, mois, année, depuis toujours, ou entre deux dates.
-- **Rester léger.** La partie qui tourne pendant que tu joues utilise environ 3 Mo de mémoire. La fenêtre est un programme séparé, qui disparaît quand tu la fermes.
+- **Automatic tracking.** Open a game or an app and the clock starts. Close it and the clock stops.
+- **The right game, even in an emulator.** When one emulator runs several games, each game gets its own time. If an emulator isn't recognized, you can teach RedTime how to read its window title.
+- **You decide what gets tracked.** After you have used an unknown app for a minute, it waits in an inbox. Mark it as a game, software or an emulator, or ignore it.
+- **Two ways to count.** Count an app for as long as it is open, or only while you are actually using it.
+- **Very light.** The part that runs while you play uses about 3 MB of memory. The window is a separate program that goes away when you close it.
 
-## Comment le temps est compté
+## Coming next
 
-| | Ce qui compte par défaut |
+- Statistics by day, week, month, year, all time, or any date range
+- A library with a page for each game and app
+- A journal where you can correct or remove a session
+- Adding time from before you installed RedTime
+- Backups, export and an installer
+
+## How time is counted
+
+| | Counted by default |
 |---|---|
-| **Jeux** | Tout le temps où le jeu est ouvert, comme sur Steam |
-| **Jeux sur émulateur** | Pareil, attribué au jeu et non à l'émulateur |
-| **Logiciels** | Seulement quand la fenêtre est devant et que tu es actif |
+| **Games** | The whole time the game is open |
+| **Games in an emulator** | The same, credited to the game instead of the emulator |
+| **Software** | Only while its window is in front and you are active |
 
-Le temps s'arrête quand l'ordinateur est en veille ou verrouillé. Le mode de comptage des logiciels se change dans les réglages, pour tous ou un par un.
+You can change this for software, either all at once or app by app. RedTime always records both open time and active time, so the change also applies to your past sessions.
 
-## Vie privée
+Nothing is counted while the computer is asleep or locked.
 
-Tout reste sur ton ordinateur, dans un seul fichier. Pas de compte, pas de serveur, pas de télémétrie. RedTime ne modifie aucun jeu et ne lit pas leur mémoire.
+## Privacy
 
-## Documentation
+Everything stays on your computer, in a single file. There is no account, no server and no telemetry. RedTime never modifies your games or reads their memory, and it does not need administrator rights.
 
-| Fichier | Pour qui |
-|---|---|
-| [docs/plan-resume.html](docs/plan-resume.html) | Le plan résumé et illustré. À télécharger puis ouvrir dans un navigateur : GitHub n'affiche que son code. |
-| [docs/PLAN.md](docs/PLAN.md) | Le plan technique détaillé, phase par phase |
-| [CLAUDE.md](CLAUDE.md) | La description complète du projet et ses règles |
+## Build from source
 
-## Technologies
-
-C# et .NET 10 (agent compilé en natif), WPF, SQLite. Windows 10 et 11.
-
-## Compiler le projet
-
-Il faut le [SDK .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0) :
+You need Windows 10 or 11 and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 
 ```powershell
 git clone https://github.com/ouicmoijim/RedTime.git
@@ -50,8 +48,14 @@ cd RedTime
 dotnet run --project src/RedTime.Agent
 ```
 
-Pour la version finale avec l'agent natif, il faut aussi les outils C++ de Visual Studio :
+The optimized version also needs the Visual Studio C++ build tools. It is created in `artifacts/RedTime`:
 
 ```powershell
 ./build/publish.ps1
 ```
+
+## Under the hood
+
+RedTime is written in C# on .NET 10. A small background agent, compiled to native code, does the tracking. The window uses WPF, and the data is stored in SQLite.
+
+The design documents and code comments are in French: [detailed plan](docs/PLAN.md), [project rules](CLAUDE.md).

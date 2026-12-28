@@ -143,7 +143,8 @@ Vérifiés sur la machine cible le 2026-12-28, sauf mention contraire.
 
 ## Conventions
 
-- Code, noms de fichiers et de tables en **anglais**. Textes de l'interface, documentation et commits en **français**.
+- **Langue.** Ce qui présente RedTime au public est en **anglais** : README, page du dépôt, notes de version. Ce qui sert à l'utilisateur ou au code est en **français** : interface, commentaires, `docs/`, ce fichier, commits. Les noms dans le code (classes, fichiers, tables) restent en anglais.
+- **Le README reste général** : ne nommer ni boutique, ni jeu, ni émulateur, ni logiciel suivi. Y annoncer seulement ce qui marche déjà, et mettre le reste sous « Coming next ».
 - Textes de l'interface dans le fichier `Strings.cs` de chaque programme, jamais en dur dans le XAML ni ailleurs dans le code. Des constantes plutôt qu'un `.resx`, pour ne rien charger à l'exécution.
 - Dates stockées en **UTC** (secondes Unix). Conversion en heure locale seulement pour l'affichage et le découpage en jours.
 - Une horloge monotone surveille l'heure système : si les deux divergent de plus de 5 secondes, la session est coupée. Une durée ne dépend donc jamais d'un changement d'heure.

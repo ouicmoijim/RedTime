@@ -358,7 +358,7 @@ Chaque phase finit par un commit, une app qui fonctionne et tous ses critères v
 - [ ] Installateur Velopack sans droits administrateur, mises à jour par GitHub Releases
 - [ ] Décider si la fenêtre embarque .NET ou l'installe au besoin (l'agent natif n'en a pas besoin)
 - [ ] Désinstallation qui demande s'il faut garder les données
-- [ ] README final avec captures d'écran et données d'exemple
+- [ ] README final, en anglais, avec captures d'écran et données d'exemple
 - [ ] Choix d'une licence par l'utilisateur
 
 **Réussite :** installer, mettre à jour et désinstaller fonctionnent sur un compte Windows neuf, et une mise à jour garde les données.
