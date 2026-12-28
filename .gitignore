@@ -1,0 +1,29 @@
+# Compilation .NET
+bin/
+obj/
+artifacts/
+publish/
+Releases/
+TestResults/
+*.user
+*.suo
+*.binlog
+.vs/
+.idea/
+
+# Données personnelles : ne jamais publier
+.devdata/
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+*.log
+exports/
+
+# Réglages locaux
+.claude/settings.local.json
+.env
+
+# Windows
+Thumbs.db
+desktop.ini

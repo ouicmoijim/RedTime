@@ -1,0 +1,364 @@
+# Plan détaillé de RedTime
+
+Plan de réalisation destiné à Claude. Les règles de comptage, la pile technique, les pièges et les interdits sont dans [CLAUDE.md](../CLAUDE.md) et ne sont pas répétés ici. La version courte pour l'utilisateur est [plan-resume.html](plan-resume.html).
+
+**Avancement**
+
+- [ ] Phase 0 : Squelette
+- [ ] Phase 1 : Moteur de suivi
+- [ ] Phase 2 : Émulateurs et classement
+- [ ] Phase 3 : Interface et statistiques
+- [ ] Phase 4 : Bibliothèque et corrections
+- [ ] Phase 5 : Ajout de temps et import Steam
+- [ ] Phase 6 : Réglages et finition
+- [ ] Phase 7 : Installateur et version 1.0
+
+**Ordre choisi.** Le suivi passe avant l'interface, parce que le temps non enregistré est perdu alors qu'un écran peut attendre. À la fin de la phase 2, RedTime accumule déjà de vraies heures. À la fin de la phase 3, elle est utilisable au quotidien.
+
+---
+
+## 1. Conception
+
+### 1.1 Observer Windows
+
+`RedTime.Platform` produit un instantané toutes les 2 secondes. `Core` ne voit que cet objet :
+
+```csharp
+record ProcessKey(int Pid, long CreatedAtTicks);
+
+record ProcessInfo(
+    ProcessKey Key,
+    string ExeName,            // "lichii.exe"
+    string? ExePath,           // null si l'accès est refusé
+    string? PackageFamilyName, // apps du Store seulement
+    bool HasVisibleWindow);
+
+record SystemSnapshot(
+    DateTimeOffset UtcNow,
+    long MonotonicMs,
+    IReadOnlyList<ProcessInfo> Processes,
+    ProcessKey? Foreground,
+    IReadOnlyDictionary<ProcessKey, string> EmulatorTitles, // titres des émulateurs seulement
+    TimeSpan IdleFor,
+    bool SessionLocked);
+```
+
+| Besoin | API Windows |
+|---|---|
+| Liste des processus | `CreateToolhelp32Snapshot` |
+| Chemin et heure de création | `OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION)`, `QueryFullProcessImageName`, `GetProcessTimes` |
+| App du Store | `GetPackageFamilyName` |
+| Fenêtre au premier plan | `GetForegroundWindow`, `GetWindowThreadProcessId` |
+| Titre | `GetWindowText` sur les fenêtres visibles de premier niveau |
+| Inactivité | `GetLastInputInfo` |
+| Veille et verrouillage | `SystemEvents.PowerModeChanged`, `SystemEvents.SessionSwitch` |
+
+Chemin, heure de création et paquet sont lus une seule fois par processus, puis gardés en cache jusqu'à sa disparition.
+
+Pour une app du Store, la fenêtre au premier plan peut appartenir à `ApplicationFrameHost.exe`. Dans ce cas, chercher la fenêtre enfant dont le processus est différent.
+
+### 1.2 Trouver l'app et le jeu
+
+`AppResolver` essaie dans cet ordre et s'arrête à la première réponse :
+
+1. App ignorée : ne rien faire.
+2. *Package family name* connu.
+3. Chemin complet connu.
+4. Nom d'exécutable connu.
+5. Exécutable situé dans `steamapps\common\<dossier>` : jeu Steam. L'identifiant vient du `appmanifest_*.acf` dont `installdir` correspond.
+6. Sinon, l'app est inconnue (voir 1.5).
+
+Si l'app trouvée est un émulateur, `TitleParser` cherche ensuite le jeu :
+
+1. Appliquer les règles de titre de cet émulateur, par priorité.
+2. Si aucune ne donne de jeu et que l'option est activée pour cet émulateur : utiliser le nom du dossier qui contient l'exécutable. Utile quand chaque jeu a sa propre copie de l'émulateur.
+3. Sinon, compter le temps sur l'émulateur lui-même, affiché « Menu ».
+
+Les règles sont des **données**, pas du code. Une règle est une expression régulière avec un groupe `game`. Préréglage Fritchii :
+
+```regex
+^Fritchii \|.*\| (?<game>[^|]+?) \((?:32|64)-bit\)
+```
+
+Elle ne dépend ni de la version, ni du compilateur, ni de la carte graphique affichés dans le titre. Compiler avec `RegexOptions.NonBacktracking`, car l'utilisateur peut écrire ses propres règles.
+
+**Normalisation** du nom extrait : retirer ™ ® ©, réduire les espaces, comparer sans tenir compte de la casse. La table `title_aliases` associe plusieurs noms au même jeu (versions française et anglaise, deux émulateurs différents).
+
+**Changement de jeu.** Un nouveau titre doit rester stable 5 secondes avant de changer de jeu. La nouvelle session est alors antidatée au premier instant où le titre est apparu. Cela évite les fausses sessions pendant un chargement.
+
+### 1.3 Compter
+
+`TrackerEngine` est une machine à états pure : elle reçoit un `SystemSnapshot` et renvoie des événements (`SessionOpened`, `SessionExtended`, `ActiveSpanOpened`, `ActiveSpanClosed`, `SessionClosed`). Aucun accès disque, aucune horloge interne.
+
+- **Session** : ouverte quand l'app apparaît, fermée quand son dernier processus disparaît. Plusieurs processus de la même app forment une seule session.
+- **Reprise** : si une app revient moins de 60 secondes après sa fermeture, l'interface montre une seule session, sans compter l'intervalle (voir la fin de 1.4).
+- **Plage active** : ouverte quand la fenêtre est au premier plan. Pour un `software`, elle se ferme quand l'inactivité dépasse le seuil, à l'heure de la **dernière activité** et non à l'heure du constat.
+- **Veille** : fermer sessions et plages au signal `Suspend`. Filet de sécurité : si plus de 30 secondes séparent deux instantanés, tout fermer à l'instantané précédent.
+- **Verrouillage** : fermer sessions et plages, puis rouvrir au déverrouillage.
+- **Changement d'heure système** : les durées viennent de `MonotonicMs`. Si l'heure UTC et l'horloge monotone divergent de plus de 5 secondes, couper la session et en ouvrir une nouvelle.
+
+**Battement.** `last_seen_utc` est enregistré toutes les 30 secondes pour chaque session ouverte. Au démarrage, toute session sans fin se ferme à son `last_seen_utc`. Un plantage coûte donc au plus 30 secondes.
+
+### 1.4 Base de données
+
+SQLite en mode WAL, un seul fichier : `%LOCALAPPDATA%\RedTime\redtime.db`, ou le dossier donné par `--data-dir`.
+
+```sql
+CREATE TABLE apps (
+  id            INTEGER PRIMARY KEY,
+  kind          TEXT NOT NULL CHECK (kind IN ('game','software','emulator')),
+  name          TEXT NOT NULL,
+  status        TEXT NOT NULL CHECK (status IN ('tracked','pending','ignored')),
+  counting_mode TEXT CHECK (counting_mode IN ('open','active')), -- NULL = défaut du type
+  steam_appid   INTEGER UNIQUE,
+  icon_file     TEXT,
+  created_utc   INTEGER NOT NULL
+);
+
+CREATE TABLE app_matchers (
+  id     INTEGER PRIMARY KEY,
+  app_id INTEGER NOT NULL REFERENCES apps(id) ON DELETE CASCADE,
+  type   TEXT NOT NULL CHECK (type IN ('package','path','exe')),
+  value  TEXT NOT NULL COLLATE NOCASE,
+  UNIQUE (type, value)
+);
+
+CREATE TABLE title_rules (
+  id              INTEGER PRIMARY KEY,
+  emulator_app_id INTEGER NOT NULL REFERENCES apps(id) ON DELETE CASCADE,
+  pattern         TEXT NOT NULL,
+  priority        INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE title_aliases (
+  raw_title   TEXT PRIMARY KEY COLLATE NOCASE,
+  game_app_id INTEGER NOT NULL REFERENCES apps(id) ON DELETE CASCADE
+);
+
+CREATE TABLE sessions (
+  id            INTEGER PRIMARY KEY,
+  app_id        INTEGER NOT NULL REFERENCES apps(id) ON DELETE CASCADE,
+  host_app_id   INTEGER REFERENCES apps(id) ON DELETE SET NULL, -- l'émulateur, s'il y a lieu
+  start_utc     INTEGER NOT NULL,
+  end_utc       INTEGER,          -- NULL = en cours
+  last_seen_utc INTEGER NOT NULL,
+  edited        INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE active_spans (
+  id         INTEGER PRIMARY KEY,
+  session_id INTEGER NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+  start_utc  INTEGER NOT NULL,
+  end_utc    INTEGER
+);
+
+CREATE TABLE manual_entries (
+  id          INTEGER PRIMARY KEY,
+  app_id      INTEGER NOT NULL REFERENCES apps(id) ON DELETE CASCADE,
+  source      TEXT NOT NULL CHECK (source IN ('manual','steam')),
+  dating      TEXT NOT NULL CHECK (dating IN ('exact','range','undated')),
+  seconds     INTEGER NOT NULL CHECK (seconds > 0),
+  start_utc   INTEGER,            -- dating = 'exact'
+  date_from   TEXT,               -- dating = 'range', AAAA-MM-JJ
+  date_to     TEXT,
+  note        TEXT,
+  created_utc INTEGER NOT NULL
+);
+
+CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+
+CREATE INDEX ix_sessions_range ON sessions (start_utc, end_utc);
+CREATE INDEX ix_sessions_app   ON sessions (app_id, start_utc);
+CREATE INDEX ix_spans_session  ON active_spans (session_id, start_utc);
+CREATE UNIQUE INDEX ux_one_steam_import ON manual_entries (app_id) WHERE source = 'steam';
+```
+
+`PRAGMA foreign_keys = ON` à chaque connexion. L'index `ux_one_steam_import` rend impossible le double comptage d'un import Steam.
+
+Une app qui revient en moins de 60 secondes crée une nouvelle ligne `sessions`. Le regroupement se fait à la lecture : les lignes de la même app séparées de moins de 60 secondes comptent pour une session, et le trou reste exclu du temps ouvert.
+
+### 1.5 Apps inconnues
+
+Une app inconnue devient `pending` quand elle a une fenêtre visible **et** a passé 60 secondes au premier plan. Ses sessions sont enregistrées dès ce moment, pour ne rien perdre, mais n'apparaissent pas dans les statistiques.
+
+L'utilisateur choisit ensuite :
+
+- **Jeu**, **Logiciel** ou **Émulateur** : le temps déjà enregistré est conservé.
+- **Ignorer** : les sessions provisoires sont supprimées et l'app n'est plus proposée.
+
+Une liste intégrée ignore d'office l'Explorateur, les paramètres Windows, l'écran de verrouillage, les installateurs et RedTime elle-même. Les jeux Steam et les préréglages connus (Fritchii, Lightroom Classic, Affinity) passent directement à `tracked`.
+
+### 1.6 Statistiques
+
+`StatsService.Query(range, filter)` :
+
+1. Convertir la période locale en bornes UTC. Un jour de changement d'heure dure 23 ou 25 heures : passer par `TimeZoneInfo`, jamais par « + 24 h ».
+2. Charger les intervalles qui **chevauchent** la période, puis les couper à ses bornes.
+3. Couper aussi à chaque tranche du graphique. Une session de 23 h à 1 h donne une heure à chaque jour.
+4. Utiliser le temps ouvert ou actif selon le mode de chaque app.
+5. Ajouter les entrées manuelles : `exact` comme une session, `range` répartie également entre ses jours, `undated` seulement si la période est « Depuis toujours ».
+
+| Période | Tranches du graphique |
+|---|---|
+| Jour | Heures |
+| Semaine (commence le lundi) | Jours |
+| Mois | Jours |
+| Année | Mois |
+| Depuis toujours | Années, plus une barre « Non daté » |
+| Personnalisée | Jours jusqu'à 31 jours, semaines jusqu'à 180 jours, mois au-delà |
+
+Valeurs calculées : total, moyenne par jour, comparaison avec la période précédente, nombre de sessions, plus longue session, jours de suite, classement des apps. Filtres : jeux ou logiciels, une app, avec ou sans temps ajouté.
+
+Pour une période en cours, comparer à la **même portion** de la période précédente (du lundi au mercredi avec du lundi au mercredi).
+
+### 1.7 Import Steam
+
+1. Dossier de Steam : `HKCU\Software\Valve\Steam`, valeur `SteamPath`.
+2. Lire `userdata/<id>/config/localconfig.vdf`, section `Software/Valve/Steam/apps/<appid>` : `Playtime` et `LastPlayed`. S'il y a plusieurs comptes, demander lequel.
+3. Trouver les noms : `appmanifest_*.acf` pour les jeux installés, dans toutes les bibliothèques de `libraryfolders.vdf`. Pour les autres, proposer une recherche en ligne sur la boutique Steam, désactivée par défaut, ou la saisie à la main.
+4. Montrer la liste avec des cases à cocher. Rien n'est importé sans confirmation.
+5. Pour chaque jeu coché, créer ou remplacer l'unique entrée `steam`, non datée :
+
+```
+import = max(0, total Steam − sessions suivies par RedTime pour ce jeu hors émulateur)
+```
+
+Le total affiché égale alors celui de Steam, même après plusieurs imports. Si le jeu a déjà une entrée `manual`, avertir l'utilisateur : il a peut-être déjà saisi ces heures.
+
+**À confirmer en phase 5** : `Playtime` est supposé être en minutes. Comparer cinq jeux avec ce que Steam affiche avant de coder la conversion.
+
+### 1.8 Interface
+
+Thème sombre par défaut, accent rouge, thème clair offert. Police Segoe UI Variable, chiffres du total en Bahnschrift. Les deux sont fournies avec Windows.
+
+| Page | Contenu |
+|---|---|
+| **Accueil** | App en cours avec chrono, sélecteur de période, total, comparaison, graphique empilé jeux et logiciels, classement |
+| **Bibliothèque** | Grille des apps avec icône et total, recherche, tri, filtre par type |
+| **Fiche d'une app** | Totaux, graphique, sessions, mode de comptage, renommer, fusionner, ignorer |
+| **Journal** | Toutes les sessions, par jour; modifier, supprimer, ajouter |
+| **À classer** | Nouvelles apps détectées, avec une pastille du nombre dans le menu |
+| **Réglages** | Démarrage, inactivité, apparence, émulateurs, import Steam, sauvegarde |
+
+**Icône près de l'horloge.** Clic : ouvrir. Clic droit : app en cours et sa durée, « Mettre en pause », « Ajouter du temps », « Quitter ». Fermer la fenêtre la **cache** et libère sa mémoire; le suivi continue. Un message l'explique la première fois.
+
+---
+
+## 2. Phases
+
+Chaque phase finit par un commit, une app qui fonctionne et tous ses critères vérifiés.
+
+### Phase 0 : Squelette
+
+- [ ] `RedTime.slnx` avec les quatre projets de CLAUDE.md, `Directory.Build.props`, versions centralisées dans `Directory.Packages.props`
+- [ ] Vérifier que WPF-UI, LiveCharts2 et H.NotifyIcon fonctionnent sur .NET 10
+- [ ] Fenêtre vide avec le thème, icône près de l'horloge, instance unique
+- [ ] `--data-dir`, journal d'erreurs tournant, base créée par une première migration
+- [ ] GitHub Actions : compilation et tests sur `windows-latest`
+
+**Réussite :** `dotnet run` affiche la fenêtre; fermer la fenêtre laisse l'icône; un second lancement rouvre la première; la vérification GitHub est verte.
+
+### Phase 1 : Moteur de suivi
+
+- [ ] `SystemSnapshot` et son observateur Windows
+- [ ] `AppResolver` (paquet, chemin, exécutable, dossier Steam)
+- [ ] `TrackerEngine` avec toutes les règles de 1.3
+- [ ] Enregistrement, battement, récupération après plantage
+- [ ] Préréglages Lightroom Classic et Affinity
+- [ ] Page de diagnostic provisoire : app détectée, état, chrono
+
+**Tests obligatoires :** ouverture et fermeture, deux processus pour une app, PID réutilisé, reprise avant 60 s, veille avec et sans signal, verrouillage, inactivité pour un logiciel et non pour un jeu, passage de minuit, recul de l'heure système, plantage.
+
+**Réussite :** 10 minutes dans Lightroom et dans Affinity donnent la bonne durée à 5 secondes près; tuer RedTime puis la relancer perd au plus 30 secondes; processeur sous 1 % en moyenne avec un jeu ouvert.
+
+### Phase 2 : Émulateurs et classement
+
+- [ ] `TitleParser`, alias, repli sur le nom du dossier, délai de stabilité
+- [ ] Préréglage Fritchii
+- [ ] Relever les titres des autres émulateurs installés, **avec et sans jeu lancé**, et ajouter leurs préréglages
+- [ ] Assistant « Ajouter un émulateur » : choisir une fenêtre ouverte, sélectionner le nom du jeu dans son titre, et l'app écrit la règle
+- [ ] Apps inconnues et page À classer
+
+**Tests obligatoires :** titres Fritchii avec versions et cartes graphiques différentes, nom de jeu contenant `:`, `-` ou des parenthèses, titre sans jeu, titre qui clignote pendant un chargement, deux copies du même émulateur.
+
+**Réussite :** lancer un jeu puis un autre dans Fritchii donne deux sessions au bon nom, et rien sur l'émulateur sauf le temps au menu.
+
+### Phase 3 : Interface et statistiques
+
+- [ ] `StatsService` complet et ses tests, dont les deux jours de changement d'heure
+- [ ] Accueil : chrono, périodes, comparaison, graphique, classement
+- [ ] Choix de dates personnalisées, flèches période précédente et suivante
+- [ ] États vides soignés : première ouverture, période sans données
+- [ ] Générateur de données d'exemple, réservé au développement
+
+**Réussite :** le total de chaque période correspond à un calcul fait à la main; l'année s'affiche en moins de 200 ms avec 5 ans de données; l'utilisateur approuve l'apparence.
+
+### Phase 4 : Bibliothèque et corrections
+
+- [ ] Bibliothèque et fiche d'app
+- [ ] Journal : modifier, supprimer, avec annulation
+- [ ] Fusionner deux apps, par exemple un jeu joué sur Steam et sur émulateur
+- [ ] Icônes extraites des exécutables, image personnalisée au choix
+- [ ] Signaler les sessions de plus de 12 heures, souvent une app oubliée ouverte
+
+**Réussite :** corriger une session met à jour tous les totaux; une fusion conserve exactement la somme des deux temps.
+
+### Phase 5 : Ajout de temps et import Steam
+
+- [ ] Fenêtre « Ajouter du temps » : app, durée, puis date précise, période ou « je ne sais plus quand »
+- [ ] Possibilité de créer sur place une app jamais détectée
+- [ ] Lecteur VDF tolérant et import décrit en 1.7
+- [ ] Marque visuelle distincte pour le temps ajouté, partout où il paraît
+
+**Réussite :** cinq jeux importés affichent le même total que Steam; un second import ne change rien; le temps non daté est absent de la semaine, du mois et de l'année.
+
+### Phase 6 : Réglages et finition
+
+- [ ] Démarrage avec Windows, sans fenêtre (`HKCU\...\Run` avec `--background`)
+- [ ] Pause du suivi, seuil d'inactivité, thème, premier jour de la semaine
+- [ ] Sauvegarde quotidienne avec `VACUUM INTO`, 14 copies conservées, restauration
+- [ ] Export CSV et JSON
+- [ ] Navigation au clavier, noms pour lecteurs d'écran, mise à l'échelle de 100 à 200 %
+- [ ] Mesure de la mémoire, fenêtre fermée, sur 24 heures
+
+**Réussite :** après un redémarrage de l'ordinateur, le suivi reprend seul; une sauvegarde restaurée redonne les mêmes totaux; la mémoire ne grimpe pas sur 24 heures.
+
+### Phase 7 : Installateur et version 1.0
+
+- [ ] Installateur Velopack sans droits administrateur, mises à jour par GitHub Releases
+- [ ] Désinstallation qui demande s'il faut garder les données
+- [ ] README final avec captures d'écran et données d'exemple
+- [ ] Choix d'une licence par l'utilisateur
+
+**Réussite :** installer, mettre à jour et désinstaller fonctionnent sur un compte Windows neuf, et une mise à jour garde les données.
+
+L'installateur ne sera pas signé, donc Windows affichera un avertissement SmartScreen au premier lancement. Un certificat de signature est payant; ne pas en prendre sans demander.
+
+---
+
+## 3. Risques
+
+| Risque | Réponse |
+|---|---|
+| Un émulateur change le format de son titre | Règles modifiables par l'utilisateur, repli sur le dossier, temps gardé sous « Menu » et réattribuable |
+| Un jeu protégé refuse l'accès à son chemin | Se contenter du nom d'exécutable, toujours lisible |
+| Steam change `localconfig.vdf` | Lecteur tolérant, message clair, saisie à la main toujours possible |
+| Une app oubliée ouverte gonfle les heures | Signalement après 12 heures, session modifiable |
+| Une bibliothèque UI est incompatible | Vérifiée dès la phase 0, avant d'en dépendre |
+| Perte de la base | WAL, sauvegardes quotidiennes, export |
+
+## 4. Hors de la version 1.0
+
+Synchronisation entre ordinateurs, application mobile, suivi des sites web, limites de temps, statut Discord, suivi sur consoles. Ne rien construire pour ces idées sans demande de l'utilisateur.
+
+## 5. Questions ouvertes
+
+Aucune ne bloque le début. La valeur par défaut s'applique sans réponse de l'utilisateur.
+
+| Question | Par défaut | Requise avant |
+|---|---|---|
+| Que montre le titre de Fritchii sans jeu lancé ? | Temps compté sous « Menu » | Phase 2 |
+| Quels autres émulateurs prendre en charge ? | Ceux installés sur la machine | Phase 2 |
+| Les navigateurs, Discord et Spotify comptent-ils ? | Proposés dans À classer, jamais ajoutés seuls | Phase 2 |
+| L'interface doit-elle exister en anglais ? | Français seulement, textes prêts à traduire | Phase 3 |
+| Quelle licence ? | Aucune, donc tous droits réservés | Phase 7 |

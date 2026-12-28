@@ -1,0 +1,51 @@
+# RedTime
+
+**Le compteur d'heures de Steam, mais pour tout le reste.**
+
+RedTime mesure le temps passé sur tes jeux et tes logiciels Windows, même ceux que Steam ne connaît pas : jeux sur émulateur, Lightroom, Affinity et autres. L'app tourne discrètement en arrière-plan et s'ouvre quand tu veux voir tes statistiques.
+
+> **État du projet : en conception.** Le plan est prêt, le code n'est pas commencé. Il n'y a rien à télécharger pour l'instant.
+
+## Ce que RedTime fera
+
+- **Reconnaître le jeu dans l'émulateur.** Si Fritchii lance un jeu, puis un autre, chaque jeu reçoit son propre temps.
+- **Suivre les logiciels.** Seul le temps où tu les utilises vraiment compte, pas les heures où ils restent ouverts derrière.
+- **Ajouter du temps passé.** À la main, ou en important les heures déjà affichées dans Steam.
+- **Montrer des statistiques claires.** Par jour, semaine, mois, année, depuis toujours, ou entre deux dates.
+- **Rester léger.** Une icône près de l'horloge, un démarrage avec Windows, et c'est tout.
+
+## Comment le temps est compté
+
+| | Ce qui compte par défaut |
+|---|---|
+| **Jeux** | Tout le temps où le jeu est ouvert, comme sur Steam |
+| **Jeux sur émulateur** | Pareil, attribué au jeu et non à l'émulateur |
+| **Logiciels** | Seulement quand la fenêtre est devant et que tu es actif |
+
+Le temps s'arrête quand l'ordinateur est en veille ou verrouillé. Le mode de comptage se change pour chaque app.
+
+## Vie privée
+
+Tout reste sur ton ordinateur, dans un seul fichier. Pas de compte, pas de serveur, pas de télémétrie. RedTime ne modifie aucun jeu et ne lit pas leur mémoire.
+
+## Documentation
+
+| Fichier | Pour qui |
+|---|---|
+| [docs/plan-resume.html](docs/plan-resume.html) | Le plan résumé et illustré. À télécharger puis ouvrir dans un navigateur : GitHub n'affiche que son code. |
+| [docs/PLAN.md](docs/PLAN.md) | Le plan technique détaillé, phase par phase |
+| [CLAUDE.md](CLAUDE.md) | La description complète du projet et ses règles |
+
+## Technologies
+
+C# et .NET 10, WPF, SQLite. Windows 10 et 11.
+
+## Compiler le projet
+
+Disponible après la phase 0 du plan. Il faudra le [SDK .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0) :
+
+```powershell
+git clone https://github.com/ouicmoijim/RedTime.git
+cd RedTime
+dotnet run --project src/RedTime.App
+```
