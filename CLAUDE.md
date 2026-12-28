@@ -2,7 +2,7 @@
 
 Application Windows qui mesure le temps passé sur les jeux **et** les logiciels, y compris ce que Steam ne voit pas : jeux lancés dans un émulateur, Lightroom, Affinity, etc. Elle tourne en arrière-plan et s'ouvre pour montrer des statistiques.
 
-**État : étape 0 terminée** (squelette : agent, fenêtre, base vide). Rien n'est encore compté. Le plan de réalisation est dans [docs/PLAN.md](docs/PLAN.md). Mettre cette ligne à jour à la fin de chaque phase.
+**État : étape 1 construite** (moteur de suivi); il reste à l'utilisateur à faire l'essai réel décrit dans le plan. RedTime compte les jeux Steam, Lightroom Classic et Affinity. Les émulateurs arrivent à l'étape 2. Le plan de réalisation est dans [docs/PLAN.md](docs/PLAN.md). Mettre cette ligne à jour à la fin de chaque phase.
 
 ## Pourquoi ce projet existe
 
@@ -109,8 +109,8 @@ Dépendances permises : `Agent → Platform → Core` et `App → Platform → C
 Trajet d'une mesure :
 
 ```
-Windows → SystemSnapshot → AppResolver (quelle app ? quel jeu ?)
-        → TrackerEngine (ouvre, prolonge, ferme) → SQLite → StatsService → fenêtre
+Windows → ProcessTable (qu'est-ce qui tourne ?) → AppResolver (quelle app ? quel jeu ?)
+        → TrackerEngine (ouvre, ferme) → SessionRecorder → SQLite → SessionReader → fenêtre
 ```
 
 ## Pièges connus
@@ -122,7 +122,9 @@ Vérifiés sur la machine cible le 2026-12-28, sauf mention contraire.
 - **Un même émulateur peut être installé en plusieurs copies**, une par dossier de jeu. Le reconnaître par **nom d'exécutable**, jamais par chemin complet.
 - **Affinity est une app du Microsoft Store (MSIX).** Son chemin contient le numéro de version et change à chaque mise à jour. L'identifier par *package family name* : `Canva.Affinity_8a0j1tnjnt4a4`.
 - **Steam garde les temps de jeu en local** dans `userdata/<id>/config/localconfig.vdf` (clés `Playtime` et `LastPlayed`). Aucune clé d'API requise. Fichier en lecture seule pour nous.
-- **Un PID est réutilisé par Windows.** Identifier un processus par `(PID, heure de création)`.
+- **Un PID est réutilisé par Windows.** `ProcessTable` garde un accès ouvert sur chaque processus suivi, ce qui réserve son numéro et donne son heure de fin exacte.
+- **Windows fait tourner ses propres programmes sous l'identité d'une app du Store** (`RuntimeBroker.exe`, `dllhost.exe`). Ils survivent 30 secondes à l'app, ou tournent sans elle pour un aperçu de fichier. `AppResolver` ignore l'identité de tout ce qui vient de `System32` ou `SysWOW64`.
+- **Steam vend aussi des logiciels** (Blender, Krita). Ils seraient comptés comme des jeux sans la liste de `Presets`.
 - **Données de développement.** Lancée depuis l'app de bureau Claude, RedTime verrait une copie privée de `%LOCALAPPDATA%` et du registre `HKCU`. En développement, toujours passer `--data-dir .devdata`. Deux dossiers différents donnent deux instances indépendantes. Faire tester le démarrage automatique par l'utilisateur depuis son propre terminal.
 - **La compilation native appelle les outils C++ de Visual Studio**, qui cherchent `vswhere.exe` dans le PATH. `build/publish.ps1` l'ajoute.
 - **Le compilateur natif fourni avec le SDK 10.0.300 a une faille connue** (GHSA-p3jp-9v83-76w9). `RedTime.Agent.csproj` force une version corrigée.
@@ -141,7 +143,7 @@ Vérifiés sur la machine cible le 2026-12-28, sauf mention contraire.
 - Code, noms de fichiers et de tables en **anglais**. Textes de l'interface, documentation et commits en **français**.
 - Textes de l'interface dans le fichier `Strings.cs` de chaque programme, jamais en dur dans le XAML ni ailleurs dans le code. Des constantes plutôt qu'un `.resx`, pour ne rien charger à l'exécution.
 - Dates stockées en **UTC** (secondes Unix). Conversion en heure locale seulement pour l'affichage et le découpage en jours.
-- Durées mesurées avec une horloge monotone, pas en soustrayant deux heures système.
+- Une horloge monotone surveille l'heure système : si les deux divergent de plus de 5 secondes, la session est coupée. Une durée ne dépend donc jamais d'un changement d'heure.
 - `Nullable` activé et avertissements traités comme des erreurs.
 - Toute règle de comptage a un test dans `RedTime.Tests`, avec une horloge simulée.
 - Tout changement de schéma passe par une migration numérotée (`PRAGMA user_version`).

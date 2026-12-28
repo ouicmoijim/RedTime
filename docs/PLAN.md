@@ -5,7 +5,7 @@ Plan de réalisation destiné à Claude. Les règles de comptage, la pile techni
 **Avancement**
 
 - [x] Phase 0 : Squelette
-- [ ] Phase 1 : Moteur de suivi
+- [ ] Phase 1 : Moteur de suivi (construit; reste un essai réel par l'utilisateur, voir la phase 1)
 - [ ] Phase 2 : Émulateurs et classement
 - [ ] Phase 3 : Interface et statistiques
 - [ ] Phase 4 : Bibliothèque et corrections
@@ -21,53 +21,36 @@ Plan de réalisation destiné à Claude. Les règles de comptage, la pile techni
 
 ### 1.1 Observer Windows
 
-`RedTime.Platform` produit un instantané quand quelque chose change. `Core` ne voit que cet objet :
+`Core` décide, `Platform` lui montre Windows à travers trois interfaces : `IProcessSource` (processus), `ISteamLibrary` (jeux installés) et `IAppCatalog` (apps connues). Les tests les remplacent par des versions simulées.
 
-```csharp
-record ProcessKey(int Pid, long CreatedAtTicks);
-
-record ProcessInfo(
-    ProcessKey Key,
-    string ExeName,            // "lichii.exe"
-    string? ExePath,           // null si l'accès est refusé
-    string? PackageFamilyName, // apps du Store seulement
-    bool HasVisibleWindow);
-
-record SystemSnapshot(
-    DateTimeOffset UtcNow,
-    long MonotonicMs,
-    IReadOnlyList<ProcessInfo> Processes,
-    ProcessKey? Foreground,
-    IReadOnlyDictionary<ProcessKey, string> EmulatorTitles, // titres des émulateurs seulement
-    TimeSpan IdleFor,
-    bool SessionLocked);
-```
+- **`ProcessTable`** garde la liste des processus suivis. Un processus inconnu est examiné une seule fois. Un processus suivi garde un accès ouvert jusqu'à sa fin : Windows ne peut pas réutiliser son numéro entre-temps, et il donne l'heure exacte de sa fermeture même si RedTime la constate 10 secondes plus tard.
+- **`Observation`** est ce que reçoit le moteur : les deux horloges, les apps ouvertes, celles qui viennent de se fermer, l'app au premier plan et le temps d'inactivité.
 
 | Besoin | API Windows |
 |---|---|
 | Liste des processus | `CreateToolhelp32Snapshot` |
-| Chemin et heure de création | `OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION)`, `QueryFullProcessImageName`, `GetProcessTimes` |
+| Chemin, heures de début et de fin | `OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION)`, `QueryFullProcessImageName`, `GetProcessTimes`, `GetExitCodeProcess` |
 | App du Store | `GetPackageFamilyName` |
 | Fenêtre au premier plan | `GetForegroundWindow`, `GetWindowThreadProcessId` |
-| Titre | `GetWindowText` sur les fenêtres visibles de premier niveau |
+| Titre (phase 2) | `GetWindowText` sur les fenêtres visibles de premier niveau |
 | Inactivité | `GetLastInputInfo` |
-| Veille et verrouillage | `SystemEvents.PowerModeChanged`, `SystemEvents.SessionSwitch` |
+| Veille et verrouillage | `WM_POWERBROADCAST`, `WTSRegisterSessionNotification`, `WTSQuerySessionInformation` |
 
-**Quand prendre un instantané.** L'agent dort et se réveille seulement dans ces cas, pour respecter les limites de « Légèreté » dans CLAUDE.md :
+**Quand observer.** L'agent dort et se réveille seulement dans ces cas, pour respecter les limites de « Légèreté » dans CLAUDE.md :
 
 | Réveil | Mécanisme |
 |---|---|
 | Changement de fenêtre au premier plan | `SetWinEventHook(EVENT_SYSTEM_FOREGROUND)`, hors processus |
-| Changement de titre d'un émulateur ouvert | `EVENT_OBJECT_NAMECHANGE`, limité au processus de l'émulateur |
-| App lancée ou fermée sans passer au premier plan | Minuterie de 10 secondes, tolérante (`SetCoalescableTimer`) |
-| Seuil d'inactivité d'un logiciel | Minuterie calculée à partir de la dernière activité, seulement si un logiciel est au premier plan |
+| Changement de titre d'un émulateur ouvert (phase 2) | `EVENT_OBJECT_NAMECHANGE`, limité au processus de l'émulateur |
+| App lancée ou fermée sans passer au premier plan, inactivité | Minuterie de 10 secondes, tolérante d'une seconde (`SetCoalescableTimer`) |
+| App du Store en train de s'afficher | Second regard 2 secondes plus tard, une seule fois |
 | Veille, verrouillage, fermeture de Windows | Messages Windows |
 
-La fin d'une app peut donc être vue avec 10 secondes de retard. Si la précision ne suffit pas, attendre la fin de son processus avec le droit `SYNCHRONIZE`, à condition que les jeux protégés l'acceptent (à vérifier en phase 1).
+Le retard d'une observation ne fausse pas les durées : le début, la fin et la dernière activité viennent de Windows. Seule exception, un jeu protégé qui refuse tout accès : sa fin est l'heure du constat, à 11 secondes près.
 
-Chemin, heure de création et paquet sont lus une seule fois par processus, puis gardés en cache jusqu'à sa disparition.
+La liste complète est relue toutes les 10 secondes et quand un programme inconnu passe au premier plan. Un relevé prend environ 5 ms.
 
-Pour une app du Store, la fenêtre au premier plan peut appartenir à `ApplicationFrameHost.exe`. Dans ce cas, chercher la fenêtre enfant dont le processus est différent.
+Pour une app du Store, la fenêtre au premier plan peut appartenir à `ApplicationFrameHost.exe`. Dans ce cas, chercher sa fenêtre enfant `Windows.UI.Core.CoreWindow`, qui n'apparaît qu'un instant après.
 
 ### 1.2 Trouver l'app et le jeu
 
@@ -77,8 +60,9 @@ Pour une app du Store, la fenêtre au premier plan peut appartenir à `Applicati
 2. *Package family name* connu.
 3. Chemin complet connu.
 4. Nom d'exécutable connu.
-5. Exécutable situé dans `steamapps\common\<dossier>` : jeu Steam. L'identifiant vient du `appmanifest_*.acf` dont `installdir` correspond.
-6. Sinon, l'app est inconnue (voir 1.5).
+5. Préréglage intégré (`Presets`), ajouté à la base la première fois qu'il est vu.
+6. Exécutable situé dans `steamapps\common\<dossier>` : jeu Steam. L'identifiant vient du `appmanifest_*.acf` dont `installdir` correspond. Steam vend aussi des logiciels (Blender, Krita) : `Presets` en tient une courte liste, le reste se corrige en phase 4.
+7. Sinon, l'app est inconnue (voir 1.5).
 
 Si l'app trouvée est un émulateur, `TitleParser` cherche ensuite le jeu :
 
@@ -100,16 +84,16 @@ Elle ne dépend ni de la version, ni du compilateur, ni de la carte graphique af
 
 ### 1.3 Compter
 
-`TrackerEngine` est une machine à états pure : elle reçoit un `SystemSnapshot` et renvoie des événements (`SessionOpened`, `SessionExtended`, `ActiveSpanOpened`, `ActiveSpanClosed`, `SessionClosed`). Aucun accès disque, aucune horloge interne.
+`TrackerEngine` est une machine à états pure : elle reçoit une `Observation` et renvoie des événements (`SessionOpened`, `ActiveOpened`, `ActiveClosed`, `SessionClosed`, `Heartbeat`). Aucun accès disque, aucune horloge interne.
 
 - **Session** : ouverte quand l'app apparaît, fermée quand son dernier processus disparaît. Plusieurs processus de la même app forment une seule session.
 - **Reprise** : si une app revient moins de 60 secondes après sa fermeture, l'interface montre une seule session, sans compter l'intervalle (voir la fin de 1.4).
 - **Plage active** : ouverte quand la fenêtre est au premier plan. Pour un `software`, elle se ferme quand l'inactivité dépasse le seuil, à l'heure de la **dernière activité** et non à l'heure du constat.
-- **Veille** : fermer sessions et plages au signal `Suspend`. Filet de sécurité : si plus de 30 secondes séparent deux instantanés, tout fermer à l'instantané précédent.
+- **Veille** : fermer sessions et plages au signal de mise en veille. Filet de sécurité : si plus de 30 secondes séparent deux observations, tout fermer à la précédente.
 - **Verrouillage** : fermer sessions et plages, puis rouvrir au déverrouillage.
 - **Changement d'heure système** : les durées viennent de `MonotonicMs`. Si l'heure UTC et l'horloge monotone divergent de plus de 5 secondes, couper la session et en ouvrir une nouvelle.
 
-**Battement.** `last_seen_utc` est enregistré toutes les 30 secondes pour chaque session ouverte. Au démarrage, toute session sans fin se ferme à son `last_seen_utc`. Un plantage coûte donc au plus 30 secondes.
+**Battement.** `last_seen_utc` est enregistré au premier relevé qui suit 18 secondes sans écriture, donc toutes les 20 secondes environ, et seulement si une session est ouverte. Au démarrage, toute session sans fin se ferme à son `last_seen_utc`. Un plantage coûte donc moins de 30 secondes.
 
 ### 1.4 Base de données
 
@@ -274,16 +258,20 @@ Chaque phase finit par un commit, une app qui fonctionne et tous ses critères v
 
 ### Phase 1 : Moteur de suivi
 
-- [ ] `SystemSnapshot` et son observateur Windows
-- [ ] `AppResolver` (paquet, chemin, exécutable, dossier Steam)
-- [ ] `TrackerEngine` avec toutes les règles de 1.3
-- [ ] Enregistrement, battement, récupération après plantage
-- [ ] Préréglages Lightroom Classic et Affinity
-- [ ] Page de diagnostic provisoire : app détectée, état, chrono
+- [x] Observation de Windows : processus, premier plan, inactivité, veille, verrouillage
+- [x] `AppResolver` (paquet, chemin, exécutable, dossier Steam)
+- [x] `TrackerEngine` avec toutes les règles de 1.3
+- [x] Enregistrement, battement, récupération après plantage
+- [x] Préréglages Lightroom Classic et Affinity
+- [x] Accueil provisoire : apps ouvertes, état, chrono, sessions du jour
 
 **Tests obligatoires :** ouverture et fermeture, deux processus pour une app, PID réutilisé, reprise avant 60 s, veille avec et sans signal, verrouillage, inactivité pour un logiciel et non pour un jeu, passage de minuit, recul de l'heure système, plantage.
 
 **Réussite :** 10 minutes dans Lightroom et dans Affinity donnent la bonne durée à 5 secondes près; tuer RedTime puis la relancer perd au plus 30 secondes; l'agent reste sous 5 Mo de RAM privée et 0,1 % du processeur avec un jeu ouvert.
+
+**Vérifié le 2026-12-28** sur la version publiée : début et fin exacts à la seconde pour un faux jeu Steam, un faux `Lightroom.exe`, la Calculatrice (app du Store) et la vraie Affinity; plantage forcé, 1 seconde perdue; 2,7 Mo de RAM et 0,004 % du processeur avec un jeu et un logiciel suivis.
+
+**Reste à confirmer à l'usage**, avec l'utilisateur au clavier : 10 minutes dans le vrai Lightroom et dans Affinity, une vraie mise en veille et un vrai verrouillage (seulement simulés par leurs messages Windows).
 
 ### Phase 2 : Émulateurs et classement
 

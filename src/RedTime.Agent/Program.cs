@@ -52,7 +52,10 @@ internal static class Program
 
         using var connection = Database.Open(folder.DatabasePath);
         var ui = new UiProcess(folder, log);
-        using var window = new AgentWindow(folder.InstanceId, ui, new SettingsStore(connection), log);
+        var settings = new SettingsStore(connection);
+        using var tracking = new TrackingService(connection, settings, folder.InstanceId, log);
+        using var window = new AgentWindow(folder.InstanceId, ui, tracking, settings, log);
+        tracking.Start();
 
         if (!options.Background)
         {

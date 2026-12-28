@@ -4,7 +4,7 @@
 
 RedTime mesure le temps passé sur tes jeux et tes logiciels Windows, même ceux que Steam ne connaît pas : jeux sur émulateur, Lightroom, Affinity et autres. L'app tourne discrètement en arrière-plan et s'ouvre quand tu veux voir tes statistiques.
 
-> **État du projet : début de la construction.** L'app s'ouvre et tourne en arrière-plan, mais elle ne compte encore rien. Il n'y a rien à télécharger pour l'instant.
+> **État du projet : en construction.** RedTime compte déjà les jeux Steam, Lightroom Classic et Affinity. Les jeux sur émulateur arrivent à la prochaine étape. Il n'y a rien à télécharger pour l'instant.
 
 ## Ce que RedTime fera
 
@@ -12,7 +12,7 @@ RedTime mesure le temps passé sur tes jeux et tes logiciels Windows, même ceux
 - **Suivre les logiciels.** Seul le temps où tu les utilises vraiment compte, pas les heures où ils restent ouverts derrière.
 - **Ajouter du temps passé.** À la main, ou en important les heures déjà affichées dans Steam.
 - **Montrer des statistiques claires.** Par jour, semaine, mois, année, depuis toujours, ou entre deux dates.
-- **Rester léger.** La partie qui tourne pendant que tu joues utilise environ 2 Mo de mémoire. La fenêtre est un programme séparé, qui disparaît quand tu la fermes.
+- **Rester léger.** La partie qui tourne pendant que tu joues utilise environ 3 Mo de mémoire. La fenêtre est un programme séparé, qui disparaît quand tu la fermes.
 
 ## Comment le temps est compté
 

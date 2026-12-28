@@ -5,6 +5,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using RedTime.Core;
 using RedTime.Platform;
+using RedTime.Platform.Storage;
 
 namespace RedTime.App;
 
@@ -50,7 +51,8 @@ internal static class Program
 
         var app = new App();
         app.InitializeComponent();
-        var window = new MainWindow(folder);
+        using var connection = Database.Open(folder.DatabasePath);
+        var window = new MainWindow(folder, new SessionReader(connection));
 
         using var signals = new HwndSource(
             new HwndSourceParameters(InstanceSignal.WindowName(InstanceRole.Ui, folder.InstanceId), 0, 0) { WindowStyle = 0 });
@@ -63,6 +65,9 @@ internal static class Program
                 {
                     case InstanceCommand.Show:
                         window.BringToFront();
+                        break;
+                    case InstanceCommand.DataChanged:
+                        window.OnDataChanged();
                         break;
                     case InstanceCommand.Quit:
                         app.Shutdown();

@@ -1,7 +1,7 @@
 using Microsoft.Data.Sqlite;
 using RedTime.Platform.Storage;
 
-namespace RedTime.Tests;
+namespace RedTime.Tests.Storage;
 
 public sealed class DatabaseTests : IDisposable
 {

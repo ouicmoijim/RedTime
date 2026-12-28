@@ -11,32 +11,7 @@
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
   <Window.Resources>
     <DataTemplate DataType="{x:Type pages:HomePage}">
-      <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-        <StackPanel MaxWidth="520" Margin="48" VerticalAlignment="Center" HorizontalAlignment="Center">
-          <Viewbox Width="180" Height="180" HorizontalAlignment="Center" Margin="0,0,0,36">
-            <!-- Le cadran de l'icône, encore vide. -->
-            <Canvas Width="200" Height="200">
-              <Ellipse Width="200" Height="200" Fill="{StaticResource Surface}" />
-              <Path Stroke="{StaticResource Red}" StrokeThickness="22" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                    Data="M 100,24 A 76,76 0 1 1 28.6,74" />
-              <Path Fill="{StaticResource Text}" Data="M 84,70 L 84,130 L 134,100 Z" />
-            </Canvas>
-          </Viewbox>
-          <TextBlock Style="{StaticResource PageTitle}" Text="{x:Static app:Strings.HomeTitle}" TextAlignment="Center" />
-          <TextBlock Style="{StaticResource Soft}" Text="{x:Static app:Strings.HomeText}" TextAlignment="Center" Margin="0,14,0,30" />
-          <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-            <Border Style="{StaticResource Tag}" Background="{StaticResource Red}">
-              <TextBlock FontSize="13" Text="{x:Static app:Strings.LegendGames}" />
-            </Border>
-            <Border Style="{StaticResource Tag}" Background="{StaticResource Blue}">
-              <TextBlock FontSize="13" Text="{x:Static app:Strings.LegendSoftware}" />
-            </Border>
-            <Border Style="{StaticResource Tag}" Background="{StaticResource Green}">
-              <TextBlock FontSize="13" Text="{x:Static app:Strings.LegendRunning}" />
-            </Border>
-          </StackPanel>
-        </StackPanel>
-      </ScrollViewer>
+      <pages:HomeView DataContext="{Binding Model}" />
     </DataTemplate>
 
     <DataTemplate DataType="{x:Type pages:UpcomingPage}">

@@ -15,11 +15,21 @@ public static class Strings
     public const string AgentRunning = "En arrière-plan";
     public const string AgentStopped = "Arrêté";
 
-    public const string HomeTitle = "Aucune heure pour l'instant";
-    public const string HomeText = "RedTime tourne déjà en arrière-plan. Il commencera à compter tes jeux et tes logiciels à la prochaine étape du projet.";
+    public const string HomeTitle = "Aucune heure aujourd'hui";
+    public const string HomeText = "Ouvre un jeu Steam, Lightroom Classic ou Affinity : son temps s'affichera ici. Les jeux sur émulateur arrivent à l'étape 2.";
     public const string LegendGames = "Jeux";
     public const string LegendSoftware = "Logiciels";
     public const string LegendRunning = "En cours";
+    public const string NowTitle = "En ce moment";
+    public const string TodayTitle = "Aujourd'hui";
+    public const string ColumnOpen = "Ouvert";
+    public const string ColumnActive = "Actif";
+    public const string StatePaused = "En pause";
+    public const string KindGame = "Jeu";
+    public const string KindSoftware = "Logiciel";
+    public const string OpenSince = "ouvert depuis";
+    public const string Ongoing = "en cours";
+    public const string CountingNote = "Un jeu compte tant qu'il est ouvert. Un logiciel compte seulement quand tu t'en sers.";
 
     public const string LibraryTitle = "Tes jeux et tes logiciels, au même endroit";
     public const string LibraryText = "Chaque app aura sa fiche, avec son temps total et ses sessions. Prévu à l'étape 4.";

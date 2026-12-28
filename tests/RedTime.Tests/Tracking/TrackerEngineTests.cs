@@ -1,0 +1,214 @@
+using RedTime.Core.Tracking;
+using static RedTime.Tests.Tracking.Simulation;
+
+namespace RedTime.Tests.Tracking;
+
+public class TrackerEngineTests
+{
+    [Fact]
+    public void Un_jeu_est_compte_de_son_ouverture_a_sa_fermeture()
+    {
+        var pc = new Simulation().Run(33).Open(Game).Run(600).Close(Game).Run(10);
+
+        Assert.Equal(
+            ["SessionOpened 1 @33", "ActiveOpened 1 @33", "ActiveClosed 1 @633", "SessionClosed 1 @633"],
+            pc.Log);
+    }
+
+    [Fact]
+    public void Les_heures_exactes_sont_retenues_meme_si_le_releve_arrive_plus_tard()
+    {
+        var pc = new Simulation();
+        pc.Elapse(3).Open(Game, foreground: false).Elapse(7).Observe();
+        pc.Run(60).Elapse(4).Close(Game).Elapse(6).Observe();
+
+        Assert.Equal(["SessionOpened 1 @3", "SessionClosed 1 @74"], pc.Log);
+    }
+
+    [Fact]
+    public void Sans_heure_de_fin_connue_la_session_se_ferme_au_releve()
+    {
+        var pc = new Simulation().Open(Game, foreground: false).Run(60).Close(Game, exactTime: false).Run(10);
+
+        Assert.Equal((70, 0), pc.Totals(Game));
+    }
+
+    [Fact]
+    public void Un_jeu_deja_ouvert_ne_compte_que_depuis_le_demarrage_de_RedTime()
+    {
+        var launchedLongAgo = new Dictionary<long, RunningApp> { [1] = new(Game, Origin.AddHours(-3)) };
+        var engine = new TrackerEngine(TimeSpan.FromMinutes(5));
+
+        var events = engine.Observe(new Observation(
+            new ClockReading(Origin, 0), launchedLongAgo, new Dictionary<long, DateTimeOffset?>(), null, TimeSpan.Zero));
+
+        Assert.Equal(new TrackerEvent(TrackerEventType.SessionOpened, 1, Origin), Assert.Single(events));
+    }
+
+    [Fact]
+    public void Un_jeu_en_arriere_plan_reste_ouvert_mais_pas_actif()
+    {
+        var pc = new Simulation().Open(Game).Run(100).Focus(null).Run(200).Focus(Game).Run(50).Stop();
+
+        Assert.Equal((350, 150), pc.Totals(Game));
+    }
+
+    [Fact]
+    public void Deux_apps_ouvertes_comptent_toutes_les_deux()
+    {
+        var pc = new Simulation().Open(Game).Run(100).Open(Software).Run(100).Stop();
+
+        Assert.Equal((200, 100), pc.Totals(Game));
+        Assert.Equal((100, 100), pc.Totals(Software));
+    }
+
+    [Fact]
+    public void Un_logiciel_inactif_s_arrete_au_dernier_geste_et_non_au_seuil()
+    {
+        var pc = new Simulation().Open(Software).Run(120).UserLeaves().Run(1000).Stop();
+
+        Assert.Equal((1120, 120), pc.Totals(Software));
+    }
+
+    [Fact]
+    public void Une_courte_pause_dans_un_logiciel_compte()
+    {
+        var pc = new Simulation().Open(Software).Run(120).UserLeaves().Run(290).UserReturns().Run(60).Stop();
+
+        Assert.Equal((470, 470), pc.Totals(Software));
+    }
+
+    [Fact]
+    public void Au_retour_d_une_longue_pause_le_logiciel_recompte_aussitot()
+    {
+        // Un geste 3 secondes après un relevé, vu seulement 7 secondes plus tard.
+        var pc = new Simulation().Open(Software).Run(120).UserLeaves().Run(1000)
+            .UserReturns().Elapse(3).UserLeaves().Elapse(7).Observe().Run(50).Stop();
+
+        Assert.Contains("ActiveOpened 2 @1123", pc.Log);
+        Assert.Equal((1180, 120 + 57), pc.Totals(Software));
+    }
+
+    [Fact]
+    public void Un_jeu_n_est_jamais_inactif_car_Windows_ne_voit_pas_les_manettes()
+    {
+        var pc = new Simulation().Open(Game).UserLeaves().Run(7200).Stop();
+
+        Assert.Equal((7200, 7200), pc.Totals(Game));
+    }
+
+    [Fact]
+    public void La_veille_annoncee_par_Windows_ne_compte_pas()
+    {
+        var pc = new Simulation().Open(Game).Run(100)
+            .Pause(PauseReasons.Suspended).Elapse(8 * 3600).Resume(PauseReasons.Suspended)
+            .Observe().Run(50).Stop();
+
+        Assert.Equal((150, 150), pc.Totals(Game));
+    }
+
+    [Fact]
+    public void Une_veille_sans_signal_est_devinee_au_trou_entre_deux_releves()
+    {
+        var pc = new Simulation().Open(Game).Run(100).Elapse(8 * 3600).Observe().Run(50).Stop();
+
+        Assert.Equal((150, 150), pc.Totals(Game));
+    }
+
+    [Fact]
+    public void Un_releve_un_peu_en_retard_n_est_pas_une_veille()
+    {
+        var pc = new Simulation().Open(Game).Run(100).Elapse(25).Observe().Run(50).Stop();
+
+        Assert.Equal((175, 175), pc.Totals(Game));
+        Assert.Equal(4, pc.Log.Count());
+    }
+
+    [Fact]
+    public void Une_veille_annulee_ne_bloque_pas_le_suivi()
+    {
+        var pc = new Simulation().Open(Game).Run(100).Pause(PauseReasons.Suspended).Run(200).Stop();
+
+        Assert.InRange(pc.Totals(Game).Open, 230, 240);
+    }
+
+    [Fact]
+    public void Le_temps_verrouille_ne_compte_pas()
+    {
+        var pc = new Simulation().Open(Game).Run(100)
+            .Pause(PauseReasons.Locked).Run(600).Resume(PauseReasons.Locked)
+            .Observe().Run(50).Stop();
+
+        Assert.Equal((150, 150), pc.Totals(Game));
+    }
+
+    [Fact]
+    public void Reveil_sur_l_ecran_verrouille_le_suivi_attend_le_deverrouillage()
+    {
+        var pc = new Simulation().Open(Game).Run(100)
+            .Pause(PauseReasons.Locked).Pause(PauseReasons.Suspended).Elapse(3600)
+            .Resume(PauseReasons.Suspended).Run(300).Resume(PauseReasons.Locked)
+            .Observe().Run(50).Stop();
+
+        Assert.Equal((150, 150), pc.Totals(Game));
+    }
+
+    [Theory]
+    [InlineData(-3600)]
+    [InlineData(3600)]
+    public void Changer_l_heure_de_l_ordinateur_ne_change_pas_les_durees(double seconds)
+    {
+        var pc = new Simulation().Open(Game).Run(100).ChangeSystemClock(seconds).Run(100).Stop();
+
+        Assert.InRange(pc.Totals(Game).Open, 190, 200);
+        Assert.All(Durations(pc), d => Assert.InRange(d, 0, 200));
+    }
+
+    [Fact]
+    public void Une_petite_correction_de_l_heure_ne_coupe_pas_la_session()
+    {
+        var pc = new Simulation().Open(Game).Run(100).ChangeSystemClock(-2).Run(100).Stop();
+
+        Assert.Equal(4, pc.Log.Count());
+    }
+
+    [Fact]
+    public void Un_plantage_coute_moins_de_30_secondes()
+    {
+        var pc = new Simulation().Open(Game);
+        for (var i = 0; i < 100; i++)
+        {
+            // Pire cas : relevés les plus espacés possibles, avec des changements de fenêtre entre deux.
+            pc.Elapse(7).Focus(i % 2 == 0 ? Game : null).Elapse(11).Observe();
+        }
+
+        var saved = pc.Events.Select(e => (e.Utc - Origin).TotalSeconds).Prepend(0).Append(pc.Now).ToList();
+        Assert.All(saved.Zip(saved.Skip(1), (a, b) => b - a), gap => Assert.InRange(gap, 0, 29.9));
+    }
+
+    [Fact]
+    public void Les_battements_restent_rares()
+    {
+        var pc = new Simulation().Run(600);
+        Assert.Empty(pc.Events);
+
+        pc.Open(Game).Run(3600);
+        Assert.InRange(pc.Events.Count(e => e.Type == TrackerEventType.Heartbeat), 120, 200);
+    }
+
+    [Fact]
+    public void Quitter_RedTime_ferme_tout()
+    {
+        var pc = new Simulation().Open(Game).Open(Software).Run(60).Stop();
+
+        Assert.Equal(60, pc.Totals(Game).Open);
+        Assert.Equal((60, 60), pc.Totals(Software));
+    }
+
+    private static List<double> Durations(Simulation pc)
+    {
+        var starts = pc.Events.Where(e => e.Type == TrackerEventType.SessionOpened);
+        var ends = pc.Events.Where(e => e.Type == TrackerEventType.SessionClosed);
+        return starts.Zip(ends, (a, b) => (b.Utc - a.Utc).TotalSeconds).ToList();
+    }
+}

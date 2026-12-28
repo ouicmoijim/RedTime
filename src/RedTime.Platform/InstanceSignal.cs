@@ -20,6 +20,9 @@ public enum InstanceCommand
 
     /// <summary>Vers la fenêtre : RedTime s'arrête.</summary>
     Quit = 3,
+
+    /// <summary>Vers la fenêtre : une session vient de changer dans la base.</summary>
+    DataChanged = 4,
 }
 
 /// <summary>
@@ -50,10 +53,13 @@ public static class InstanceSignal
             Thread.Sleep(RetryDelay);
         }
 
-        // Sans cette permission, Windows ferait seulement clignoter la fenêtre dans la barre des tâches.
-        uint processId;
-        _ = PInvoke.GetWindowThreadProcessId(target, &processId);
-        PInvoke.AllowSetForegroundWindow(processId);
+        if (command == InstanceCommand.Show)
+        {
+            // Sans cette permission, Windows ferait seulement clignoter la fenêtre dans la barre des tâches.
+            uint processId;
+            _ = PInvoke.GetWindowThreadProcessId(target, &processId);
+            PInvoke.AllowSetForegroundWindow(processId);
+        }
 
         return PInvoke.PostMessage(target, ToMessage(command), default, default);
     }
@@ -63,7 +69,7 @@ public static class InstanceSignal
     public static bool TryParse(uint message, out InstanceCommand command)
     {
         command = (InstanceCommand)(message - PInvoke.WM_APP);
-        return command is InstanceCommand.Show or InstanceCommand.UiClosed or InstanceCommand.Quit;
+        return command is >= InstanceCommand.Show and <= InstanceCommand.DataChanged;
     }
 
     private static HWND Find(InstanceRole role, string instanceId) =>
