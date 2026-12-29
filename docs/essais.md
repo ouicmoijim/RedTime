@@ -38,6 +38,16 @@ dotnet run tools/SampleData.cs -- .devdata/essai
 
 ## 2. Avec tes vraies données
 
+**Repartir de zéro**, si tu veux effacer les heures déjà enregistrées :
+
+1. Dans RedTime : bouton d'alimentation, puis « Éteindre ».
+2. Touches **Windows + R**, écrire `%LOCALAPPDATA%`, puis Entrée.
+3. Renommer le dossier `RedTime` en `RedTime-ancien`. RedTime en crée un neuf à la prochaine ouverture.
+
+Pour revenir en arrière, éteindre RedTime, supprimer le nouveau dossier `RedTime` et redonner son nom à l'ancien.
+
+**Ouvrir RedTime**
+
 1. Dans ta version actuelle : bouton d'alimentation, puis « Éteindre ».
 2. Dans l'**Explorateur de fichiers**, ouvrir `artifacts\Essai` et double-cliquer sur `RedTime.exe`. Ne pas passer par le terminal de Claude : Windows lui montre une copie privée de tes données.
 

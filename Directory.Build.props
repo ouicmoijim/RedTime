@@ -15,5 +15,9 @@
     <!-- Pas de fil d'exécution réservé au ramasse-miettes : nos programmes allouent très peu. -->
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     <SatelliteResourceLanguages>fr</SatelliteResourceLanguages>
+
+    <!-- Un programme compilé garde le chemin de son code source, qui contient souvent le nom de la personne
+         (C:\Users\…). Les versions destinées à être partagées ne doivent pas le montrer. -->
+    <PathMap Condition="'$(Configuration)' == 'Release'">$(MSBuildThisFileDirectory)=/_/</PathMap>
   </PropertyGroup>
 </Project>

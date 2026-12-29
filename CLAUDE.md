@@ -2,7 +2,7 @@
 
 Application Windows qui mesure le temps passé sur les jeux **et** les logiciels, y compris ce que Steam ne voit pas : jeux lancés dans un émulateur, Lightroom, Affinity, etc. Elle tourne en arrière-plan et s'ouvre pour montrer des statistiques.
 
-**État : tout est construit, étapes 0 à 7. Rien n'est encore publié.** L'installateur, les mises à jour et la désinstallation ont été essayés sur la machine de développement, jamais depuis une vraie version sur GitHub. Il reste à l'utilisateur à faire les essais réels de [docs/essais.md](docs/essais.md), à choisir une licence et à publier la version 1.0. RedTime reconnaît d'office une trentaine d'émulateurs, les jeux des principales boutiques et plus de cent logiciels. Les autres apps attendent dans « À classer ». Le plan de réalisation est dans [docs/PLAN.md](docs/PLAN.md). Mettre cette ligne à jour à la fin de chaque phase.
+**État : tout est construit, étapes 0 à 7. Rien n'est encore publié.** L'installateur, les mises à jour et la désinstallation ont été essayés sur la machine de développement, jamais depuis une vraie version sur GitHub. Il reste à l'utilisateur à faire les essais réels de [docs/essais.md](docs/essais.md), et à publier la version 1.0. RedTime reconnaît d'office une trentaine d'émulateurs, les jeux des principales boutiques et plus de cent logiciels. Les autres apps attendent dans « À classer ». Le plan de réalisation est dans [docs/PLAN.md](docs/PLAN.md). Mettre cette ligne à jour à la fin de chaque phase.
 
 ## Pourquoi ce projet existe
 
@@ -15,6 +15,8 @@ Steam compte bien le temps de ses propres jeux, mais rien d'autre. Le besoin pr�
 5. **Des groupes** créés par l'utilisateur (photographie, gaming, école), avec leur récapitulatif.
 
 Le projet est né d'un besoin personnel, mais il est public : il doit servir à n'importe qui dès l'installation, sans réglage.
+
+**Licence : MIT**, choisie pour que chacun puisse prendre le code et le modifier à son goût. Toute nouvelle dépendance doit être compatible et ajoutée à `THIRD-PARTY-NOTICES.txt`.
 
 ## Vocabulaire
 
@@ -165,7 +167,7 @@ Vérifiés sur la machine cible le 2026-12-28, sauf mention contraire.
 - **Ne jamais écrire dans les fichiers de Steam.**
 - **Ne jamais enregistrer le titre des fenêtres** hors émulateurs : il peut contenir un nom de document ou de contact. Pour un émulateur, garder seulement le nom du jeu extrait.
 - **Aucune donnée ne quitte l'ordinateur** sans une action explicite de l'utilisateur. Chercher une mise à jour se fait sur un clic, ou à l'ouverture de la fenêtre si l'utilisateur l'a demandé dans les réglages.
-- **Ne jamais commiter** de base de données, de journal ou de donnée personnelle : le dépôt est public.
+- **Ne jamais commiter** de base de données, de journal ou de donnée personnelle : le dépôt est public. Cela comprend le vrai nom, le courriel et les dossiers de l'utilisateur, et la liste de ses jeux. Les commits portent son pseudonyme et son adresse anonyme GitHub. Une version `Release` ne contient pas le chemin du code source (`PathMap`).
 
 ## Conventions
 

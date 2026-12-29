@@ -321,7 +321,7 @@ $('steps').innerHTML=[
   ['Bibliothèque et corrections','Une fiche par jeu ou logiciel. Tu corriges une session ou fusionnes deux apps.','','Terminé'],
   ['Ajout de temps et Steam','Les quatre façons d\'ajouter tes heures d\'avant. Les touches K et L gardent ou retirent une app.','','Construit. Il reste à comparer cinq jeux avec Steam.'],
   ['Réglages et finition','Démarrage avec Windows, pause du suivi, sauvegardes, export, premier jour de la semaine.','','Construit. Il reste ton essai après un redémarrage, et une mesure sur 24 heures.'],
-  ['Installateur','Un fichier à double-cliquer, et des mises à jour en un clic depuis les réglages. La désinstallation demande s\'il faut garder tes heures.','Version 1.0.','Construit. Il reste à choisir une licence et à publier.']
+  ['Installateur','Un fichier à double-cliquer, et des mises à jour en un clic depuis les réglages. La désinstallation demande s\'il faut garder tes heures.','Version 1.0.','Construit. Il reste à publier.']
 ].map((s,i)=>`<li${s[3]?' class="done"':''}><b>${i}</b><h3>${s[0]}</h3><div>${s[1]}${s[2]?`<strong>${s[2]}</strong>`:''}${s[3]?`<br><em>${s[3]}</em>`:''}</div></li>`).join('');
 }
 </script>

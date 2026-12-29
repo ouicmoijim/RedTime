@@ -30,6 +30,11 @@
     <RuntimeHostConfigurationOption Include="System.GC.Gen0MaxBudget" Value="262144" />
   </ItemGroup>
 
+  <!-- Même raison que PathMap dans Directory.Build.props, pour l'éditeur de liens natif. -->
+  <ItemGroup>
+    <LinkerArg Include="/PDBALTPATH:%25_PDB%25" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\RedTime.Core\RedTime.Core.csproj" />
     <ProjectReference Include="..\RedTime.Platform\RedTime.Platform.csproj" />

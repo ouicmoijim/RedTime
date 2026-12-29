@@ -11,7 +11,7 @@ Plan de réalisation destiné à Claude. Les règles de comptage, la pile techni
 - [x] Phase 4 : Bibliothèque et corrections
 - [ ] Phase 5 : Ajout de temps et import Steam (construit; reste à comparer cinq jeux avec Steam)
 - [ ] Phase 6 : Réglages et finition (construit; reste un redémarrage réel et une mesure sur 24 heures)
-- [ ] Phase 7 : Installateur et version 1.0 (construit; reste la licence, un compte Windows neuf et la publication)
+- [ ] Phase 7 : Installateur et version 1.0 (construit; reste un compte Windows neuf et la publication)
 
 **Ordre choisi.** Le suivi passe avant l'interface, parce que le temps non enregistré est perdu alors qu'un écran peut attendre. À la fin de la phase 2, RedTime accumule déjà de vraies heures. À la fin de la phase 3, elle est utilisable au quotidien.
 
@@ -342,7 +342,7 @@ Chaque phase finit par un commit, une app qui fonctionne et tous ses critères v
 
 - [x] `TitleParser`, alias, repli sur le nom du dossier, délai de stabilité
 - [x] Préréglage Fritchii
-- [x] Préréglages des autres émulateurs installés : yuzu et Ryujinx
+- [x] Préréglages d'autres émulateurs : yuzu et Ryujinx
 - [ ] Confirmer leurs titres avec un vrai jeu lancé, et celui de Fritchii sans jeu
 - [x] Assistant « Ajouter un émulateur » : choisir une fenêtre ouverte, sélectionner le nom du jeu dans son titre, et l'app écrit la règle
 - [x] Apps inconnues et page À classer
@@ -417,7 +417,7 @@ Chaque phase finit par un commit, une app qui fonctionne et tous ses critères v
 - [x] Désinstallation qui demande s'il faut garder les données
 - [x] README en anglais, avec captures d'écran et données d'exemple
 - [ ] Au moment de publier : retirer l'avertissement « Work in progress » du README et y mettre le lien de téléchargement
-- [ ] Choix d'une licence par l'utilisateur
+- [x] Choix d'une licence par l'utilisateur : MIT
 
 **Réussite :** installer, mettre à jour et désinstaller fonctionnent sur un compte Windows neuf, et une mise à jour garde les données.
 
@@ -445,8 +445,4 @@ Synchronisation entre ordinateurs, application mobile, suivi des sites web, limi
 
 ## 5. Questions ouvertes
 
-Aucune ne bloque le début. La valeur par défaut s'applique sans réponse de l'utilisateur.
-
-| Question | Par défaut | Requise avant |
-|---|---|---|
-| Quelle licence ? | Aucune, donc tous droits réservés | Phase 7 |
+Aucune.

@@ -14,6 +14,13 @@ if (-not $Version) {
 & (Join-Path $PSScriptRoot 'publish.ps1') -Name Paquet -EmbedDotnet -Version $Version
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+# Chaque licence demande que son texte accompagne le programme.
+$licenses = New-Item -ItemType Directory -Force (Join-Path $root 'artifacts\Paquet\licenses')
+Copy-Item (Join-Path $root 'LICENSE'), (Join-Path $root 'THIRD-PARTY-NOTICES.txt') $licenses
+$dotnet = Split-Path (Get-Command dotnet).Source
+Copy-Item (Join-Path $dotnet 'LICENSE.txt') (Join-Path $licenses 'dotnet-LICENSE.txt')
+Copy-Item (Join-Path $dotnet 'ThirdPartyNotices.txt') (Join-Path $licenses 'dotnet-ThirdPartyNotices.txt')
+
 Push-Location $root
 try {
     dotnet tool restore

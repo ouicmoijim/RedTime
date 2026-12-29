@@ -77,8 +77,32 @@ dotnet run tools/SampleData.cs -- .devdata
 dotnet run --project src/RedTime.Agent -- --data-dir .devdata
 ```
 
+## Make it yours
+
+RedTime is open source, and you are welcome to change it. Take the code, rework it to fit the way you play and work, and share your version if you like. You don't need to ask.
+
+Good places to start:
+
+| To change | Look in |
+|---|---|
+| Colors | `src/RedTime.App/Theme/Palette.xaml` |
+| Texts, in English and French | `Strings.cs` in `src/RedTime.App` and `src/RedTime.Agent` |
+| Apps and emulators recognized by name | `src/RedTime.Core/Apps/KnownApps.cs` |
+| How time is counted | `src/RedTime.Core/Tracking` |
+| Statistics | `src/RedTime.Core/Statistics` |
+
+Run `dotnet test` after a change: every counting rule has a test.
+
+If you share your own installer, change three values first, so that it does not mix with this one: the update address in `src/RedTime.App/UpdateClient.cs`, `--packId` in `build/package.ps1`, and the data folder name in `src/RedTime.Platform/DataFolder.cs`.
+
+Fixed a bug or added something others would enjoy? Pull requests are welcome.
+
 ## Under the hood
 
 RedTime is written in C# on .NET 10. A small background agent, compiled to native code, does the tracking. The window uses WPF, and the data is stored in SQLite.
 
 The design documents and code comments are in French: [detailed plan](docs/PLAN.md), [project rules](CLAUDE.md).
+
+## License
+
+[MIT](LICENSE). Use it, change it and share it, even in a commercial product. Just keep the license text with it. The components RedTime relies on are listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
