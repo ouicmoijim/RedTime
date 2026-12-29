@@ -14,14 +14,16 @@ public enum LibrarySort
 }
 
 /// <summary>Ce que montre une carte.</summary>
-public sealed record LibraryItem(TrackedApp App, TimeSpan Total, DateTimeOffset? LastUsed, ImageSource? Image);
+public sealed record LibraryItem(TrackedApp App, TimeSpan Total, DateTimeOffset? LastUsed, TimeSpan Added, ImageSource? Image);
 
 /// <summary>Une app de la bibliothèque.</summary>
-public sealed class LibraryCard(LibraryItem item) : ObservableModel
+public sealed class LibraryCard(LibraryItem item) : ObservableModel, IAppItem
 {
     private LibraryItem _item = item;
 
     public long Id => _item.App.Id;
+
+    public long? AppId => Id;
 
     public string Name => _item.App.Name;
 
@@ -31,10 +33,15 @@ public sealed class LibraryCard(LibraryItem item) : ObservableModel
 
     public string Time => DurationText.Compact(_item.Total);
 
-    public string Used => Format.LastUsed(_item.LastUsed);
+    public string Used => Format.Use(_item.LastUsed, _item.Added);
+
+    /// <summary>Une part du total a été ajoutée ou importée : la marque rayée du graphique le dit.</summary>
+    public bool HasAdded => _item.Added > TimeSpan.Zero;
+
+    public string AddedPart => Format.Text(Strings.AddedPart, DurationText.Compact(_item.Added));
 
     /// <summary>Lu par les lecteurs d'écran.</summary>
-    public string Spoken => $"{Name}, {Time}, {Used}";
+    public string Spoken => HasAdded ? $"{Name}, {Time}, {AddedPart}, {Used}" : $"{Name}, {Time}, {Used}";
 
     public void Update(LibraryItem current)
     {
@@ -154,6 +161,10 @@ public sealed class LibraryPage(AppServices services) : Page(services)
         }
     }
 
+    public void AddTime() => Services.Corrections.AddTime();
+
+    public void ImportSteam() => Services.Corrections.ImportSteam();
+
     public void Open(LibraryCard card) => Services.Navigator.OpenApp(card.Id);
 
     /// <summary>La fenêtre a changé de largeur.</summary>
@@ -173,7 +184,7 @@ public sealed class LibraryPage(AppServices services) : Page(services)
         _items = [.. Services.Apps.List(AppStatus.Tracked).Select(app =>
         {
             var total = totals.GetValueOrDefault(app.Id);
-            return new LibraryItem(app, total?.Time ?? TimeSpan.Zero, total?.LastUsed, Services.Icons.Get(app.Id));
+            return new LibraryItem(app, total?.Time ?? TimeSpan.Zero, total?.LastUsed, total?.Added ?? TimeSpan.Zero, Services.Icons.Get(app.Id));
         }).OrderBy(i => i.App.Name, StringComparer.Create(Format.Culture, ignoreCase: true))];
         _groups = Services.Groups.All();
         IReadOnlyList<Choice<long>> choices =

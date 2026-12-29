@@ -4,6 +4,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using RedTime.Core.Statistics;
 
 namespace RedTime.App.Controls;
 
@@ -30,12 +31,10 @@ public partial class DateField : UserControl
             Days.Children.Add(day);
         }
 
-        // 2024 commence un lundi.
-        for (var i = 1; i <= 7; i++)
+        for (var i = 0; i < 7; i++)
         {
             Weekdays.Children.Add(new TextBlock
             {
-                Text = new DateTime(2024, 1, i).ToString("ddd", Format.Culture)[..2],
                 FontSize = 12,
                 Foreground = (Brush)FindResource("TextSoft"),
                 TextAlignment = TextAlignment.Center,
@@ -113,7 +112,12 @@ public partial class DateField : UserControl
         NextMonth.IsEnabled = _month.AddMonths(1) <= today;
         NextYear.IsEnabled = NextMonth.IsEnabled;
 
-        var day = _month.AddDays(-(((int)_month.DayOfWeek + 6) % 7));
+        var day = Period.WeekOf(_month, Format.WeekStart);
+        for (var i = 0; i < 7; i++)
+        {
+            ((TextBlock)Weekdays.Children[i]).Text = day.AddDays(i).ToString("ddd", Format.Culture)[..2];
+        }
+
         foreach (Button cell in Days.Children)
         {
             cell.Tag = day;

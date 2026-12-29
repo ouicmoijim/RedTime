@@ -44,7 +44,8 @@ public sealed class SessionRecorder(SqliteConnection connection)
             UPDATE sessions SET app_id = (SELECT merged_into FROM apps WHERE id = app_id)
             WHERE app_id IN (SELECT id FROM apps WHERE merged_into IS NOT NULL);
             DELETE FROM sessions
-            WHERE end_utc IS NOT NULL AND app_id IN (SELECT id FROM apps WHERE status = 'ignored' AND merged_into IS NULL);
+            WHERE end_utc IS NOT NULL
+              AND app_id IN (SELECT id FROM apps WHERE status = 'ignored' AND merged_into IS NULL AND removed_from IS NULL);
             """,
             transaction);
         transaction.Commit();

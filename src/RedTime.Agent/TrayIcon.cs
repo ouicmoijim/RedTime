@@ -19,6 +19,7 @@ internal sealed unsafe class TrayIcon(HWND owner) : IDisposable
     private const int ApplicationIconId = 32512;
 
     private HICON _icon;
+    private string _tip = Strings.AppName;
 
     public void Add()
     {
@@ -35,11 +36,26 @@ internal sealed unsafe class TrayIcon(HWND owner) : IDisposable
             | NOTIFY_ICON_DATA_FLAGS.NIF_TIP | NOTIFY_ICON_DATA_FLAGS.NIF_SHOWTIP;
         data.uCallbackMessage = CallbackMessage;
         data.hIcon = _icon;
-        Copy(Strings.AppName, data.szTip.AsSpan());
+        Copy(_tip, data.szTip.AsSpan());
         PInvoke.Shell_NotifyIcon(NOTIFY_ICON_MESSAGE.NIM_ADD, &data);
 
         data.Anonymous.uVersion = PInvoke.NOTIFYICON_VERSION_4;
         PInvoke.Shell_NotifyIcon(NOTIFY_ICON_MESSAGE.NIM_SETVERSION, &data);
+    }
+
+    /// <summary>Texte montré quand la souris passe sur l'icône.</summary>
+    public void SetTip(string tip)
+    {
+        if (tip == _tip)
+        {
+            return;
+        }
+
+        _tip = tip;
+        var data = Describe();
+        data.uFlags = NOTIFY_ICON_DATA_FLAGS.NIF_TIP | NOTIFY_ICON_DATA_FLAGS.NIF_SHOWTIP;
+        Copy(tip, data.szTip.AsSpan());
+        PInvoke.Shell_NotifyIcon(NOTIFY_ICON_MESSAGE.NIM_MODIFY, &data);
     }
 
     public void Notify(string title, string text)

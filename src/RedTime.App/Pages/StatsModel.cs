@@ -35,6 +35,11 @@ public sealed class StatsModel(AppServices services) : ObservableModel
     /// <summary>Une légende ne sert que si les deux couleurs sont là.</summary>
     public bool HasLegend => Result is { } r && r.Games > TimeSpan.Zero && r.Software > TimeSpan.Zero;
 
+    /// <summary>Le motif rayé doit être expliqué dès qu'il paraît.</summary>
+    public bool HasAdded => Result?.Added > TimeSpan.Zero;
+
+    public bool HasAnyLegend => HasLegend || HasAdded;
+
     public void Refresh()
     {
         Period.Refresh();
@@ -93,21 +98,24 @@ public sealed class StatsModel(AppServices services) : ObservableModel
             yield return new StatTile(Strings.Streak, result.Streak.ToString(CultureInfo.InvariantCulture));
         }
 
-        if (result.Undated > TimeSpan.Zero)
+        if (result.Added > TimeSpan.Zero)
         {
-            yield return new StatTile(Strings.Undated, DurationText.Compact(result.Undated));
+            yield return new StatTile(
+                Strings.AddedTile,
+                DurationText.Compact(result.Added),
+                result.Undated > TimeSpan.Zero ? Format.Text(Strings.AddedUndatedPart, DurationText.Compact(result.Undated)) : null);
         }
     }
 
     private List<ChartBar> ToBars(StatsResult result)
     {
         var bars = result.Buckets
-            .Select(b => new ChartBar(Format.BucketLabel(b, result.Period.Kind), Format.Bucket(b), b.Games, b.Software, OpenerOf(b)))
+            .Select(b => new ChartBar(Format.BucketLabel(b, result.Period.Kind), Format.Bucket(b), b.Games, b.Software, OpenerOf(b)) { AddedGames = b.AddedGames, AddedSoftware = b.AddedSoftware })
             .ToList();
         if (result.Undated > TimeSpan.Zero)
         {
             var games = result.Games - Sum(b => b.Games);
-            bars.Add(new ChartBar(Strings.Undated, Strings.Undated, games, result.Undated - games, null));
+            bars.Add(new ChartBar(Strings.Undated, Strings.Undated, games, result.Undated - games, null) { AddedGames = games, AddedSoftware = result.Undated - games });
         }
 
         return bars;

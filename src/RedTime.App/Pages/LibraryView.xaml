@@ -4,13 +4,18 @@
              xmlns:app="clr-namespace:RedTime.App"
              xmlns:c="clr-namespace:RedTime.App.Controls"
              Focusable="False">
-  <Grid>
+  <!-- Dans une fenêtre très basse, la liste garde une hauteur utile et toute la page défile. -->
+  <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" Focusable="False" SizeChanged="OnHeight">
+  <Grid x:Name="Body">
     <DockPanel Visibility="{Binding HasApps, Converter={StaticResource ShowIf}}">
-      <StackPanel DockPanel.Dock="Top" Margin="40,34,40,12">
-        <DockPanel Margin="0,0,0,16">
-          <TextBlock DockPanel.Dock="Right" Text="{Binding Count}" Foreground="{StaticResource TextSoft}" VerticalAlignment="Bottom" Margin="0,0,0,4" />
-          <TextBlock Style="{StaticResource PageTitle}" Text="{x:Static app:Strings.NavLibrary}" />
-        </DockPanel>
+      <StackPanel x:Name="Header" DockPanel.Dock="Top" Margin="40,34,40,12" SizeChanged="OnHeight">
+        <c:SideBySide Margin="0,0,0,16">
+          <TextBlock Style="{StaticResource PageTitle}" Text="{x:Static app:Strings.NavLibrary}" VerticalAlignment="Center" />
+          <WrapPanel VerticalAlignment="Center">
+            <Button Click="OnAddTime" Content="{x:Static app:Strings.AddTime}" Style="{StaticResource OutlineButton}" />
+            <Button Click="OnImportSteam" Content="{x:Static app:Strings.SteamButton}" Style="{StaticResource QuietButton}" />
+          </WrapPanel>
+        </c:SideBySide>
         <WrapPanel>
           <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=120}" Tag="{x:Static app:Strings.Search}" Width="230" Margin="0,0,10,8"
                    AutomationProperties.Name="{x:Static app:Strings.Search}" />
@@ -21,6 +26,9 @@
           <ComboBox ItemsSource="{Binding Sorts}" SelectedValuePath="Value" SelectedValue="{Binding Sort}"
                     AutomationProperties.Name="{x:Static app:Strings.SortLabel}" MinWidth="180" Margin="0,0,0,8" />
         </WrapPanel>
+        <TextBlock Foreground="{StaticResource TextSoft}" FontSize="13" TextWrapping="Wrap">
+          <Run Text="{Binding Count, Mode=OneWay}" /><Run Text=". " /><Run Text="{x:Static app:Strings.LibraryKeys}" />
+        </TextBlock>
       </StackPanel>
 
       <Grid>
@@ -57,7 +65,10 @@
                         <c:AppIcon Image="{Binding Image}" AppName="{Binding Name}" IsSoftware="{Binding IsSoftware}" Width="48" Height="48" Margin="0,0,14,0" />
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                           <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
-                          <TextBlock Text="{Binding Time}" FontFamily="{StaticResource TitleFont}" FontSize="19" FontWeight="SemiBold" Margin="0,1,0,1" />
+                          <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding Time}" FontFamily="{StaticResource TitleFont}" FontSize="19" FontWeight="SemiBold" Margin="0,1,0,1" />
+                            <Border Style="{StaticResource AddedMark}" Margin="10,0,0,0" ToolTip="{Binding AddedPart}" Visibility="{Binding HasAdded, Converter={StaticResource ShowIf}}" />
+                          </StackPanel>
                           <TextBlock Text="{Binding Used}" Foreground="{StaticResource TextSoft}" FontSize="13" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                       </Grid>
@@ -75,7 +86,12 @@
     <StackPanel MaxWidth="460" Margin="48" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="{Binding IsEmpty, Converter={StaticResource ShowIf}}">
       <TextBlock Style="{StaticResource Icon}" Text="&#xE8F1;" FontSize="52" Foreground="{StaticResource RedMark}" HorizontalAlignment="Center" Margin="0,0,0,26" />
       <TextBlock Style="{StaticResource PageTitle}" Text="{x:Static app:Strings.LibraryEmptyTitle}" TextAlignment="Center" />
-      <TextBlock Style="{StaticResource Soft}" Text="{x:Static app:Strings.LibraryEmptyText}" TextAlignment="Center" Margin="0,14,0,0" />
+      <TextBlock Style="{StaticResource Soft}" Text="{x:Static app:Strings.LibraryEmptyText}" TextAlignment="Center" Margin="0,14,0,22" />
+      <WrapPanel HorizontalAlignment="Center">
+        <Button Click="OnImportSteam" Content="{x:Static app:Strings.SteamButton}" Margin="0,0,10,0" />
+        <Button Click="OnAddTime" Content="{x:Static app:Strings.AddTime}" Style="{StaticResource OutlineButton}" />
+      </WrapPanel>
     </StackPanel>
   </Grid>
+  </ScrollViewer>
 </UserControl>

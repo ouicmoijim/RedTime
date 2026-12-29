@@ -5,7 +5,7 @@ using RedTime.Core.Statistics;
 namespace RedTime.App.Pages;
 
 /// <summary>Une session du journal ou d'une fiche.</summary>
-public sealed class SessionRow(SessionGroup group, SessionCorrections corrections, Action? openApp) : ObservableModel
+public sealed class SessionRow(SessionGroup group, Corrections corrections, Action? openApp) : ObservableModel
 {
     /// <summary>Ce que montre la ligne. Lu aussi par la fenêtre de correction.</summary>
     public SessionGroup Group { get; private set; } = group;

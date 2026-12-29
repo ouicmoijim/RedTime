@@ -13,12 +13,12 @@ namespace RedTime.App;
 /// Image de chaque app : celle choisie par l'utilisateur, sinon l'icône de son programme. Une copie reste
 /// dans le dossier de données, pour qu'un jeu désinstallé garde son image.
 /// </summary>
-public sealed partial class IconStore(string dataFolder, AppEditor apps)
+public sealed partial class IconStore(string folder, AppEditor apps)
 {
     private const int Size = 64;
     private const int CustomSize = 128;
 
-    private readonly string _folder = Path.Combine(dataFolder, "icons");
+    private readonly string _folder = folder;
     private readonly Dictionary<long, (string Source, ImageSource? Image)> _images = [];
     private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
     private IReadOnlyDictionary<long, (string? IconFile, string? ExePath)>? _sources;

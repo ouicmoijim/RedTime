@@ -40,6 +40,10 @@ internal static class Migrator
         transaction.Commit();
     }
 
+    /// <returns>La version de la base si elle contient déjà des données et doit changer, sinon <c>null</c>.</returns>
+    public static int? VersionToKeep(SqliteConnection connection) =>
+        ReadVersion(connection, null) is > 0 and var version && version < Embedded[^1].Version ? version : null;
+
     private static int ReadVersion(SqliteConnection connection, SqliteTransaction? transaction)
     {
         using var command = connection.CreateCommand();

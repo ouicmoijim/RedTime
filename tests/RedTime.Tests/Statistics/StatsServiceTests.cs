@@ -179,6 +179,11 @@ public class StatsServiceTests
         var weeks = Compute(new Period(PeriodKind.Custom, Date("2026-10-01"), Date("2026-11-15")));
         Assert.Equal([1, 5, 12, 19, 26, 2, 9], weeks.Buckets.Select(b => b.Start.Day));
         Assert.Equal(weeks.Total.TotalSeconds, weeks.Buckets.Sum(b => b.Total.TotalSeconds));
+
+        // Le même découpage avec des dimanches : les barres changent, pas le total.
+        var sundays = Compute(weeks.Period, weekStart: DayOfWeek.Sunday);
+        Assert.Equal([1, 4, 11, 18, 25, 1, 8, 15], sundays.Buckets.Select(b => b.Start.Day));
+        Assert.Equal(weeks.Total, sundays.Total);
     }
 
     [Fact]
@@ -217,11 +222,12 @@ public class StatsServiceTests
     private StatsResult Compute(PeriodKind kind, string? day = null, CountingRules? rules = null, StatsFilter? filter = null) =>
         Compute(Period.Containing(kind, Date(day ?? "2026-12-30")), rules, filter);
 
-    private StatsResult Compute(Period period, CountingRules? rules = null, StatsFilter? filter = null)
+    private StatsResult Compute(
+        Period period, CountingRules? rules = null, StatsFilter? filter = null, DayOfWeek weekStart = DayOfWeek.Monday)
     {
         var apps = new[] { s_celeste, s_photo, s_menu }.ToDictionary(a => a.Id);
         var data = new StatsData(apps, rules ?? CountingRules.Default, [.. _sessions.OrderBy(s => s.AppId).ThenBy(s => s.Start)], _active, _manual);
-        return StatsService.Compute(data, period, _now, s_montreal, filter);
+        return StatsService.Compute(data, period, _now, s_montreal, filter, weekStart);
     }
 
     private void Session(TrackedApp app, string start, string end, params (string Start, string End)[] active)

@@ -26,6 +26,9 @@ public enum InstanceCommand
 
     /// <summary>Vers l'agent : l'utilisateur a changé un réglage ou classé une app.</summary>
     ConfigChanged = 5,
+
+    /// <summary>Vers l'agent : fermer la fenêtre, remettre la copie choisie dans les réglages, puis repartir.</summary>
+    Restore = 6,
 }
 
 /// <summary>
@@ -72,7 +75,7 @@ public static class InstanceSignal
     public static bool TryParse(uint message, out InstanceCommand command)
     {
         command = (InstanceCommand)(message - PInvoke.WM_APP);
-        return command is >= InstanceCommand.Show and <= InstanceCommand.ConfigChanged;
+        return command is >= InstanceCommand.Show and <= InstanceCommand.Restore;
     }
 
     private static HWND Find(InstanceRole role, string instanceId) =>

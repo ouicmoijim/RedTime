@@ -125,6 +125,8 @@ public static class Presets
     public static AppKind SteamKind(int steamAppId, ProcessDetails process) =>
         s_steamSoftware.Contains(steamAppId) || Find(process) is { Kind: AppKind.Software } ? AppKind.Software : AppKind.Game;
 
+    public static bool IsSoftwareOnSteam(int steamAppId) => s_steamSoftware.Contains(steamAppId);
+
     public static bool IsIgnoredOnSteam(int steamAppId) => s_steamIgnored.Contains(steamAppId);
 
     public static bool IsNeverProposed(string exeName) =>

@@ -1,3 +1,4 @@
+using RedTime.Platform.Storage;
 using static RedTime.Core.Language;
 
 namespace RedTime.App;
@@ -22,6 +23,13 @@ public static class Strings
     public static string AgentRunning => Pick("En arrière-plan", "In the background");
     public static string AgentStopped => Pick("Arrêté", "Stopped");
 
+    public static string AgentPaused => Pick("En pause", "Paused");
+    public static string PauseStart => Pick("Mettre en pause", "Pause");
+    public static string PauseStartText => Pick("RedTime reste ouvert, mais rien ne compte jusqu'à la reprise.", "RedTime stays open, but nothing counts until you resume.");
+    public static string PauseEnd => Pick("Reprendre le suivi", "Resume");
+    public static string PauseEndText => Pick("Le temps recommence à compter.", "Time starts counting again.");
+    public static string PausedMessage => Pick("RedTime est en pause : rien ne compte. La pause se termine aussi quand RedTime redémarre.", "RedTime is paused: nothing counts. The pause also ends when RedTime restarts.");
+    public static string ResumedMessage => Pick("Le suivi a repris.", "Tracking resumed.");
     public static string PowerLabel => Pick("Arrière-plan ou éteindre", "Background or turn off");
     public static string PowerBackground => Pick("Mettre en arrière-plan", "Keep running in the background");
     public static string PowerBackgroundText => Pick("Mode économe : la fenêtre se ferme, le temps continue de compter.", "Light mode: this window closes and time keeps counting.");
@@ -147,12 +155,12 @@ public static class Strings
     public static string MergePick => Pick("Choisis l'app à ajouter à « {0} »", "Choose the app to add to “{0}”");
     public static string MergeWarning => Pick("Tout son temps ira à « {0} », puis elle disparaîtra de la bibliothèque. Une fusion ne peut pas être annulée.", "All its time goes to “{0}” and it disappears from the library. A merge cannot be undone.");
     public static string MergeConfirm => Pick("Fusionner", "Merge");
-    public static string IgnoreTitle => Pick("Ne plus suivre cette app", "Stop tracking this app");
-    public static string IgnoreHelp => Pick("Son temps enregistré sera effacé. Tu pourras la reprendre dans « À classer ».", "Its recorded time will be erased. You can bring it back from “To sort”.");
-    public static string IgnoreButton => Pick("Ignorer…", "Ignore…");
-    public static string IgnoreConfirmTitle => Pick("Ignorer « {0} » ?", "Ignore “{0}”?");
+    public static string IgnoreTitle => Pick("Effacer cette app", "Erase this app");
+    public static string IgnoreHelp => Pick("Son temps sera effacé pour de bon et elle ne sera plus comptée. Pour la retirer en gardant son temps, appuie plutôt sur L.", "Its time will be erased for good and it will no longer be counted. To remove it but keep its time, press L instead.");
+    public static string IgnoreButton => Pick("Effacer…", "Erase…");
+    public static string IgnoreConfirmTitle => Pick("Effacer « {0} » ?", "Erase “{0}”?");
     public static string IgnoreConfirmText => Pick("Ses {0} enregistrées seront effacées pour de bon.", "Its {0} of recorded time will be erased for good.");
-    public static string IgnoreConfirm => Pick("Effacer et ignorer", "Erase and ignore");
+    public static string IgnoreConfirm => Pick("Effacer pour de bon", "Erase for good");
 
     // Groupes
     public static string GroupsHelp => Pick("Range tes apps comme tu veux. Une app peut être dans plusieurs groupes.", "Organize your apps your way. An app can be in several groups.");
@@ -180,6 +188,111 @@ public static class Strings
     public static string GroupMedia => Pick("Musique et vidéo", "Music and video");
     public static string GroupAi => Pick("IA", "AI");
 
+    // Démarrage, inactivité, sauvegardes et export
+    public static string StartupTitle => Pick("Démarrage", "Startup");
+    public static string StartupSwitch => Pick("Démarrer RedTime avec Windows", "Start RedTime with Windows");
+    public static string StartupHelp => Pick("Il se lance en arrière-plan, sans fenêtre, pour ne rien manquer.", "It starts in the background, with no window, so nothing is missed.");
+    public static string StartupTrial => Pick("Indisponible ici : cette fenêtre se sert d'un dossier de données d'essai.", "Not available here: this window uses a trial data folder.");
+    public static string StartupNotChanged => Pick("Windows a refusé ce changement.", "Windows refused this change.");
+    public static string IdleTitle => Pick("Pause sans clavier ni souris", "Stop counting when idle");
+    public static string IdleHelp => Pick("Un logiciel cesse de compter après ce délai. Les jeux ne sont pas touchés, car Windows ne voit pas les manettes. Le changement vaut pour la suite.", "Software stops counting after this long without keyboard or mouse. Games are not affected, because Windows cannot see controllers. The change applies from now on.");
+    public static string BackupTitle => Pick("Sauvegardes", "Backups");
+    public static string BackupHelp => Pick("RedTime garde une copie par jour, pour les 14 derniers jours d'utilisation.", "RedTime keeps one copy a day, for the last 14 days of use.");
+    public static string BackupLast => Pick("Dernière copie : {0}.", "Last copy: {0}.");
+    public static string BackupNone => Pick("Aucune copie pour l'instant.", "No copy yet.");
+    public static string BackupRestore => Pick("Restaurer…", "Restore…");
+    public static string BackupBeforeUpdate => Pick("avant une mise à jour", "before an update");
+    public static string BackupBeforeRestore => Pick("avant une restauration", "before a restore");
+    public static string RestoreTitle => Pick("Restaurer une sauvegarde", "Restore a backup");
+    public static string RestoreHelp => Pick("RedTime se ferme, revient à l'état de cette copie, puis se rouvre. Tes données actuelles sont gardées dans une copie de plus, donc tu pourras revenir en arrière.", "RedTime closes, goes back to that copy, then opens again. Your current data is kept as one more copy, so you can undo this.");
+    public static string RestoreConfirm => Pick("Restaurer", "Restore");
+    public static string ExportTitle => Pick("Exporter mes données", "Export my data");
+    public static string ExportHelp => Pick("Un tableau pour Excel (CSV), ou un fichier JSON pour d'autres programmes.", "A table for spreadsheets (CSV), or a JSON file for other programs.");
+    public static string ExportButton => Pick("Exporter…", "Export…");
+    public static string ExportCsv => Pick("Tableau CSV", "CSV table");
+    public static string ExportJson => Pick("Fichier JSON", "JSON file");
+    public static string ExportDone => Pick("Données exportées dans « {0} ».", "Data exported to “{0}”.");
+    public static string ExportFailed => Pick("Le fichier n'a pas pu être écrit. Il est peut-être ouvert dans un autre programme.", "The file could not be written. It may be open in another program.");
+
+    public static ExportWords ExportWords => new(
+        [
+            Pick("App", "App"), Pick("Type", "Type"), Pick("Émulateur", "Emulator"), Pick("Début", "Start"), Pick("Fin", "End"),
+            Pick("Heures ouvertes", "Open hours"), Pick("Heures actives", "Active hours"), Pick("Origine", "Source"),
+        ],
+        KindGame, KindSoftware, KindEmulator, Pick("Mesuré", "Measured"), AddedTag, AddedFromSteam);
+
+    // Garder ou retirer une app
+    public static string KeysTitle => Pick("Raccourcis", "Shortcuts");
+    public static string KeyKeep => Pick("Garder : l'app est comptée (Keep)", "Keep: the app is counted");
+    public static string KeyLoose => Pick("Retirer : l'app n'est plus comptée (Loose)", "Loose: the app is no longer counted");
+    public static string KeysHelp => Pick("Pointe une app avec la souris, ou choisis-la avec Tab, puis appuie sur la touche. Si tu étais en train d'écrire, appuie d'abord sur Entrée. Une app retirée garde son temps : elle attend dans « À classer » si tu changes d'idée.", "Point at an app with the mouse, or select it with Tab, then press the key. If you were typing, press Enter first. A removed app keeps its time and waits in “To sort” in case you change your mind.");
+    public static string KeysNoApp => Pick("Pointe d'abord une app avec la souris, puis appuie sur K pour la garder ou L pour la retirer.", "First point at an app with the mouse, then press K to keep it or L to remove it.");
+    public static string KeepGame => Pick("« {0} » est maintenant compté comme un jeu.", "“{0}” is now counted as a game.");
+    public static string KeepSoftware => Pick("« {0} » est maintenant compté comme un logiciel.", "“{0}” is now counted as software.");
+    public static string KeepDone => Pick("« {0} » est de nouveau compté, avec tout son temps.", "“{0}” is counted again, with all its time.");
+    public static string KeepAlready => Pick("« {0} » est déjà compté.", "“{0}” is already counted.");
+    public static string LooseDone => Pick("« {0} » n'est plus compté. Son temps est gardé.", "“{0}” is no longer counted. Its time is kept.");
+    public static string LooseAlready => Pick("« {0} » est déjà retiré.", "“{0}” is already removed.");
+    public static string LibraryKeys => Pick("Pointe une app et appuie sur L pour la retirer du compteur.", "Point at an app and press L to stop counting it.");
+
+    // Temps ajouté
+    public static string AddTime => Pick("Ajouter du temps", "Add time");
+    public static string AddTimeApp => Pick("Jeu ou logiciel", "Game or software");
+    public static string AddTimeNewApp => Pick("Nouvelle app…", "New app…");
+    public static string AddTimeDuration => Pick("Durée", "Duration");
+    public static string AddTimeDurationHint => Pick("Par exemple 2 h 30, 90 min ou 120 h", "For example 2 h 30, 90 min or 120 h");
+    public static string AddTimeWhen => Pick("Quand ?", "When?");
+    public static string AddTimeExact => Pick("Un jour précis", "On a day");
+    public static string AddTimeRange => Pick("Sur une période", "Over a period");
+    public static string AddTimeUndated => Pick("Je ne sais plus", "Not sure");
+    public static string AddTimeFrom => Pick("à partir de", "starting at");
+    public static string AddTimeNoApp => Pick("Choisis d'abord l'app.", "Choose the app first.");
+    public static string AddTimeNoName => Pick("Écris le nom de l'app.", "Type the app name.");
+    public static string AddTimeNoDuration => Pick("Écris la durée, par exemple 2 h 30.", "Type the duration, for example 2 h 30.");
+    public static string AddTimeTooLong => Pick("Cette durée est trop longue.", "This duration is too long.");
+    public static string AddTimeNoStart => Pick("Écris l'heure du début, comme 20:10.", "Type the start time, like 8:10 PM.");
+    public static string AddTimeOverDay => Pick("Plus de 24 heures d'un coup : choisis plutôt une période.", "Longer than 24 hours in one go: choose a period instead.");
+    public static string AddTimeBadRange => Pick("La fin doit être après le début.", "The end must be after the start.");
+    public static string AddTimeRangeInFuture => Pick("La période ne peut pas finir dans le futur.", "The period cannot end in the future.");
+    public static string AddTimeRangeTooShort => Pick("Cette durée ne tient pas dans la période choisie.", "This duration does not fit in the chosen period.");
+    public static string AddTimeResultExact => Pick("{1}, de {2} à {3} : {0}.", "{1}, {2} to {3}: {0}.");
+    public static string AddTimeResultRange => Pick("{0}, soit environ {1} par jour.", "{0}, about {1} a day.");
+    public static string AddTimeResultUndated => Pick("{0}, seulement dans « Depuis toujours ».", "{0}, shown only in “All time”.");
+    public static string AddTimeOverlap => Pick("RedTime a déjà compté {0} pour cette app à ce moment. Les deux s'additionneront.", "RedTime already counted {0} for this app at that time. Both will add up.");
+    public static string AddTimeHasSteam => Pick("Cette app a déjà des heures importées de Steam. Les deux s'additionneront.", "This app already has hours imported from Steam. Both will add up.");
+    public static string AddedDone => Pick("Temps ajouté : {0}.", "Added time: {0}.");
+    public static string AddedChanged => Pick("Temps ajouté modifié.", "Added time changed.");
+    public static string AddedDeleted => Pick("Temps ajouté supprimé.", "Added time deleted.");
+    public static string AddedTitle => Pick("Temps ajouté", "Added time");
+    public static string AddedHelp => Pick("Des heures que RedTime n'a pas mesurées. Elles sont rayées dans le graphique.", "Hours RedTime did not measure itself. They are striped in the chart.");
+    public static string AddedTile => Pick("Temps ajouté", "Added time");
+    public static string AddedUndatedPart => Pick("dont {0} sans date", "{0} with no date");
+    public static string AddedPart => Pick("dont {0} de temps ajouté", "{0} added");
+    public static string AddedTag => Pick("Ajouté", "Added");
+    public static string AddedFromSteam => "Steam";
+    public static string AddedRange => Pick("Réparti : {0}", "Spread over {0}");
+
+    // Import Steam
+    public static string SteamButton => Pick("Importer de Steam", "Import from Steam");
+    public static string SteamSettings => Pick("Reprends les heures que Steam a déjà comptées. Tu peux refaire l'import quand tu veux : il remplace le précédent, sans jamais doubler tes heures.", "Bring in the hours Steam already counted. Import again whenever you like: it replaces the previous one and never doubles your hours.");
+    public static string SteamTitle => Pick("Importer mes heures de Steam", "Import my Steam hours");
+    public static string SteamHelp => Pick("RedTime ajoute seulement ce qu'il n'a pas déjà compté : le total sera le même que dans Steam. Ces heures n'ont pas de date, donc elles paraissent dans « Depuis toujours ».", "RedTime only adds what it has not counted already, so the total matches Steam. These hours have no date, so they show up in “All time”.");
+    public static string SteamLate => Pick("Un total en retard sur Steam ? Ferme Steam, puis recommence l'import.", "Is a total behind Steam? Close Steam, then import again.");
+    public static string SteamAccountLabel => Pick("Compte Steam", "Steam account");
+    public static string SteamReading => Pick("Lecture de Steam…", "Reading Steam…");
+    public static string SteamNotFound => Pick("RedTime n'a pas trouvé Steam sur cet ordinateur. Tu peux ajouter tes heures à la main.", "RedTime could not find Steam on this computer. You can add your hours by hand.");
+    public static string SteamNoTime => Pick("Ce compte n'a pas encore de temps de jeu sur cet ordinateur.", "This account has no playtime on this computer yet.");
+    public static string SteamAll => Pick("Tout cocher", "Select all");
+    public static string SteamUpToDate => Pick("Déjà à jour", "Already up to date");
+    public static string SteamRemoved => Pick("Retiré du compteur. Coche-le pour le reprendre.", "Removed from the counter. Check it to bring it back.");
+    public static string SteamHasManual => Pick("Tu as déjà ajouté du temps à la main. Coche seulement si ce ne sont pas les mêmes heures.", "You already added time by hand. Check it only if those are different hours.");
+    public static string SteamTracked => Pick("{0} déjà comptées par RedTime, {1} à ajouter", "{0} already counted by RedTime, {1} to add");
+    public static string SteamImport => Pick("Importer", "Import");
+    public static string SteamImportOne => Pick("Importer 1 titre", "Import 1 title");
+    public static string SteamImportMany => Pick("Importer {0} titres", "Import {0} titles");
+    public static string SteamDoneOne => Pick("1 titre importé de Steam.", "1 title imported from Steam.");
+    public static string SteamDoneMany => Pick("{0} titres importés de Steam.", "{0} titles imported from Steam.");
+
     // Journal
     public static string JournalEmpty => Pick("Aucune session ce jour-là.", "No session on this day.");
     public static string PreviousDay => Pick("Jour précédent", "Previous day");
@@ -206,12 +319,13 @@ public static class Strings
 
     // À classer
     public static string InboxTitle => Pick("Rien à classer", "Nothing to sort");
-    public static string InboxText => Pick("Quand tu te seras servi d'une app inconnue pendant une minute, avec sa fenêtre devant, elle attendra ici. Tu diras si c'est un jeu, un logiciel ou un émulateur, ou tu l'ignoreras.", "Once you have used an unknown app for a minute with its window in front, it will wait here. You say whether it is a game, software or an emulator, or you ignore it.");
-    public static string InboxHelp => Pick("Dis à RedTime ce que sont ces apps, et renomme-les si tu veux. Leur temps est déjà enregistré : il apparaîtra dès que tu auras choisi.", "Tell RedTime what these apps are, and rename them if you like. Their time is already recorded and shows up as soon as you choose.");
+    public static string InboxText => Pick("Quand tu te seras servi d'une app inconnue pendant une minute, avec sa fenêtre devant, elle attendra ici. Tu diras si c'est un jeu, un logiciel ou un émulateur, ou tu la retireras.", "Once you have used an unknown app for a minute with its window in front, it will wait here. You say whether it is a game, software or an emulator, or you remove it.");
+    public static string InboxHelp => Pick("Dis à RedTime ce que sont ces apps, et renomme-les si tu veux. Leur temps est déjà enregistré : il apparaîtra dès que tu auras choisi. Au clavier, K garde l'app entourée et L la retire.", "Tell RedTime what these apps are, and rename them if you like. Their time is already recorded and shows up as soon as you choose. On the keyboard, K keeps the outlined app and L removes it.");
     public static string InboxNameLabel => Pick("Nom de l'app", "App name");
     public static string InboxDetails => Pick("{0}, ouvert {1}, utilisé {2}", "{0}, open {1}, used {2}");
-    public static string InboxIgnore => Pick("Ignorer", "Ignore");
-    public static string InboxIgnoredTitle => Pick("Apps ignorées", "Ignored apps");
+    public static string InboxIgnore => Pick("Retirer", "Remove");
+    public static string InboxIgnoredTitle => Pick("Apps retirées du compteur", "Removed apps");
+    public static string InboxKept => Pick("{0} gardées", "{0} kept");
     public static string InboxProposeAgain => Pick("Reprendre", "Bring back");
 
     // Réglages
@@ -224,6 +338,7 @@ public static class Strings
     public static string CountingWhenOpen => Pick("Compte tant qu'il est ouvert", "Counts while it is open");
     public static string CountingException => Pick(", réglage propre à cette app", ", set for this app only");
 
+    public static string WeekStartTitle => Pick("Premier jour de la semaine", "First day of the week");
     public static string LanguageTitle => Pick("Langue", "Language");
     public static string LanguageAuto => Pick("Comme Windows", "Same as Windows");
     public static string LanguageFrench => "Français";
@@ -247,6 +362,20 @@ public static class Strings
     public static string SettingsDataText => Pick("Tout reste sur cet ordinateur, dans ce dossier.", "Everything stays on this computer, in this folder.");
     public static string SettingsOpenFolder => Pick("Ouvrir le dossier", "Open folder");
     public static string SettingsAbout => "Version";
+
+    public static string UpdateCheck => Pick("Chercher une mise à jour", "Check for updates");
+    public static string UpdateChecking => Pick("Recherche…", "Checking…");
+    public static string UpdateNone => Pick("Tu as la dernière version.", "You have the latest version.");
+    public static string UpdateFound => Pick("RedTime {0} est disponible.", "RedTime {0} is available.");
+    public static string UpdateFoundOnOpen => Pick("{0} Tu peux l'installer au bas des réglages.", "{0} You can install it at the bottom of the settings.");
+    public static string UpdateInstall => Pick("Installer et redémarrer", "Install and restart");
+    public static string UpdateDownloading => Pick("Téléchargement… {0} %", "Downloading… {0}%");
+    public static string UpdateRestarting => Pick("RedTime redémarre…", "RedTime is restarting…");
+    public static string UpdateCheckFailed => Pick("Impossible de chercher une mise à jour. Vérifie ta connexion, puis réessaie.", "Could not check for updates. Check your connection, then try again.");
+    public static string UpdateFailed => Pick("La mise à jour n'a pas pu être installée. Rien n'a changé.", "The update could not be installed. Nothing has changed.");
+    public static string UpdateSwitch => Pick("Chercher les mises à jour à l'ouverture de la fenêtre", "Check for updates when the window opens");
+    public static string UpdateHelp => Pick("Au plus une fois par jour. RedTime demande seulement à GitHub quelle est la dernière version : tes données ne sont jamais envoyées.", "At most once a day. RedTime only asks GitHub for the latest version. Your data is never sent.");
+    public static string UpdateNotInstalled => Pick("Cette copie n'a pas été installée : elle ne se met pas à jour.", "This copy was not installed, so it does not update.");
 
     // Erreurs
     public static string StartupFailed => Pick("La fenêtre de RedTime n'a pas pu s'ouvrir.", "The RedTime window could not open.");

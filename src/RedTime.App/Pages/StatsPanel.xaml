@@ -30,11 +30,17 @@
       </ItemsControl.ItemTemplate>
     </ItemsControl>
 
-    <StackPanel Orientation="Horizontal" Margin="0,12,0,8" Visibility="{Binding HasLegend, Converter={StaticResource ShowIf}}">
+    <StackPanel Orientation="Horizontal" Margin="0,12,0,8" Visibility="{Binding HasAnyLegend, Converter={StaticResource ShowIf}}">
+     <StackPanel Orientation="Horizontal" Visibility="{Binding HasLegend, Converter={StaticResource ShowIf}}">
       <Rectangle Width="11" Height="11" RadiusX="2" RadiusY="2" Fill="{StaticResource RedMark}" />
       <TextBlock Text="{x:Static app:Strings.Games}" FontSize="13" Margin="7,0,20,0" />
       <Rectangle Width="11" Height="11" RadiusX="2" RadiusY="2" Fill="{StaticResource BlueMark}" />
-      <TextBlock Text="{x:Static app:Strings.Software}" FontSize="13" Margin="7,0,0,0" />
+      <TextBlock Text="{x:Static app:Strings.Software}" FontSize="13" Margin="7,0,20,0" />
+     </StackPanel>
+     <StackPanel Orientation="Horizontal" Visibility="{Binding HasAdded, Converter={StaticResource ShowIf}}">
+      <Border Style="{StaticResource AddedMark}" />
+      <TextBlock Text="{x:Static app:Strings.AddedTile}" FontSize="13" Margin="7,0,0,0" />
+     </StackPanel>
     </StackPanel>
     <c:BarChart Bars="{Binding Bars}" Height="248" Margin="0,4,0,0" />
   </StackPanel>

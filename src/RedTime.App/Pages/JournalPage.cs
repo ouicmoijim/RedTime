@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Windows;
+using RedTime.Core.Apps;
 using RedTime.Core.Statistics;
 using RedTime.Platform.Storage;
 
@@ -17,6 +18,9 @@ public sealed class JournalPage(AppServices services) : Page(services)
 
     public ObservableCollection<SessionRow> Sessions { get; } = [];
 
+    /// <summary>Temps ajouté qui touche ce jour, daté ou réparti sur une période.</summary>
+    public ObservableCollection<AddedRow> Added { get; } = [];
+
     public DateOnly Day
     {
         get => _day ?? Format.Today;
@@ -31,14 +35,18 @@ public sealed class JournalPage(AppServices services) : Page(services)
 
     public string Total { get; private set; } = string.Empty;
 
-    public bool HasSessions => Sessions.Count > 0;
+    public bool HasAdded => Added.Count > 0;
 
-    public bool IsEmpty => !HasSessions;
+    public bool HasTime => Sessions.Count > 0 || HasAdded;
+
+    public bool IsEmpty => !HasTime;
 
     public bool CanGoNext => Day < Format.Today;
 
     /// <summary>Des sessions de plus de 12 heures attendent une vérification.</summary>
     public string LongText { get; private set; } = string.Empty;
+
+    public void AddTime() => Services.Corrections.AddTime(null, Day);
 
     public void Move(int days) => Day = Day.AddDays(days);
 
@@ -67,7 +75,17 @@ public sealed class JournalPage(AppServices services) : Page(services)
             SessionRow.KeyOf,
             g => new SessionRow(g, Services.Corrections, () => Services.Navigator.OpenApp(g.App.Id)),
             (row, g) => row.Update(g, range, Day, Services.Icons.Get(g.App.Id)));
-        Total = DurationText.Compact(TimeSpan.FromSeconds(groups.Sum(g => g.CountedWithin(range).TotalSeconds)));
+
+        var apps = Services.Apps.List(AppStatus.Tracked).ToDictionary(a => a.Id);
+        var added = Services.Entries.List()
+            .Select(e => (Entry: e, App: apps[e.Time.AppId], Shown: e.Time.Within(range, TimeZoneInfo.Local)))
+            .Where(e => e.Shown > TimeSpan.Zero)
+            .Select(e => new AddedRow(
+                e.Entry, e.App.Name, Services.Icons.Get(e.App.Id), e.App.Kind == AppKind.Software, e.Shown, Services.Corrections))
+            .ToList();
+        Added.Sync(added, r => r, r => r, r => r);
+        Total = DurationText.Compact(TimeSpan.FromSeconds(
+            groups.Sum(g => g.CountedWithin(range).TotalSeconds) + added.Sum(a => a.Shown.TotalSeconds)));
 
         var suspicious = Services.Sessions.LongSessions()
             .SelectMany(s => SessionGroup.From(Services.Sessions.Load(s, now, rules)))

@@ -1,0 +1,45 @@
+name: Nouvelle version
+
+# Un tag « v0.2.0 » fabrique l'installateur et prépare une version sur GitHub, en brouillon. Elle ne devient
+# visible, et n'est proposée aux copies installées, qu'une fois publiée à la main depuis la page du dépôt.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  installateur:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      VPK_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Comparer le tag et la version du projet
+        run: |
+          $version = ([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version
+          if ("v$version" -ne $env:GITHUB_REF_NAME) {
+            throw "Le tag $env:GITHUB_REF_NAME ne correspond pas à la version $version de Directory.Build.props."
+          }
+      - name: Tester
+        run: dotnet test -c Release
+      - name: Reprendre la version précédente
+        # Elle permet de fabriquer une mise à jour légère. Il n'y en a pas avant la première version.
+        continue-on-error: true
+        run: |
+          dotnet tool restore
+          dotnet vpk --skip-updates download github --repoUrl "https://github.com/$env:GITHUB_REPOSITORY" --outputDir Releases
+      - name: Fabriquer l'installateur
+        run: ./build/package.ps1
+      - name: Préparer le brouillon
+        run: >
+          dotnet vpk --skip-updates upload github --outputDir Releases
+          --repoUrl "https://github.com/$env:GITHUB_REPOSITORY"
+          --tag $env:GITHUB_REF_NAME --releaseName "RedTime $env:GITHUB_REF_NAME"

@@ -26,11 +26,17 @@ public sealed class AppServices
         Groups = new GroupStore(connection);
         Sessions = new SessionReader(connection);
         SessionEditor = new SessionEditor(connection);
+        Connection = connection;
+        Entries = new ManualEntryStore(connection);
+        Steam = new SteamImporter(connection, Apps);
         Stats = new StatsReader(connection);
         Settings = new SettingsStore(connection);
-        Icons = new IconStore(folder.Path, Apps);
+        Format.WeekStart = Settings.GetWeekStart();
+        Icons = new IconStore(folder.IconDirectory, Apps);
         Period = new PeriodModel(() => Stats.FirstDay(TimeZoneInfo.Local));
-        Corrections = new SessionCorrections(this);
+        Corrections = new Corrections(this);
+        Updates = new Updates(this);
+        Startup = new StartupChoice(this);
     }
 
     public DataFolder Folder { get; }
@@ -43,6 +49,12 @@ public sealed class AppServices
 
     public SessionEditor SessionEditor { get; }
 
+    public SqliteConnection Connection { get; }
+
+    public ManualEntryStore Entries { get; }
+
+    public SteamImporter Steam { get; }
+
     public StatsReader Stats { get; }
 
     public SettingsStore Settings { get; }
@@ -52,7 +64,11 @@ public sealed class AppServices
     /// <summary>La même sur l'accueil, les groupes et les fiches : passer de l'un à l'autre ne la change pas.</summary>
     public PeriodModel Period { get; }
 
-    public SessionCorrections Corrections { get; }
+    public Corrections Corrections { get; }
+
+    public Updates Updates { get; }
+
+    public StartupChoice Startup { get; }
 
     /// <summary>Fourni par la fenêtre.</summary>
     public INavigator Navigator { get; set; } = null!;
@@ -74,7 +90,7 @@ public sealed class AppServices
     {
         var now = DateTimeOffset.UtcNow;
         var data = Stats.Load(period.ToLoad(TimeZoneInfo.Local), now, Settings.GetCountingRules());
-        return StatsService.Compute(data, period, now, TimeZoneInfo.Local, filter);
+        return StatsService.Compute(data, period, now, TimeZoneInfo.Local, filter, Format.WeekStart);
     }
 
     /// <summary>« Depuis toujours », jusqu'à aujourd'hui.</summary>

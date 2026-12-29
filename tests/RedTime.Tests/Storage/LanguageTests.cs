@@ -54,4 +54,19 @@ public sealed class LanguageTests : IDisposable
 
         Assert.Equal(text, DurationText.Compact(TimeSpan.FromSeconds(seconds)));
     }
+
+    [Fact]
+    public void La_semaine_commence_le_lundi_sauf_choix_contraire()
+    {
+        using var folder = new TempFolder();
+        using var db = Database.Open(folder.File("redtime.db"));
+        var settings = new SettingsStore(db);
+
+        Assert.Equal(DayOfWeek.Monday, settings.GetWeekStart());
+        foreach (var day in new[] { DayOfWeek.Sunday, DayOfWeek.Saturday, DayOfWeek.Monday })
+        {
+            settings.SetWeekStart(day);
+            Assert.Equal(day, settings.GetWeekStart());
+        }
+    }
 }

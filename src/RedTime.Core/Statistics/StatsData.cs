@@ -27,6 +27,26 @@ public sealed record ManualTime(long AppId, ManualDating Dating, long Seconds)
     public DateOnly From { get; init; }
 
     public DateOnly To { get; init; }
+
+    /// <summary>Part datée comprise dans <paramref name="range"/>. Le temps non daté n'est dans aucune période.</summary>
+    public TimeSpan Within(Interval range, TimeZoneInfo zone)
+    {
+        if (Dating == ManualDating.Exact)
+        {
+            var start = DateTimeOffset.FromUnixTimeSeconds(Start);
+            return new Interval(start, start.AddSeconds(Seconds)).Clip(range).Duration;
+        }
+
+        var total = TimeSpan.Zero;
+        var share = Seconds / (double)(To.DayNumber - From.DayNumber + 1);
+        for (var day = From; Dating == ManualDating.Range && day <= To; day = day.AddDays(1))
+        {
+            var local = Interval.ForDay(day, zone);
+            total += TimeSpan.FromSeconds(share * (local.Clip(range).Duration / local.Duration));
+        }
+
+        return total;
+    }
 }
 
 /// <summary>

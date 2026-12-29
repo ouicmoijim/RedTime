@@ -24,6 +24,12 @@
     <KnownILCompilerPack Update="Microsoft.DotNet.ILCompiler" ILCompilerPackVersion="$(ILCompilerVersion)" />
   </ItemGroup>
 
+  <!-- Par défaut, .NET attend d'avoir rempli une bonne partie du cache du processeur avant de libérer la mémoire :
+       jusqu'à 20 Mo sur un processeur récent. L'agent en alloue très peu, donc un ménage tous les 256 Ko suffit. -->
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.Gen0MaxBudget" Value="262144" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\RedTime.Core\RedTime.Core.csproj" />
     <ProjectReference Include="..\RedTime.Platform\RedTime.Platform.csproj" />

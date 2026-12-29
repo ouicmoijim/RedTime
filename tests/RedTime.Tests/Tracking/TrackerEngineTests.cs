@@ -154,6 +154,18 @@ public class TrackerEngineTests
         Assert.Equal((150, 150), pc.Totals(Game));
     }
 
+    [Fact]
+    public void Une_pause_demandee_ne_finit_pas_avec_le_deverrouillage()
+    {
+        var pc = new Simulation().Open(Game).Run(100)
+            .Pause(PauseReasons.User).Run(300)
+            .Pause(PauseReasons.Locked).Run(300).Resume(PauseReasons.Locked)
+            .Observe().Run(300).Resume(PauseReasons.User)
+            .Observe().Run(50).Stop();
+
+        Assert.Equal((150, 150), pc.Totals(Game));
+    }
+
     [Theory]
     [InlineData(-3600)]
     [InlineData(3600)]

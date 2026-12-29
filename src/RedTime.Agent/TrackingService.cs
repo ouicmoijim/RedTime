@@ -14,7 +14,8 @@ namespace RedTime.Agent;
 /// </summary>
 internal sealed class TrackingService : IDisposable
 {
-    private readonly string _instanceId;
+    private readonly SqliteConnection _connection;
+    private readonly DataFolder _folder;
     private readonly ErrorLog _log;
     private readonly SettingsStore _settings;
     private readonly AppCatalog _catalog;
@@ -23,11 +24,13 @@ internal sealed class TrackingService : IDisposable
     private readonly SessionRecorder _recorder;
     private bool _scanFailed;
     private bool _saveFailed;
+    private DateOnly _backupDay;
     private bool _stopped;
 
-    public TrackingService(SqliteConnection connection, SettingsStore settings, string instanceId, ErrorLog log)
+    public TrackingService(SqliteConnection connection, SettingsStore settings, DataFolder folder, ErrorLog log)
     {
-        _instanceId = instanceId;
+        _connection = connection;
+        _folder = folder;
         _log = log;
         _settings = settings;
         _settings.ApplyLanguage();
@@ -38,7 +41,16 @@ internal sealed class TrackingService : IDisposable
         _recorder = new SessionRecorder(connection);
         _recorder.Recover();
         _recorder.ApplyChoices();
+
+        // Une pause oubliée ferait perdre des jours : elle ne survit pas à un redémarrage.
+        if (_settings.IsPaused())
+        {
+            _settings.SetPaused(false);
+        }
     }
+
+    /// <summary>L'utilisateur a suspendu le suivi.</summary>
+    public bool IsPaused => _engine.Paused.HasFlag(PauseReasons.User);
 
     /// <summary>Émulateurs ouverts, dont le titre est à surveiller.</summary>
     public IEnumerable<uint> Emulators => _processes.Emulators;
@@ -64,6 +76,15 @@ internal sealed class TrackingService : IDisposable
         }
 
         Observe(UserActivity.GetForegroundProcessId(out _), scan: true);
+        BackUp();
+    }
+
+    /// <summary>Suspend ou reprend le suivi, depuis le menu de l'icône.</summary>
+    public void TogglePause()
+    {
+        _settings.SetPaused(!IsPaused);
+        ReloadConfig();
+        InstanceSignal.Send(InstanceRole.Ui, _folder.InstanceId, InstanceCommand.DataChanged);
     }
 
     /// <summary>L'utilisateur a changé de fenêtre. La liste complète n'est relue que pour un programme inconnu.</summary>
@@ -93,6 +114,10 @@ internal sealed class TrackingService : IDisposable
             _catalog.Reload();
             _engine.IdleThreshold = _settings.GetIdleThreshold();
             _settings.ApplyLanguage();
+            if (_settings.IsPaused() != IsPaused)
+            {
+                Save(_engine.SetPaused(PauseReasons.User, !IsPaused, ReadClock()));
+            }
         }
         catch (SqliteException e)
         {
@@ -170,7 +195,8 @@ internal sealed class TrackingService : IDisposable
                 _processes.Refresh(clock);
             }
 
-            _processes.NoteForeground(foregroundProcessId, clock);
+            // Pendant une pause, une app inconnue n'a pas à se faire proposer.
+            _processes.NoteForeground(_engine.Paused == PauseReasons.None ? foregroundProcessId : 0, clock);
             _scanFailed = false;
         }
         catch (Exception e)
@@ -208,9 +234,29 @@ internal sealed class TrackingService : IDisposable
         {
             if (e.Type != TrackerEventType.Heartbeat)
             {
-                InstanceSignal.Send(InstanceRole.Ui, _instanceId, InstanceCommand.DataChanged);
+                InstanceSignal.Send(InstanceRole.Ui, _folder.InstanceId, InstanceCommand.DataChanged);
                 break;
             }
+        }
+    }
+
+    /// <summary>Une copie par jour. Un échec n'est pas réessayé avant le lendemain, ou le prochain démarrage.</summary>
+    private void BackUp()
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        if (today == _backupDay)
+        {
+            return;
+        }
+
+        _backupDay = today;
+        try
+        {
+            Backups.MakeDaily(_connection, _folder.DatabasePath, today);
+        }
+        catch (Exception e) when (e is SqliteException or IOException or UnauthorizedAccessException)
+        {
+            _log.Write("Sauvegarde du jour impossible", e);
         }
     }
 

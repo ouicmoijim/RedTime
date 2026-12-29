@@ -12,6 +12,9 @@ public partial class InboxView : UserControl
 
     private static T Item<T>(object sender) => (T)((FrameworkElement)sender).DataContext;
 
+    // La carte regardée est celle que visent K et L.
+    private void OnLook(object sender, RoutedEventArgs e) => Model.Current = Item<PendingRow>(sender);
+
     private void OnGame(object sender, RoutedEventArgs e) => Model.Classify(Item<PendingRow>(sender), AppKind.Game);
 
     private void OnSoftware(object sender, RoutedEventArgs e) => Model.Classify(Item<PendingRow>(sender), AppKind.Software);
@@ -24,5 +27,5 @@ public partial class InboxView : UserControl
 
     private void OnIgnore(object sender, RoutedEventArgs e) => Model.Ignore(Item<PendingRow>(sender));
 
-    private void OnProposeAgain(object sender, RoutedEventArgs e) => Model.ProposeAgain(Item<TrackedApp>(sender));
+    private void OnBringBack(object sender, RoutedEventArgs e) => Model.BringBack(Item<RemovedRow>(sender));
 }

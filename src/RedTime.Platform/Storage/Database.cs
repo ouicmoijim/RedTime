@@ -32,7 +32,33 @@ public static class Database
                 PRAGMA journal_size_limit = 1048576;
                 """);
 
+            if (Migrator.VersionToKeep(connection) is { } version)
+            {
+                Backups.MakeBeforeUpdate(connection, path, version);
+            }
+
             Migrator.Apply(connection, Migrator.Embedded);
+            return connection;
+        }
+        catch
+        {
+            connection.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>Pour lire un réglage sans rien changer, quel que soit le schéma.</summary>
+    public static SqliteConnection OpenReadOnly(string path)
+    {
+        var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = path,
+            Mode = SqliteOpenMode.ReadOnly,
+            Pooling = false,
+        }.ToString());
+        try
+        {
+            connection.Open();
             return connection;
         }
         catch

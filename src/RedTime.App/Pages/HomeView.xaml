@@ -106,6 +106,14 @@
             <TextBlock FontSize="13" Text="{x:Static app:Strings.LegendRunning}" />
           </Border>
         </StackPanel>
+        <Border Style="{StaticResource Card}" Margin="0,36,0,0" DataContext="{Binding Startup}" Visibility="{Binding IsAvailable, Converter={StaticResource ShowIf}}">
+          <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding IsEnabled}" AutomationProperties.Name="{x:Static app:Strings.StartupSwitch}">
+            <StackPanel>
+              <TextBlock Text="{x:Static app:Strings.StartupSwitch}" TextWrapping="Wrap" />
+              <TextBlock Text="{x:Static app:Strings.StartupHelp}" Style="{StaticResource Soft}" FontSize="13" LineHeight="19" Margin="0,4,0,0" />
+            </StackPanel>
+          </CheckBox>
+        </Border>
       </StackPanel>
     </Grid>
   </ScrollViewer>

@@ -5,12 +5,12 @@ using RedTime.Core.Statistics;
 namespace RedTime.App.Pages;
 
 /// <summary>Une app ouverte, avec son compteur.</summary>
-public sealed class NowRow(long appId, Action open) : ObservableModel
+public sealed class NowRow(long appId, Action open) : ObservableModel, IAppItem
 {
     /// <summary>Un logiciel laissé de côté plus longtemps que cela n'est plus « en ce moment ».</summary>
     private static readonly TimeSpan s_recent = TimeSpan.FromMinutes(10);
 
-    public long AppId => appId;
+    public long? AppId => appId;
 
     public string Name { get; private set; } = string.Empty;
 

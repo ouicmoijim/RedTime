@@ -99,8 +99,27 @@ using (var transaction = db.BeginTransaction())
     transaction.Commit();
 }
 
-var pending = catalog.Add(new AppDefinition(AppKind.Software, "Sketchnote", null, [new(MatcherType.Exe, "sketchnote.exe")]) { Status = AppStatus.Pending });
-Console.WriteLine($"{plan.Length} apps et {sessions} sessions dans {path}. « {pending.Name} » attend dans « À classer ».");
+// De quoi essayer K et L plusieurs fois de suite.
+string[] waiting = ["Sketchnote", "Tidebound", "Music Player", "Photo Viewer", "Web Browser"];
+using (var transaction = db.BeginTransaction())
+{
+    using var add = Command("INSERT INTO sessions (app_id, start_utc, end_utc, last_seen_utc) VALUES ($a, $b, $c, $c) RETURNING id", transaction);
+    using var span = Command("INSERT INTO active_spans (session_id, start_utc, end_utc) VALUES ($a, $b, $c) RETURNING id", transaction);
+    foreach (var (name, i) in waiting.Select((n, i) => (n, i)))
+    {
+        using var app = Command("INSERT INTO apps (kind, name, status, created_utc) VALUES ('software', $a, 'pending', $c) RETURNING id", transaction);
+        var id = Run(app, name, string.Empty, Unix(today));
+        using var match = Command("INSERT INTO app_matchers (app_id, type, value) VALUES ($a, 'exe', $b) RETURNING id", transaction);
+        Run(match, id, name.Replace(" ", string.Empty).ToLowerInvariant() + ".exe", string.Empty);
+        var start = today.AddDays(-1).AddHours(10 + i);
+        var session = Run(add, id, Unix(start), Unix(start.AddMinutes(35 + (20 * i))));
+        Run(span, session, Unix(start), Unix(start.AddMinutes(20 + (10 * i))));
+    }
+
+    transaction.Commit();
+}
+
+Console.WriteLine($"{plan.Length} apps et {sessions} sessions dans {path}. {waiting.Length} autres apps attendent dans « À classer ».");
 return 0;
 
 SqliteCommand Command(string sql, SqliteTransaction transaction)

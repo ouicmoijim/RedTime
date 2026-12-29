@@ -36,6 +36,9 @@ public enum PauseReasons
     None = 0,
     Suspended = 1,
     Locked = 2,
+
+    /// <summary>Demandée par l'utilisateur.</summary>
+    User = 4,
 }
 
 /// <summary>

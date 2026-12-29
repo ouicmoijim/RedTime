@@ -17,6 +17,8 @@ TestResults/
 *.db-shm
 *.db-wal
 *.db-journal
+*.restauration
+sauvegardes/
 *.log
 exports/
 

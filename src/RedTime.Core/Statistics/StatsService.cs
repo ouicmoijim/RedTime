@@ -20,12 +20,18 @@ public sealed record StatsFilter(IReadOnlySet<long>? AppIds = null, bool? Softwa
 /// </summary>
 public static class StatsService
 {
+    /// <param name="weekStart">Jour où commence une barre d'une semaine.</param>
     public static StatsResult Compute(
-        StatsData data, Period period, DateTimeOffset now, TimeZoneInfo zone, StatsFilter? filter = null)
+        StatsData data,
+        Period period,
+        DateTimeOffset now,
+        TimeZoneInfo zone,
+        StatsFilter? filter = null,
+        DayOfWeek weekStart = DayOfWeek.Monday)
     {
         filter ??= StatsFilter.None;
         var days = DayStarts(period, zone);
-        var (unit, edges) = Buckets(period, days, zone);
+        var (unit, edges) = Buckets(period, days, zone, weekStart);
         var tally = new Tally(data, filter, zone, edges, days);
         tally.Run();
 
@@ -38,17 +44,23 @@ public static class StatsService
 
         return new StatsResult(
             period,
-            [.. starts.Select((start, i) => new StatsBucket(unit, start, Seconds(tally.Games[i]), Seconds(tally.Software[i])))],
+            [.. starts.Select((start, i) => new StatsBucket(unit, start, Seconds(tally.Games[i]), Seconds(tally.Software[i]))
+            {
+                AddedGames = Seconds(tally.AddedGames[i]),
+                AddedSoftware = Seconds(tally.AddedSoftware[i]),
+            })],
             [.. tally.Apps
                 .Where(a => a.Value.Seconds >= 1)
                 .Select(a => new AppTotal(data.Apps[a.Key], Seconds(a.Value.Seconds), a.Value.Sessions)
                 {
                     LastUsed = a.Value.LastEnd > 0 ? DateTimeOffset.FromUnixTimeSeconds(a.Value.LastEnd) : null,
+                    Added = Seconds(tally.AddedByApp.GetValueOrDefault(a.Key)),
                 })
                 .OrderByDescending(a => a.Time)
                 .ThenBy(a => a.App.Name, StringComparer.CurrentCultureIgnoreCase)])
         {
             Undated = Seconds(undated),
+            Added = Seconds(tally.AddedByApp.Values.Sum()),
             Games = Seconds(tally.Games.Sum() + tally.UndatedGames),
             Software = Seconds(tally.Software.Sum() + undated - tally.UndatedGames),
             AveragePerDay = Seconds((tally.Games.Sum() + tally.Software.Sum()) / elapsedDays),
@@ -100,7 +112,8 @@ public static class StatsService
         return result;
     }
 
-    private static (BucketUnit Unit, long[] Edges) Buckets(Period period, long[] days, TimeZoneInfo zone)
+    private static (BucketUnit Unit, long[] Edges) Buckets(
+        Period period, long[] days, TimeZoneInfo zone, DayOfWeek weekStart)
     {
         var unit = UnitOf(period);
         var edges = new List<long>();
@@ -119,7 +132,7 @@ public static class StatsService
                 var day = period.First.AddDays(i);
                 if (i == 0
                     || unit == BucketUnit.Day
-                    || (unit == BucketUnit.Week && day.DayOfWeek == DayOfWeek.Monday)
+                    || (unit == BucketUnit.Week && day.DayOfWeek == weekStart)
                     || (unit == BucketUnit.Month && day.Day == 1)
                     || (unit == BucketUnit.Year && day.DayOfYear == 1))
                 {
@@ -158,10 +171,18 @@ public static class StatsService
         private long _groupStart;
         private long _groupEnd;
         private double _groupSeconds;
+        private bool _isManual;
 
         public double[] Games { get; } = new double[edges.Length - 1];
 
         public double[] Software { get; } = new double[edges.Length - 1];
+
+        /// <summary>Part du temps ajouté dans chaque barre, comprise dans les deux autres.</summary>
+        public double[] AddedGames { get; } = new double[edges.Length - 1];
+
+        public double[] AddedSoftware { get; } = new double[edges.Length - 1];
+
+        public Dictionary<long, double> AddedByApp { get; } = [];
 
         public Dictionary<long, (double Seconds, int Sessions, long LastEnd)> Apps { get; } = [];
 
@@ -209,6 +230,7 @@ public static class StatsService
         public double AddUndated()
         {
             var total = 0.0;
+            _isManual = true;
             foreach (var entry in data.Manual)
             {
                 if (entry.Dating == ManualDating.Undated && Find(entry.AppId) is { } app)
@@ -227,6 +249,7 @@ public static class StatsService
 
         private void AddManual()
         {
+            _isManual = true;
             foreach (var entry in data.Manual)
             {
                 if (entry.Dating == ManualDating.Undated || Find(entry.AppId) is not { } app)
@@ -269,7 +292,12 @@ public static class StatsService
             var target = app.Kind == AppKind.Software ? Software : Games;
             for (var i = DayIndex(edges, start); i < target.Length && edges[i] < end; i++)
             {
-                target[i] += (Math.Min(end, edges[i + 1]) - Math.Max(start, edges[i])) * density;
+                var part = (Math.Min(end, edges[i + 1]) - Math.Max(start, edges[i])) * density;
+                target[i] += part;
+                if (_isManual)
+                {
+                    (app.Kind == AppKind.Software ? AddedSoftware : AddedGames)[i] += part;
+                }
             }
 
             // Un temps réparti sur plusieurs jours ne dit pas lesquels ont vraiment servi.
@@ -290,6 +318,10 @@ public static class StatsService
         {
             var known = Apps.GetValueOrDefault(appId);
             Apps[appId] = (known.Seconds + seconds, known.Sessions + sessions, Math.Max(known.LastEnd, end));
+            if (_isManual)
+            {
+                AddedByApp[appId] = AddedByApp.GetValueOrDefault(appId) + seconds;
+            }
         }
 
         private void CloseGroup()

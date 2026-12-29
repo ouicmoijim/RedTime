@@ -9,9 +9,9 @@ Plan de réalisation destiné à Claude. Les règles de comptage, la pile techni
 - [ ] Phase 2 : Émulateurs et classement (construit; reste un essai réel par l'utilisateur, voir la phase 2)
 - [ ] Phase 3 : Interface et statistiques (construit; reste l'avis de l'utilisateur sur l'apparence)
 - [x] Phase 4 : Bibliothèque et corrections
-- [ ] Phase 5 : Ajout de temps et import Steam
-- [ ] Phase 6 : Réglages et finition
-- [ ] Phase 7 : Installateur et version 1.0
+- [ ] Phase 5 : Ajout de temps et import Steam (construit; reste à comparer cinq jeux avec Steam)
+- [ ] Phase 6 : Réglages et finition (construit; reste un redémarrage réel et une mesure sur 24 heures)
+- [ ] Phase 7 : Installateur et version 1.0 (construit; reste la licence, un compte Windows neuf et la publication)
 
 **Ordre choisi.** Le suivi passe avant l'interface, parce que le temps non enregistré est perdu alors qu'un écran peut attendre. À la fin de la phase 2, RedTime accumule déjà de vraies heures. À la fin de la phase 3, elle est utilisable au quotidien.
 
@@ -115,12 +115,13 @@ Ces formats viennent des textes contenus dans les programmes, pas encore d'un je
 
 ### 1.4 Base de données
 
-SQLite en mode WAL, un seul fichier : `%LOCALAPPDATA%\RedTime\redtime.db`, ou le dossier donné par `--data-dir`. Le schéma ci-dessous est la migration `0001_initial.sql`. Toute modification passe par une nouvelle migration :
+SQLite en mode WAL, un seul fichier : `%LOCALAPPDATA%\RedTime\redtime.db`, ou le dossier donné par `--data-dir`. Le schéma ci-dessous est la migration `0001_initial.sql`. Toute modification passe par une nouvelle migration. Avant d'en appliquer une, `Database.Open` garde une copie de la base dans `sauvegardes/` :
 
 | Migration | Ajoute |
 |---|---|
 | `0002_folder_names.sql` | `apps.uses_folder_name` : nom du dossier utilisé à la place du titre |
 | `0003_groups.sql` | `user_groups` et `user_group_apps` : les groupes, une app pouvant être dans plusieurs. `apps.exe_path` : où prendre l'icône. `apps.merged_into` : app gardée après une fusion. Deux déclencheurs font entrer chaque nouveau jeu dans les groupes qui le demandent (`adds_games`) |
+| `0004_removed.sql` | `apps.removed_from` : ce qu'était une app avant d'être retirée avec L. Vide pour une app effacée pour de bon |
 
 ```sql
 CREATE TABLE apps (
@@ -205,9 +206,13 @@ Elle est reconnue ensuite par son paquet, sinon par son nom d'exécutable. Si ce
 L'utilisateur choisit ensuite :
 
 - **Jeu**, **Logiciel** ou **Émulateur** : le temps déjà enregistré est conservé.
-- **Ignorer** : les sessions provisoires sont supprimées et l'app n'est plus proposée. « Reprendre » la remet dans la liste.
+- **Retirer** : l'app n'est plus comptée ni proposée, mais son temps est gardé. « Reprendre » la ramène telle qu'elle était. C'est réversible, donc rien n'est à confirmer.
 
-La fenêtre écrit les réglages, le classement, les groupes et les corrections de sessions **terminées**. L'agent reste seul à écrire une session en cours. Après une fusion ou une app ignorée, il range ou supprime les sessions qu'il écrivait encore (`SessionRecorder.ApplyChoices`).
+**K et L.** Ces touches gardent ou retirent l'app visée, sur toutes les pages : celle sous la souris si la souris a servi en dernier, sinon celle qui a le focus, sinon celle de la page (la fiche ouverte, ou la carte entourée de « À classer »). Elles ne font rien pendant qu'on écrit : Entrée, ou un clic à côté, sort d'abord de la case. Une touche tenue ne compte qu'une fois. K suit la proposition de RedTime : jeu si le dossier du programme en a l'air (`GameFolder`), logiciel sinon. Chaque action s'annule dans la barre du bas.
+
+**Effacer**, depuis la fiche de l'app, est la seule action qui supprime son temps.
+
+La fenêtre écrit les réglages, le classement, les groupes et les corrections de sessions **terminées**. L'agent reste seul à écrire une session en cours. Après une fusion ou une app effacée, il range ou supprime les sessions qu'il écrivait encore (`SessionRecorder.ApplyChoices`).
 
 `Presets` et `KnownApps` reconnaissent les programmes courants pour que RedTime serve à tout le monde dès l'installation :
 
@@ -232,7 +237,7 @@ Chaque logiciel connu a un sujet (`AppTopic`), qui sert seulement à préparer l
 | Période | Tranches du graphique |
 |---|---|
 | Jour | Heures |
-| Semaine (commence le lundi) | Jours |
+| Semaine (commence le lundi, réglable) | Jours |
 | Mois | Jours |
 | Année | Mois |
 | Depuis toujours | Mois tant que l'historique est court, années ensuite, plus une barre « Non daté » |
@@ -248,7 +253,7 @@ Pour une période en cours, comparer à la **même portion** de la période pré
 
 1. Dossier de Steam : `HKCU\Software\Valve\Steam`, valeur `SteamPath`.
 2. Lire `userdata/<id>/config/localconfig.vdf`, section `Software/Valve/Steam/apps/<appid>` : `Playtime` et `LastPlayed`. S'il y a plusieurs comptes, demander lequel.
-3. Trouver les noms : `appmanifest_*.acf` pour les jeux installés, dans toutes les bibliothèques de `libraryfolders.vdf`. Pour les autres, proposer une recherche en ligne sur la boutique Steam, désactivée par défaut, ou la saisie à la main.
+3. Trouver les noms : le cache de Steam (`appcache/appinfo/`), qui connaît tous les titres du compte, puis `appmanifest_*.acf` pour les jeux installés. Aucune recherche en ligne. Un titre sans nom devient « Steam 12345 », à renommer.
 4. Montrer la liste avec des cases à cocher. Rien n'est importé sans confirmation.
 5. Pour chaque jeu coché, créer ou remplacer l'unique entrée `steam`, non datée :
 
@@ -258,7 +263,9 @@ import = max(0, total Steam − sessions suivies par RedTime pour ce jeu hors é
 
 Le total affiché égale alors celui de Steam, même après plusieurs imports. Si le jeu a déjà une entrée `manual`, avertir l'utilisateur : il a peut-être déjà saisi ces heures.
 
-**À confirmer en phase 5** : `Playtime` est supposé être en minutes. Comparer cinq jeux avec ce que Steam affiche avant de coder la conversion.
+Un titre Steam rejoint l'app qui porte son numéro, sinon celle du même nom et du même type. Une app retirée ou qui a déjà du temps à la main n'est pas cochée d'office. L'import s'annule d'un clic.
+
+**À confirmer par l'utilisateur** : `Playtime` est lu comme des minutes, ce que les valeurs de la machine cible rendent plausible. Comparer cinq jeux avec ce que Steam affiche.
 
 ### 1.8 Interface
 
@@ -270,19 +277,33 @@ Les graphiques sont dessinés par un élément WPF maison (`OnRender`) : des bar
 |---|---|
 | **Accueil** | App en cours avec chrono, sélecteur de période, total, comparaison, graphique empilé jeux et logiciels, classement par app ou par groupe |
 | **Bibliothèque** | Grille des apps avec icône et total, recherche, tri, filtre par type |
-| **Fiche d'une app** | Totaux, graphique, sessions, groupes, type, mode de comptage, image, renommer, fusionner, ignorer |
+| **Fiche d'une app** | Totaux, graphique, sessions, groupes, type, mode de comptage, image, temps ajouté, renommer, fusionner, effacer |
 | **Groupes** | Récapitulatif de chaque groupe pour la période, suggestions prêtes à créer. La fiche d'un groupe a ses statistiques et la liste de ses apps |
-| **Journal** | Toutes les sessions, par jour; modifier, supprimer, annuler, puis ajouter (phase 5) |
+| **Journal** | Toutes les sessions, par jour; modifier, supprimer, annuler, ajouter du temps |
 | **À classer** | Nouvelles apps détectées, avec une pastille du nombre dans le menu |
-| **Réglages** | Façon de compter les logiciels (en général et par app), émulateurs, langue, puis démarrage, inactivité, import Steam, sauvegarde |
+| **Réglages** | Façon de compter les logiciels (en général et par app), inactivité, démarrage, émulateurs, import Steam, raccourcis, langue, premier jour de la semaine, sauvegardes, export, mises à jour |
 
 **Langue.** Français ou anglais, d'après Windows, avec un réglage. Changer de langue reconstruit la fenêtre sur la même page. Une base créée avant ce choix reste en français.
 
 **Construction.** Chaque page est une classe `Page` avec sa vue. Les pages partagent `AppServices` : la base, les icônes, la période choisie et le signal « quelque chose a changé ». `Rows.Sync` met les listes à jour ligne par ligne, pour ne pas faire perdre sa place au clavier ni aux lecteurs d'écran.
 
-**Icône près de l'horloge.** Clic : ouvrir. Clic droit : app en cours et sa durée, « Mettre en pause », « Ajouter du temps », « Éteindre RedTime ». Fermer la fenêtre termine son programme et rend toute sa mémoire; l'agent continue le suivi. Un message l'explique la première fois.
+**Icône près de l'horloge.** Clic : ouvrir. Clic droit : « Ouvrir RedTime », « Mettre en pause », « Éteindre RedTime ». Fermer la fenêtre termine son programme et rend toute sa mémoire; l'agent continue le suivi. Un message l'explique la première fois.
 
-**Bouton d'alimentation**, en bas à gauche : « Mettre en arrière-plan » ferme la fenêtre et garde l'agent, « Éteindre » arrête les deux programmes.
+**Bouton d'alimentation**, en bas à gauche : « Mettre en arrière-plan » ferme la fenêtre et garde l'agent, « Mettre en pause » suspend le comptage, « Éteindre » arrête les deux programmes.
+
+### 1.9 Installer, mettre à jour, désinstaller
+
+Velopack fabrique l'installateur et les mises à jour. Il s'installe pour l'utilisateur seulement, dans `%LOCALAPPDATA%\RedTimeApp`, sans droits administrateur. Les données restent à part, dans `%LOCALAPPDATA%\RedTime`.
+
+| Moment | Ce qui se passe |
+|---|---|
+| **Installation** | Raccourci dans le menu Démarrer, puis RedTime s'ouvre. L'accueil propose de démarrer avec Windows; rien n'est activé sans réponse |
+| **Mise à jour** | Bouton au bas des réglages. Un réglage, désactivé par défaut, la cherche aussi à l'ouverture de la fenêtre, une fois par jour au plus. L'agent enregistre et s'arrête avant le remplacement des fichiers |
+| **Désinstallation** | L'entrée de démarrage est retirée, puis une question : garder les données (choix par défaut, aussi si on ferme la question) ou tout supprimer. Seuls les fichiers de RedTime sont supprimés, jamais un autre fichier du même dossier |
+
+**.NET est embarqué dans la fenêtre.** L'installer à part demanderait les droits administrateur. Le prix : un installateur d'environ 74 Mo et 142 Mo sur le disque. Une mise à jour ne télécharge que ce qui a changé.
+
+**Publication.** Un tag `v1.0.0` lance `release.yml`, qui teste, fabrique l'installateur et prépare une version en brouillon sur GitHub. Elle n'est proposée à personne tant que l'utilisateur ne la publie pas.
 
 ---
 
@@ -364,33 +385,45 @@ Chaque phase finit par un commit, une app qui fonctionne et tous ses critères v
 
 ### Phase 5 : Ajout de temps et import Steam
 
-- [ ] Fenêtre « Ajouter du temps » : app, durée, puis date précise, période ou « je ne sais plus quand »
-- [ ] Possibilité de créer sur place une app jamais détectée
-- [ ] Lecteur VDF tolérant et import décrit en 1.7
-- [ ] Marque visuelle distincte pour le temps ajouté, partout où il paraît
+- [x] Fenêtre « Ajouter du temps » : app, durée, puis date précise, période ou « je ne sais plus quand »
+- [x] Possibilité de créer sur place une app jamais détectée
+- [x] Lecteur VDF tolérant et import décrit en 1.7
+- [x] Marque visuelle distincte pour le temps ajouté, partout où il paraît : des rayures
+- [x] Raccourcis K et L pour garder ou retirer une app
+- [ ] Comparer cinq jeux importés avec Steam (essai de l'utilisateur)
 
 **Réussite :** cinq jeux importés affichent le même total que Steam; un second import ne change rien; le temps non daté est absent de la semaine, du mois et de l'année.
 
 ### Phase 6 : Réglages et finition
 
-- [ ] Démarrage avec Windows, sans fenêtre (`HKCU\...\Run` avec `--background`)
-- [ ] Pause du suivi, seuil d'inactivité, premier jour de la semaine
-- [ ] Sauvegarde quotidienne avec `VACUUM INTO`, 14 copies conservées, restauration
-- [ ] Export CSV et JSON
-- [ ] Navigation au clavier, noms pour lecteurs d'écran, mise à l'échelle de 100 à 200 %
+- [x] Démarrage avec Windows, sans fenêtre (`HKCU\...\Run` avec `--background`)
+- [x] Pause du suivi et seuil d'inactivité
+- [x] Choix du premier jour de la semaine : lundi, dimanche ou samedi
+- [x] Sauvegarde quotidienne avec `VACUUM INTO`, 14 copies conservées, restauration
+- [x] Export CSV et JSON
+- [x] Navigation au clavier, noms pour lecteurs d'écran, mise à l'échelle de 100 à 200 %
 - [ ] Mesure de la mémoire, fenêtre fermée, sur 24 heures
 
 **Réussite :** après un redémarrage de l'ordinateur, le suivi reprend seul; une sauvegarde restaurée redonne les mêmes totaux; la mémoire ne grimpe pas sur 24 heures.
 
+**Vérifié le 2026-12-29** sur toutes les pages, en français et en anglais, de 100 à 200 % et jusqu'à la plus petite fenêtre permise : aucun contrôle sans nom, aucun texte coupé, tout s'atteint avec Tab et l'élément choisi est toujours entouré. Mémoire de l'agent : elle grimpait lentement, et dépassait 7 Mo réservés après 8 minutes d'une charge extrême (un lancement toutes les 1,3 seconde, titres qui changent sans arrêt). Après correction, elle s'arrête à 5,3 Mo réservés et 3,5 Mo occupés, sans bouger de la 6e à la 11e minute, avec 0,005 % du processeur.
+
+**Reste à confirmer à l'usage** : la reprise du suivi après un vrai redémarrage, et la mémoire après 24 heures.
+
 ### Phase 7 : Installateur et version 1.0
 
-- [ ] Installateur Velopack sans droits administrateur, mises à jour par GitHub Releases
-- [ ] Décider si la fenêtre embarque .NET ou l'installe au besoin (l'agent natif n'en a pas besoin)
-- [ ] Désinstallation qui demande s'il faut garder les données
-- [ ] README final, en anglais, avec captures d'écran et données d'exemple
+- [x] Installateur Velopack sans droits administrateur, mises à jour par GitHub Releases
+- [x] Décider si la fenêtre embarque .NET ou l'installe au besoin : elle l'embarque (voir 1.9)
+- [x] Désinstallation qui demande s'il faut garder les données
+- [x] README en anglais, avec captures d'écran et données d'exemple
+- [ ] Au moment de publier : retirer l'avertissement « Work in progress » du README et y mettre le lien de téléchargement
 - [ ] Choix d'une licence par l'utilisateur
 
 **Réussite :** installer, mettre à jour et désinstaller fonctionnent sur un compte Windows neuf, et une mise à jour garde les données.
+
+**Vérifié le 2026-12-29**, dans un dossier d'essai de la machine de développement : installation en 2 secondes, mise à jour de 0.1.0 à 0.1.1 lancée depuis les réglages (5 secondes, données gardées, fenêtre rouverte), désinstallation avec les deux réponses. L'entrée de démarrage est retirée elle aussi. La recherche de mise à jour a interrogé le vrai GitHub, qui n'a encore aucune version à proposer.
+
+**Reste à faire** : la même chose sur un compte Windows neuf, puis avec une vraie version publiée sur GitHub. `release.yml` n'a jamais tourné.
 
 L'installateur ne sera pas signé, donc Windows affichera un avertissement SmartScreen au premier lancement. Un certificat de signature est payant; ne pas en prendre sans demander.
 

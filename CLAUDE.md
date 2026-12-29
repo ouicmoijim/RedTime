@@ -2,7 +2,7 @@
 
 Application Windows qui mesure le temps passé sur les jeux **et** les logiciels, y compris ce que Steam ne voit pas : jeux lancés dans un émulateur, Lightroom, Affinity, etc. Elle tourne en arrière-plan et s'ouvre pour montrer des statistiques.
 
-**État : étapes 1 à 4 construites** (suivi, émulateurs et classement, statistiques, bibliothèque et corrections, plus les groupes et l'anglais); il reste à l'utilisateur à faire les essais réels décrits dans le plan. RedTime reconnaît d'office une trentaine d'émulateurs, les jeux des principales boutiques et plus de cent logiciels. Les autres apps attendent dans « À classer ». L'ajout de temps et l'import Steam arrivent à l'étape 5. Le plan de réalisation est dans [docs/PLAN.md](docs/PLAN.md). Mettre cette ligne à jour à la fin de chaque phase.
+**État : tout est construit, étapes 0 à 7. Rien n'est encore publié.** L'installateur, les mises à jour et la désinstallation ont été essayés sur la machine de développement, jamais depuis une vraie version sur GitHub. Il reste à l'utilisateur à faire les essais réels de [docs/essais.md](docs/essais.md), à choisir une licence et à publier la version 1.0. RedTime reconnaît d'office une trentaine d'émulateurs, les jeux des principales boutiques et plus de cent logiciels. Les autres apps attendent dans « À classer ». Le plan de réalisation est dans [docs/PLAN.md](docs/PLAN.md). Mettre cette ligne à jour à la fin de chaque phase.
 
 ## Pourquoi ce projet existe
 
@@ -27,6 +27,8 @@ Le projet est né d'un besoin personnel, mais il est public : il doit servir à 
 | **Temps actif** | La fenêtre est au premier plan. Pour un logiciel, il faut aussi une activité clavier/souris récente. |
 | **Entrée manuelle** | Temps ajouté par l'utilisateur ou importé de Steam. Datée, étalée sur une période, ou non datée. |
 | **À classer** | App détectée mais pas encore acceptée ni ignorée par l'utilisateur. Elle y arrive après une minute **au premier plan**. |
+| **Garder / retirer** | Touches **K** (Keep) et **L** (Loose) sur l'app pointée. Une app retirée n'est plus comptée, mais son temps est gardé et **K** le ramène. |
+| **Effacer** | Retirer une app et supprimer son temps pour de bon. Seulement depuis sa fiche, après confirmation. |
 | **Groupe** | Des apps rangées ensemble par l'utilisateur. Une app peut être dans plusieurs groupes. |
 | **Fusion** | Deux apps qui n'en font plus qu'une, avec la somme de leurs temps. Sans retour possible. |
 
@@ -42,6 +44,8 @@ Ces règles définissent le produit. Ne pas les changer sans l'accord de l'utili
 - **Le total est la somme des apps.** Deux apps ouvertes en même temps comptent toutes les deux, comme sur Steam.
 - **Une app dans deux groupes compte dans les deux.** La somme des groupes peut donc dépasser le total.
 - **Un import Steam se remplace, il ne s'additionne pas.** Réimporter ne doit jamais doubler les heures.
+- **Une app retirée n'est ni comptée ni enregistrée** tant qu'elle l'est. Son temps d'avant revient avec elle.
+- **Une pause demandée arrête tout** jusqu'à la reprise, ou jusqu'au prochain démarrage de RedTime : une pause oubliée ferait perdre des jours.
 - **Une session coupée par un plantage** se termine au dernier battement enregistré, jamais à l'heure du redémarrage.
 
 ## Pile technique
@@ -54,7 +58,7 @@ Ces règles définissent le produit. Ne pas les changer sans l'accord de l'utili
 | Données | SQLite (Microsoft.Data.Sqlite), SQL direct sans ORM |
 | Appels Windows | CsWin32 (génère les P/Invoke), `allowMarshaling: false` |
 | Tests | xUnit v3 |
-| Installateur et mises à jour | Velopack + GitHub Releases |
+| Installateur et mises à jour | Velopack + GitHub Releases. La fenêtre embarque .NET : l'installer à part demanderait les droits administrateur |
 
 Rester sur .NET 10 et les paquets `Microsoft.*` en **10.0.x**. NuGet propose déjà la version 11, qui n'est pas LTS.
 
@@ -69,6 +73,10 @@ RedTime reste ouverte pendant les jeux : consommer peu est une exigence du produ
 | Un seul programme avec WPF-UI et LiveCharts2 (plan d'origine) | 68,5 Mo |
 | Un seul programme WPF sans bibliothèque | 18 à 22 Mo |
 | **Agent natif séparé (retenu)** | **2,3 Mo**, 0 ms de processeur sur 25 s |
+
+Avec tout ce qui a été ajouté jusqu'à l'étape 7, l'agent occupe **3,1 Mo** au repos (4,9 Mo réservés auprès de Windows), 16 ms de processeur sur 20 s. Sous une charge extrême, 3,5 Mo (5,3 Mo réservés). Mesuré le 2026-12-29.
+
+Il y a deux façons de mesurer, à ne pas mélanger : la mémoire **occupée** (`WorkingSetPrivate`, celle du Gestionnaire des tâches), qui sert pour la limite, et la mémoire **réservée** (`PrivateBytes`), qui sert à voir si elle grimpe avec le temps.
 
 Limites à respecter, à remesurer à la fin de chaque étape : **agent sous 5 Mo de RAM privée et sous 0,1 % du processeur**, aucune écriture sur le disque quand rien n'est suivi.
 
@@ -107,11 +115,14 @@ tools/SampleData.cs                    Cinq ans de données inventées, pour le 
 
 Dépendances permises : `Agent → Platform → Core` et `App → Platform → Core`. `Agent` et `App` ne se référencent pas. `Core` ne dépend de rien, ce qui permet de tester tout le comptage avec une horloge simulée.
 
-**Échanges.** Chaque programme a une fenêtre invisible au nom connu, et l'autre lui poste un message (`InstanceSignal`). Les données passent par la base SQLite en mode WAL : l'agent écrit les sessions, la fenêtre écrit les réglages, le classement des apps et les groupes, puis le signale (`ConfigChanged`). La fenêtre peut aussi corriger une session, seulement si elle est terminée.
+**Échanges.** Chaque programme a une fenêtre invisible au nom connu, et l'autre lui poste un message (`InstanceSignal`). Les données passent par la base SQLite en mode WAL : l'agent écrit les sessions, la fenêtre écrit les réglages, le classement des apps, les groupes et le temps ajouté, puis le signale (`ConfigChanged`). La fenêtre peut aussi corriger une session, seulement si elle est terminée.
 
 - Lancer `RedTime.exe` une seconde fois ramène la fenêtre du premier.
 - Fermer la fenêtre ne quitte pas RedTime. « Éteindre », dans le menu de l'icône ou sous le bouton d'alimentation de la fenêtre, arrête les deux programmes.
 - La fenêtre lancée seule démarre l'agent.
+- Une mise à jour se fait depuis les réglages : la fenêtre télécharge, arrête l'agent, attend qu'il ait tout enregistré, puis laisse Velopack remplacer les fichiers et relancer RedTime.
+- L'installateur lance `RedTime.exe` avec `--veloapp-…`. L'agent y répond lui-même (`Installation.cs`), sans charger Velopack. À la désinstallation, une copie de l'agent dans `%TEMP%` demande s'il faut garder les données (`--farewell`).
+- Une restauration se fait quand plus rien n'a la base ouverte : la fenêtre note la copie choisie, l'agent ferme tout, remplace la base, puis repart (`InstanceCommand.Restore`).
 
 Trajet d'une mesure :
 
@@ -129,7 +140,9 @@ Vérifiés sur la machine cible le 2026-12-28, sauf mention contraire.
 - **Le titre de Fritchii suit le même format que celui de yuzu.** Il est fait de morceaux séparés par `|`, dont le nombre change avec les versions : chercher `Jeu (64-bit)`, jamais une position.
 - **Un même émulateur peut être installé en plusieurs copies**, une par dossier de jeu. Le reconnaître par **nom d'exécutable**, jamais par chemin complet.
 - **Affinity est une app du Microsoft Store (MSIX).** Son chemin contient le numéro de version et change à chaque mise à jour. L'identifier par *package family name* : `Canva.Affinity_8a0j1tnjnt4a4`.
-- **Steam garde les temps de jeu en local** dans `userdata/<id>/config/localconfig.vdf` (clés `Playtime` et `LastPlayed`). Aucune clé d'API requise. Fichier en lecture seule pour nous.
+- **Steam garde les temps de jeu en local** dans `userdata/<id>/config/localconfig.vdf` (clé `Playtime`, en minutes). Aucune clé d'API requise. Fichier en lecture seule pour nous. Steam ne l'écrit pas aussitôt : il peut être en retard tant que Steam est ouvert.
+- **Les noms des jeux Steam** sont dans `appcache/appinfo/appinfo_XX.vdf`, un format binaire : index, table de textes, puis une fiche par titre précédée d'une empreinte de 20 octets. Une entrée de l'index peut être plus longue que les autres : la suivante se retrouve par la position annoncée des données. Voir `SteamAppInfo`.
+- **SQLite ne met en minuscules que les lettres sans accent.** Pour comparer des noms, le faire en C# (`OrdinalIgnoreCase`).
 - **MATLAB a deux exécutables** : `MATLAB.exe` (calcul et fenêtre principale) et `MATLABWindow.exe` (autres fenêtres). `MathWorksServiceHost` tourne en permanence, même sans MATLAB : ne pas le suivre.
 - **Le PID 0 veut dire deux choses** : aucune fenêtre au premier plan, et le processus inactif de Windows. Ne jamais l'associer à une app.
 - **Un PID est réutilisé par Windows.** `ProcessTable` garde un accès ouvert sur chaque processus suivi, ce qui réserve son numéro et donne son heure de fin exacte.
@@ -139,6 +152,10 @@ Vérifiés sur la machine cible le 2026-12-28, sauf mention contraire.
 - **L'automatisation de Windows (UIA) attend 2 secondes à chaque clic simulé** sur un bureau séparé. Ne pas y voir une lenteur de RedTime : mesurer un affichage avec une touche postée et une capture.
 - **Données de développement.** Lancée depuis l'app de bureau Claude, RedTime verrait une copie privée de `%LOCALAPPDATA%` et du registre `HKCU`. En développement, toujours passer `--data-dir .devdata`. Deux dossiers différents donnent deux instances indépendantes. Faire tester le démarrage automatique par l'utilisateur depuis son propre terminal.
 - **La compilation native appelle les outils C++ de Visual Studio**, qui cherchent `vswhere.exe` dans le PATH. `build/publish.ps1` l'ajoute.
+- **L'identifiant Velopack est `RedTimeApp`, jamais `RedTime`.** Velopack s'installe dans `%LOCALAPPDATA%\<identifiant>` et efface tout ce dossier à la désinstallation, alors que les données sont dans `%LOCALAPPDATA%\RedTime`.
+- **Velopack tue tout ce qui tourne dans le dossier d'installation.** Tout programme qui doit survivre à une désinstallation tourne ailleurs.
+- **.NET attend longtemps avant de libérer la mémoire.** Son seuil dépend du cache du processeur : jusqu'à 20 Mo sur un modèle récent. L'agent montait donc peu à peu pendant les longues parties. `System.GC.Gen0MaxBudget`, dans `RedTime.Agent.csproj`, le fixe à 256 Ko. Une mesure de 30 secondes ne montre pas ce genre de défaut.
+- **L'heure des fichiers avance par bonds.** Deux écritures de suite portent souvent la même date : une égalité ne prouve pas que rien n'a changé.
 - **Le compilateur natif fourni avec le SDK 10.0.300 a une faille connue** (GHSA-p3jp-9v83-76w9). `RedTime.Agent.csproj` force une version corrigée.
 
 ## Interdits
@@ -147,7 +164,7 @@ Vérifiés sur la machine cible le 2026-12-28, sauf mention contraire.
 - **Ne jamais demander les droits administrateur.**
 - **Ne jamais écrire dans les fichiers de Steam.**
 - **Ne jamais enregistrer le titre des fenêtres** hors émulateurs : il peut contenir un nom de document ou de contact. Pour un émulateur, garder seulement le nom du jeu extrait.
-- **Aucune donnée ne quitte l'ordinateur** sans une action explicite de l'utilisateur.
+- **Aucune donnée ne quitte l'ordinateur** sans une action explicite de l'utilisateur. Chercher une mise à jour se fait sur un clic, ou à l'ouverture de la fenêtre si l'utilisateur l'a demandé dans les réglages.
 - **Ne jamais commiter** de base de données, de journal ou de donnée personnelle : le dépôt est public.
 
 ## Conventions
@@ -170,7 +187,12 @@ dotnet run --project src/RedTime.Agent -- --data-dir .devdata
 dotnet run tools/SampleData.cs -- .devdata   # données inventées, dans un dossier sans base
 ./build/publish.ps1               # version finale dans artifacts/RedTime, agent natif compris
 ./build/publish.ps1 -Name Essai   # à part, quand l'utilisateur se sert de artifacts/RedTime
+./build/package.ps1               # installateur dans Releases, sans rien publier
 ```
+
+**Publier une version.** Changer `Version` dans `Directory.Build.props`, puis pousser un tag `v` suivi de ce numéro. GitHub fabrique l'installateur et prépare une version **en brouillon** : seul l'utilisateur la rend publique.
+
+**Essayer une mise à jour sans GitHub.** `REDTIME_UPDATE_SOURCE` remplace GitHub par un dossier d'installateurs, et `REDTIME_DATA_DIR` remplace `--data-dir` quand c'est l'installateur qui lance RedTime.
 
 Publier depuis PowerShell : Git Bash perd la variable `ProgramFiles(x86)`, et la compilation native échoue. Mesurer les ressources seulement sur la version publiée.
 

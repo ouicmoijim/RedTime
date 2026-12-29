@@ -12,6 +12,9 @@ public static class Format
 
     public static CultureInfo Culture => Language.IsFrench ? s_french : s_english;
 
+    /// <summary>Premier jour de la semaine, choisi dans les réglages.</summary>
+    public static DayOfWeek WeekStart { get; set; } = DayOfWeek.Monday;
+
     public static DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
 
     /// <summary>Remplit les « {0} » d'un texte de <see cref="Strings"/>.</summary>
@@ -58,6 +61,10 @@ public static class Format
             _ => Text(Strings.UsedOn, ShortDay(day)),
         };
     }
+
+    /// <summary>Dernière utilisation. Un jeu importé et jamais relancé n'en a pas, mais il a du temps.</summary>
+    public static string Use(DateTimeOffset? lastUsed, TimeSpan added) =>
+        lastUsed is null && added > TimeSpan.Zero ? Strings.AddedTitle : LastUsed(lastUsed);
 
     public static string Period(Period period) => period.Kind switch
     {
@@ -119,6 +126,9 @@ public static class Format
     public static string Percent(double share) => share is > 0 and < 0.01
         ? (Language.IsFrench ? "< 1 %" : "<1%")
         : share.ToString("P0", Culture);
+
+    /// <summary>« Lundi ».</summary>
+    public static string DayName(DayOfWeek day) => Capital(Culture.DateTimeFormat.GetDayName(day));
 
     public static string Capital(string text) => text.Length == 0 ? text : char.ToUpper(text[0], Culture) + text[1..];
 

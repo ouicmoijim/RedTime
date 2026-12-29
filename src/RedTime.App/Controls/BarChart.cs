@@ -15,6 +15,13 @@ namespace RedTime.App.Controls;
 public sealed record ChartBar(string Label, string Title, TimeSpan Games, TimeSpan Software, Action? Open)
 {
     public TimeSpan Total => Games + Software;
+
+    /// <summary>Parts ajoutées à la main ou importées, comprises dans les deux durées. Elles sont rayées.</summary>
+    public TimeSpan AddedGames { get; init; }
+
+    public TimeSpan AddedSoftware { get; init; }
+
+    public TimeSpan Added => AddedGames + AddedSoftware;
 }
 
 /// <summary>
@@ -144,7 +151,7 @@ public sealed class BarChart : FrameworkElement
             drawingContext.DrawLine(line, new Point(left, y - (pixel / 2)), new Point(left + width, y - (pixel / 2)));
             if (value > 0)
             {
-                var text = Text(AxisText(value), "TextSoft");
+                var text = Text(DurationText.Axis(value), "TextSoft");
                 drawingContext.DrawText(text, new Point(left - 10 - text.Width, y - (text.Height / 2)));
             }
         }
@@ -177,14 +184,8 @@ public sealed class BarChart : FrameworkElement
 
     private static string Describe(ChartBar bar) =>
         $"{bar.Title} : {DurationText.Compact(bar.Total)}, {Strings.Games} {DurationText.Compact(bar.Games)}, "
-        + $"{Strings.Software} {DurationText.Compact(bar.Software)}";
-
-    private static string AxisText(int seconds) => seconds switch
-    {
-        >= 3600 => string.Create(CultureInfo.InvariantCulture, $"{seconds / 3600} h"),
-        >= 60 => string.Create(CultureInfo.InvariantCulture, $"{seconds / 60} min"),
-        _ => string.Create(CultureInfo.InvariantCulture, $"{seconds} s"),
-    };
+        + $"{Strings.Software} {DurationText.Compact(bar.Software)}"
+        + (bar.Added > TimeSpan.Zero ? $", {Format.Text(Strings.AddedPart, DurationText.Compact(bar.Added))}" : string.Empty);
 
     private void OnBarsChanged()
     {
@@ -221,7 +222,15 @@ public sealed class BarChart : FrameworkElement
         step = Array.Find(s_steps, s => max / s <= 5);
         step = step == 0 ? s_steps[^1] : step;
         top = (int)Math.Ceiling(max / step) * step;
-        var left = Math.Ceiling(Text(AxisText(top), "TextSoft").Width) + 12;
+
+        // Le plus long n'est pas toujours celui du haut : « 1 h 30 » sous « 2 h ».
+        var widest = 0.0;
+        for (var value = step; value <= top; value += step)
+        {
+            widest = Math.Max(widest, Text(DurationText.Axis(value), "TextSoft").Width);
+        }
+
+        var left = Math.Ceiling(widest) + 12;
         return (left, Math.Max(1, ActualWidth - left), Math.Max(1, ActualHeight - LabelHeight - TopSpace));
     }
 
@@ -232,13 +241,26 @@ public sealed class BarChart : FrameworkElement
         var software = Scale(bar.Software);
         if (games > 0)
         {
-            context.DrawGeometry((Brush)FindResource("RedMark"), null, Shape(bottom, games, isTop: software == 0));
+            Draw("RedMark", Shape(bottom, games, isTop: software == 0), bar.AddedGames / bar.Games);
         }
 
         if (software > 0)
         {
             var offset = games > 0 ? games + Gap : 0;
-            context.DrawGeometry((Brush)FindResource("BlueMark"), null, Shape(bottom - offset, Math.Max(1, software - (games > 0 ? Gap : 0)), isTop: true));
+            Draw("BlueMark", Shape(bottom - offset, Math.Max(1, software - (games > 0 ? Gap : 0)), isTop: true), bar.AddedSoftware / bar.Software);
+        }
+
+        // Le temps ajouté est rayé, en haut de sa couleur.
+        void Draw(string brush, Geometry shape, double added)
+        {
+            context.DrawGeometry((Brush)FindResource(brush), null, shape);
+            if (added > 0)
+            {
+                var area = shape.Bounds;
+                context.PushClip(new RectangleGeometry(area with { Height = Math.Min(area.Height, area.Height * added) }));
+                context.DrawGeometry((Brush)FindResource("Hatch"), null, shape);
+                context.Pop();
+            }
         }
 
         // Une minute dans une année se voit encore.
@@ -276,6 +298,11 @@ public sealed class BarChart : FrameworkElement
         {
             lines.Add(("RedMark", Text(Strings.Games, "Text"), Text(DurationText.Compact(bar.Games), "Text")));
             lines.Add(("BlueMark", Text(Strings.Software, "Text"), Text(DurationText.Compact(bar.Software), "Text")));
+        }
+
+        if (bar.Added > TimeSpan.Zero)
+        {
+            lines.Add((null, Text(Strings.AddedTile, "TextSoft"), Text(DurationText.Compact(bar.Added), "TextSoft")));
         }
 
         var width = (Padding * 2) + lines.Max(l => l.Value is null ? l.Name.Width : 14 + l.Name.Width + 18 + l.Value.Width);

@@ -33,6 +33,13 @@
       <pages:SessionList ItemsSource="{Binding Sessions}" />
       <TextBlock Style="{StaticResource Soft}" FontSize="13" Text="{Binding LimitNote}" Margin="0,8,0,0" Visibility="{Binding LimitNote, Converter={StaticResource ShowIfAny}}" />
 
+      <StackPanel Visibility="{Binding CanCount, Converter={StaticResource ShowIf}}" Margin="0,34,0,0">
+        <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static app:Strings.AddedTitle}" />
+        <TextBlock Style="{StaticResource Hint}" Text="{x:Static app:Strings.AddedHelp}" Margin="0,4,0,12" />
+        <pages:AddedList ItemsSource="{Binding Added}" />
+        <Button Click="OnAddTime" Content="{x:Static app:Strings.AddTime}" Style="{StaticResource OutlineButton}" HorizontalAlignment="Left" Margin="0,4,0,0" />
+      </StackPanel>
+
       <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static app:Strings.NavGroups}" Margin="0,38,0,10" />
       <WrapPanel>
         <ItemsControl ItemsSource="{Binding Groups}" Focusable="False">
@@ -53,11 +60,11 @@
       <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static app:Strings.AppSettings}" Margin="0,30,0,12" />
       <Border Style="{StaticResource Card}" Padding="22,6">
         <StackPanel>
-          <DockPanel Margin="0,14">
-            <ListBox DockPanel.Dock="Right" Style="{StaticResource Segments}" ItemsSource="{Binding Kinds}" SelectedValuePath="Value" SelectedValue="{Binding Kind}"
-                     AutomationProperties.Name="{x:Static app:Strings.KindTitle}" />
+          <c:SideBySide MinMain="50" Margin="0,14">
             <TextBlock Text="{x:Static app:Strings.KindTitle}" VerticalAlignment="Center" />
-          </DockPanel>
+            <ListBox Style="{StaticResource Segments}" ItemsSource="{Binding Kinds}" SelectedValuePath="Value" SelectedValue="{Binding Kind}"
+                     AutomationProperties.Name="{x:Static app:Strings.KindTitle}" />
+          </c:SideBySide>
 
           <Border Style="{StaticResource SettingLine}" Visibility="{Binding CanCount, Converter={StaticResource ShowIf}}">
             <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding OnlyWhenUsed}" AutomationProperties.Name="{x:Static app:Strings.CountWhenUsed}">
@@ -79,23 +86,23 @@
           </Border>
 
           <Border Style="{StaticResource SettingLine}" Visibility="{Binding CanCount, Converter={StaticResource ShowIf}}">
-            <DockPanel>
-              <Button DockPanel.Dock="Right" Click="OnMerge" Content="{x:Static app:Strings.MergeButton}" Style="{StaticResource OutlineButton}" VerticalAlignment="Center" Margin="20,0,0,0" />
+            <c:SideBySide>
               <StackPanel>
                 <TextBlock Text="{x:Static app:Strings.MergeTitle}" TextWrapping="Wrap" />
                 <TextBlock Text="{x:Static app:Strings.MergeHelp}" Style="{StaticResource Hint}" />
               </StackPanel>
-            </DockPanel>
+              <Button Click="OnMerge" Content="{x:Static app:Strings.MergeButton}" Style="{StaticResource OutlineButton}" VerticalAlignment="Center" />
+            </c:SideBySide>
           </Border>
 
           <Border Style="{StaticResource SettingLine}">
-            <DockPanel>
-              <Button DockPanel.Dock="Right" Click="OnIgnore" Content="{x:Static app:Strings.IgnoreButton}" Style="{StaticResource OutlineButton}" VerticalAlignment="Center" Margin="20,0,0,0" />
+            <c:SideBySide>
               <StackPanel>
                 <TextBlock Text="{x:Static app:Strings.IgnoreTitle}" TextWrapping="Wrap" />
                 <TextBlock Text="{x:Static app:Strings.IgnoreHelp}" Style="{StaticResource Hint}" />
               </StackPanel>
-            </DockPanel>
+              <Button Click="OnIgnore" Content="{x:Static app:Strings.IgnoreButton}" Style="{StaticResource OutlineButton}" VerticalAlignment="Center" />
+            </c:SideBySide>
           </Border>
         </StackPanel>
       </Border>

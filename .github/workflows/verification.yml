@@ -24,5 +24,5 @@ jobs:
         run: dotnet build -c Release
       - name: Tester
         run: dotnet test -c Release --no-build
-      - name: Publier l'agent natif et la fenêtre
-        run: ./build/publish.ps1
+      - name: Fabriquer l'installateur
+        run: ./build/package.ps1

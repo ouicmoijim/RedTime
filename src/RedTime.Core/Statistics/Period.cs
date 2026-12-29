@@ -15,19 +15,24 @@ public sealed record Period(PeriodKind Kind, DateOnly First, DateOnly Last)
 {
     public int Days => Last.DayNumber - First.DayNumber + 1;
 
-    /// <summary>Le jour, la semaine (qui commence le lundi), le mois ou l'année où tombe <paramref name="day"/>.</summary>
-    public static Period Containing(PeriodKind kind, DateOnly day)
+    /// <summary>Le jour, la semaine, le mois ou l'année où tombe <paramref name="day"/>.</summary>
+    /// <param name="weekStart">Premier jour de la semaine, au choix de l'utilisateur.</param>
+    public static Period Containing(PeriodKind kind, DateOnly day, DayOfWeek weekStart = DayOfWeek.Monday)
     {
         var first = kind switch
         {
             PeriodKind.Day => day,
-            PeriodKind.Week => day.AddDays(-(((int)day.DayOfWeek + 6) % 7)),
+            PeriodKind.Week => WeekOf(day, weekStart),
             PeriodKind.Month => new DateOnly(day.Year, day.Month, 1),
             PeriodKind.Year => new DateOnly(day.Year, 1, 1),
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
         return new Period(kind, first, Move(kind, first, 1, 1).AddDays(-1));
     }
+
+    /// <summary>Premier jour de la semaine où tombe <paramref name="day"/>.</summary>
+    public static DateOnly WeekOf(DateOnly day, DayOfWeek weekStart) =>
+        day.AddDays(-(((int)day.DayOfWeek - (int)weekStart + 7) % 7));
 
     /// <summary>La période suivante (1) ou précédente (-1), de même nature.</summary>
     public Period Shift(int by)

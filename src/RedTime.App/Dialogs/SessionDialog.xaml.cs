@@ -69,7 +69,7 @@ public partial class SessionDialog : DialogWindow
     [GeneratedRegex(@"^\s*(?<hour>\d{1,2})(\s*[:hH]\s*(?<minute>\d{2})?)?\s*(?<half>[aApP])?\.?[mM]?\.?\s*$", RegexOptions.CultureInvariant)]
     private static partial Regex TimePattern();
 
-    private static string Input(DateTimeOffset utc) =>
+    internal static string Input(DateTimeOffset utc) =>
         utc.LocalDateTime.ToString(Core.Language.IsFrench ? "HH:mm" : "h:mm tt", CultureInfo.InvariantCulture);
 
     // Une heure laissée telle quelle garde ses secondes.

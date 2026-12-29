@@ -30,6 +30,7 @@
                 <Button x:Name="BackgroundChoice" Click="OnBackground" Style="{StaticResource MenuButton}"
                         Content="{x:Static app:Strings.PowerBackground}" Tag="{x:Static app:Strings.PowerBackgroundText}"
                         AutomationProperties.HelpText="{x:Static app:Strings.PowerBackgroundText}" />
+                <Button x:Name="PauseChoice" Click="OnPause" Style="{StaticResource MenuButton}" />
                 <Button Click="OnPowerOff" Style="{StaticResource MenuButton}"
                         Content="{x:Static app:Strings.PowerOff}" Tag="{x:Static app:Strings.PowerOffText}"
                         AutomationProperties.HelpText="{x:Static app:Strings.PowerOffText}" />

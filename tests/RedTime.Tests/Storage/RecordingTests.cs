@@ -206,7 +206,7 @@ public sealed class RecordingTests : IDisposable
     {
         var editor = AddPending(out var app);
         Assert.Empty(Load(200));
-        Assert.Equal(new PendingApp(app.Id, "Studio", "studio.exe", TimeSpan.FromSeconds(100), TimeSpan.FromSeconds(40)), Assert.Single(editor.Pending()));
+        Assert.Equal(new PendingApp(app.Id, "Studio", AppKind.Software, "studio.exe", TimeSpan.FromSeconds(100), TimeSpan.FromSeconds(40)), Assert.Single(editor.Pending()));
 
         editor.Classify(app.Id, AppKind.Game, "Mon jeu");
 
@@ -221,14 +221,14 @@ public sealed class RecordingTests : IDisposable
         Save(new Simulation().Open(Simulation.Game).Run(100).Stop());
         var editor = AddPending(out var app);
 
-        editor.Ignore(app.Id);
+        editor.Erase(app.Id);
         _recorder.ApplyChoices();
 
         Assert.Equal(1L, Scalar("SELECT count(*) FROM sessions"));
         Assert.Equal(app.Id, Assert.Single(editor.List(AppStatus.Ignored)).Id);
         Assert.Equal(AppStatus.Ignored, new AppCatalog(_db).Find(MatcherType.Exe, "studio.exe")!.Status);
 
-        editor.ProposeAgain(app.Id);
+        editor.BringBack(app.Id);
         Assert.Equal(TimeSpan.Zero, Assert.Single(editor.Pending()).Open);
     }
 

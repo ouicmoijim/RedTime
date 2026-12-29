@@ -5,24 +5,51 @@
              Focusable="False">
   <UserControl.Resources>
     <DataTemplate x:Key="PendingCard">
-      <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+      <Border Margin="0,0,0,12" MouseEnter="OnLook" GotKeyboardFocus="OnLook">
+        <Border.Style>
+          <Style TargetType="Border" BasedOn="{StaticResource Card}">
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                <Setter Property="BorderBrush" Value="{StaticResource RedMark}" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </Border.Style>
         <StackPanel>
           <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{x:Static app:Strings.InboxNameLabel}" />
           <TextBlock Style="{StaticResource Soft}" Text="{Binding Details}" FontSize="13" Margin="0,8,0,14" />
           <WrapPanel>
-            <Button Content="{x:Static app:Strings.KindGame}" Click="OnGame" Margin="0,0,8,4" />
-            <Button Content="{x:Static app:Strings.KindSoftware}" Click="OnSoftware" Style="{StaticResource BlueButton}" Margin="0,0,8,4" />
+            <Button Click="OnGame" Margin="0,0,8,4" AutomationProperties.Name="{x:Static app:Strings.KindGame}">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{x:Static app:Strings.KindGame}" />
+                <Border Style="{StaticResource KeyCap}" Visibility="{Binding KeepsGame, Converter={StaticResource ShowIf}}"><TextBlock Text="K" /></Border>
+              </StackPanel>
+            </Button>
+            <Button Click="OnSoftware" Style="{StaticResource BlueButton}" Margin="0,0,8,4" AutomationProperties.Name="{x:Static app:Strings.KindSoftware}">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{x:Static app:Strings.KindSoftware}" />
+                <Border Style="{StaticResource KeyCap}" Visibility="{Binding KeepsSoftware, Converter={StaticResource ShowIf}}"><TextBlock Text="K" /></Border>
+              </StackPanel>
+            </Button>
             <Button Content="{x:Static app:Strings.KindEmulator}" Click="OnEmulator" Style="{StaticResource OutlineButton}" Margin="0,0,8,4" />
-            <Button Content="{x:Static app:Strings.InboxIgnore}" Click="OnIgnore" Style="{StaticResource QuietButton}" Margin="0,0,0,4" />
+            <Button Click="OnIgnore" Style="{StaticResource QuietButton}" Margin="0,0,0,4" AutomationProperties.Name="{x:Static app:Strings.InboxIgnore}">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{x:Static app:Strings.InboxIgnore}" />
+                <Border Style="{StaticResource KeyCap}" Visibility="{Binding IsCurrent, Converter={StaticResource ShowIf}}"><TextBlock Text="L" /></Border>
+              </StackPanel>
+            </Button>
           </WrapPanel>
         </StackPanel>
       </Border>
     </DataTemplate>
 
     <DataTemplate x:Key="IgnoredRow">
-      <DockPanel Margin="0,2">
-        <Button DockPanel.Dock="Right" Content="{x:Static app:Strings.InboxProposeAgain}" Click="OnProposeAgain" Style="{StaticResource QuietButton}" />
-        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+      <DockPanel Background="Transparent" Margin="0,3">
+        <Button DockPanel.Dock="Right" Content="{x:Static app:Strings.InboxProposeAgain}" Click="OnBringBack" Style="{StaticResource QuietButton}" AutomationProperties.Name="{Binding Spoken}" />
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+          <TextBlock Text="{Binding Details}" Foreground="{StaticResource TextSoft}" FontSize="13" Visibility="{Binding Details, Converter={StaticResource ShowIfAny}}" />
+        </StackPanel>
       </DockPanel>
     </DataTemplate>
   </UserControl.Resources>

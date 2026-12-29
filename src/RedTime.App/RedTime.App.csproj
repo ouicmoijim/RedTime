@@ -3,7 +3,11 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
-    <SelfContained>false</SelfContained>
+    <!-- L'installateur embarque .NET : l'installer à part demanderait les droits administrateur. -->
+    <SelfContained>$(EmbedDotnet)</SelfContained>
+    <SelfContained Condition="'$(SelfContained)' == ''">false</SelfContained>
+    <!-- Sinon, le SDK embarque la version avec laquelle il est sorti, sans les correctifs de sécurité parus depuis. -->
+    <RuntimeFrameworkVersion Condition="'$(SelfContained)' == 'true'">10.0.16</RuntimeFrameworkVersion>
     <UseWPF>true</UseWPF>
     <AssemblyName>RedTime.UI</AssemblyName>
     <AssemblyTitle>RedTime</AssemblyTitle>
@@ -22,6 +26,7 @@
   <ItemGroup>
     <ProjectReference Include="..\RedTime.Core\RedTime.Core.csproj" />
     <ProjectReference Include="..\RedTime.Platform\RedTime.Platform.csproj" />
+    <PackageReference Include="Velopack" />
   </ItemGroup>
 
   <!-- Utilisé par l'agent pour copier la fenêtre dans son sous-dossier « ui ». -->

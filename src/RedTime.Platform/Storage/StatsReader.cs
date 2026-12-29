@@ -11,6 +11,9 @@ namespace RedTime.Platform.Storage;
 /// </summary>
 public sealed class StatsReader(SqliteConnection connection)
 {
+    /// <summary>Colonnes attendues par <see cref="ReadManual"/>, pour une table <c>manual_entries</c> nommée <c>m</c>.</summary>
+    internal const string ManualColumns = "m.app_id, m.dating, m.seconds, m.start_utc, m.date_from, m.date_to";
+
     public StatsData Load(Interval range, DateTimeOffset now, CountingRules rules)
     {
         var apps = LoadApps();
@@ -23,8 +26,8 @@ public sealed class StatsReader(SqliteConnection connection)
         using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT (SELECT min(s.start_utc) FROM sessions s JOIN apps a ON a.id = s.app_id WHERE a.status = 'tracked'),
-                   (SELECT min(start_utc) FROM manual_entries WHERE dating = 'exact'),
-                   (SELECT min(date_from) FROM manual_entries WHERE dating = 'range')
+                   (SELECT min(m.start_utc) FROM manual_entries m JOIN apps a ON a.id = m.app_id WHERE a.status = 'tracked' AND m.dating = 'exact'),
+                   (SELECT min(m.date_from) FROM manual_entries m JOIN apps a ON a.id = m.app_id WHERE a.status = 'tracked' AND m.dating = 'range')
             """;
         using var reader = command.ExecuteReader();
         reader.Read();
@@ -107,25 +110,30 @@ public sealed class StatsReader(SqliteConnection connection)
     private List<ManualTime> LoadManual()
     {
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT app_id, dating, seconds, start_utc, date_from, date_to FROM manual_entries";
+        command.CommandText = $"SELECT {ManualColumns} FROM manual_entries m";
         using var reader = command.ExecuteReader();
         var result = new List<ManualTime>();
         while (reader.Read())
         {
-            var (appId, seconds) = (reader.GetInt64(0), reader.GetInt64(2));
-            result.Add(reader.GetString(1) switch
-            {
-                "exact" => new ManualTime(appId, ManualDating.Exact, seconds) { Start = reader.GetInt64(3) },
-                "range" => new ManualTime(appId, ManualDating.Range, seconds)
-                {
-                    From = Date(reader.GetString(4)),
-                    To = Date(reader.GetString(5)),
-                },
-                _ => new ManualTime(appId, ManualDating.Undated, seconds),
-            });
+            result.Add(ReadManual(reader, 0));
         }
 
         return result;
+    }
+
+    internal static ManualTime ReadManual(SqliteDataReader reader, int first)
+    {
+        var (appId, seconds) = (reader.GetInt64(first), reader.GetInt64(first + 2));
+        return reader.GetString(first + 1) switch
+        {
+            "exact" => new ManualTime(appId, ManualDating.Exact, seconds) { Start = reader.GetInt64(first + 3) },
+            "range" => new ManualTime(appId, ManualDating.Range, seconds)
+            {
+                From = Date(reader.GetString(first + 4)),
+                To = Date(reader.GetString(first + 5)),
+            },
+            _ => new ManualTime(appId, ManualDating.Undated, seconds),
+        };
     }
 
     private static SqliteDataReader Read(SqliteCommand command, Interval range)

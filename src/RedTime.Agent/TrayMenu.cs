@@ -11,6 +11,7 @@ internal enum TrayCommand
     None = 0,
     Open = 1,
     Quit = 2,
+    Pause = 3,
 }
 
 /// <summary>
@@ -33,17 +34,20 @@ internal sealed unsafe class TrayMenu : IDisposable
 
     private HFONT _font;
     private uint _dpi = 96;
+    private bool _isPaused;
 
     public TrayMenu(HWND owner) => _owner = owner;
 
-    public TrayCommand Show(int x, int y)
+    public TrayCommand Show(int x, int y, bool isPaused)
     {
+        _isPaused = isPaused;
         _dpi = PInvoke.GetDpiForWindow(_owner);
         _font = CreateMenuFont(_dpi);
         var menu = PInvoke.CreatePopupMenu();
         try
         {
             Append(menu, (int)TrayCommand.Open);
+            Append(menu, (int)TrayCommand.Pause);
             Append(menu, SeparatorId);
             Append(menu, (int)TrayCommand.Quit);
             PInvoke.SetMenuDefaultItem(menu, (uint)TrayCommand.Open, 0);
@@ -130,7 +134,7 @@ internal sealed unsafe class TrayMenu : IDisposable
         PInvoke.DeleteObject(_line);
     }
 
-    private static void Append(HMENU menu, int id)
+    private void Append(HMENU menu, int id)
     {
         // Draw affiche le texte; le menu le garde aussi pour les lecteurs d'écran.
         fixed (char* text = Label((uint)id))
@@ -147,14 +151,15 @@ internal sealed unsafe class TrayMenu : IDisposable
         }
     }
 
-    private static string Label(uint id) => (TrayCommand)id switch
+    private string Label(uint id) => (TrayCommand)id switch
     {
         TrayCommand.Open => Strings.MenuOpen,
+        TrayCommand.Pause => _isPaused ? Strings.MenuResume : Strings.MenuPause,
         TrayCommand.Quit => Strings.MenuQuit,
         _ => string.Empty,
     };
 
-    private static void DrawLabel(HDC dc, uint id, RECT* bounds, DRAW_TEXT_FORMAT extra)
+    private void DrawLabel(HDC dc, uint id, RECT* bounds, DRAW_TEXT_FORMAT extra)
     {
         var label = Label(id);
         fixed (char* text = label)

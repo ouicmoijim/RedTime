@@ -74,6 +74,9 @@ internal sealed unsafe class AgentWindow : IDisposable
         PInvoke.SetCoalescableTimer(_handle, ScanTimer, ScanIntervalMs, null, ScanToleranceMs);
     }
 
+    /// <summary>Copie à remettre en place une fois tout fermé, ou <c>null</c> si RedTime s'arrête pour de bon.</summary>
+    public string? RestoreFrom { get; private set; }
+
     public static void RunMessageLoop()
     {
         MSG message;
@@ -182,6 +185,7 @@ internal sealed unsafe class AgentWindow : IDisposable
 
     private void PrepareNext()
     {
+        _tray.SetTip(_tracking.IsPaused ? Strings.PausedTip : Strings.AppName);
         WatchTitles(_tracking.Emulators.ToList());
         if (_tracking.SettlesIn is { } delay)
         {
@@ -309,10 +313,14 @@ internal sealed unsafe class AgentWindow : IDisposable
             case PInvoke.WM_CONTEXTMENU:
                 var x = (short)(position.Value & 0xFFFF);
                 var y = (short)((position.Value >> 16) & 0xFFFF);
-                switch (_menu.Show(x, y))
+                switch (_menu.Show(x, y, _tracking.IsPaused))
                 {
                     case TrayCommand.Open:
                         _ui.Show();
+                        break;
+                    case TrayCommand.Pause:
+                        _tracking.TogglePause();
+                        PrepareNext();
                         break;
                     case TrayCommand.Quit:
                         PInvoke.PostQuitMessage(0);
@@ -340,6 +348,12 @@ internal sealed unsafe class AgentWindow : IDisposable
             case InstanceCommand.ConfigChanged:
                 _tracking.ReloadConfig();
                 PrepareNext();
+                break;
+
+            case InstanceCommand.Restore when _settings.GetRestoreFrom() is { } name:
+                _settings.SetRestoreFrom(null);
+                RestoreFrom = name;
+                PInvoke.PostQuitMessage(0);
                 break;
 
             case InstanceCommand.Quit:

@@ -1,5 +1,7 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -18,6 +20,10 @@ public partial class MainWindow : Window, INavigator
 
     // Fiches ouvertes par-dessus la page du menu, la dernière étant à l'écran.
     private readonly Stack<Page> _details = [];
+
+    // La souris a servi plus récemment que les flèches ou Tab.
+    private bool _isPointing;
+    private Point _pointer;
 
     /// <param name="reopen">Remplace cette fenêtre par une neuve, dans la langue choisie.</param>
     public MainWindow(AppServices services, Action reopen)
@@ -64,6 +70,9 @@ public partial class MainWindow : Window, INavigator
         if (WindowState != WindowState.Minimized)
         {
             RefreshPages();
+
+            // La pause a pu être changée depuis le menu de l'icône.
+            ShowAgentState();
         }
     }
 
@@ -136,6 +145,12 @@ public partial class MainWindow : Window, INavigator
         TitleBar.Paint(new WindowInteropHelper(this).Handle);
     }
 
+    protected override async void OnContentRendered(EventArgs e)
+    {
+        base.OnContentRendered(e);
+        await _services.Updates.CheckOnOpenAsync();
+    }
+
     protected override void OnActivated(EventArgs e)
     {
         base.OnActivated(e);
@@ -143,9 +158,20 @@ public partial class MainWindow : Window, INavigator
         RefreshPages();
 
         // Vérifié seulement quand l'utilisateur regarde la fenêtre, donc sans minuterie.
+        ShowAgentState();
+    }
+
+    private bool ShowAgentState()
+    {
         var running = InstanceSignal.IsRunning(InstanceRole.Agent, _services.Folder.InstanceId);
-        AgentDot.Fill = (Brush)FindResource(running ? "Green" : "TextSoft");
-        AgentState.Text = running ? Strings.AgentRunning : Strings.AgentStopped;
+        var paused = running && _services.Settings.IsPaused();
+        AgentDot.Fill = (Brush)FindResource(paused ? "RedMark" : running ? "Green" : "TextSoft");
+        AgentState.Text = paused ? Strings.AgentPaused : running ? Strings.AgentRunning : Strings.AgentStopped;
+        PauseChoice.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
+        PauseChoice.Content = paused ? Strings.PauseEnd : Strings.PauseStart;
+        PauseChoice.Tag = paused ? Strings.PauseEndText : Strings.PauseStartText;
+        AutomationProperties.SetHelpText(PauseChoice, (string)PauseChoice.Tag);
+        return paused;
     }
 
     protected override void OnPreviewKeyDown(KeyEventArgs e)
@@ -156,15 +182,90 @@ public partial class MainWindow : Window, INavigator
             GoBack();
             e.Handled = true;
         }
+
+        if (e.Key is Key.Tab or Key.Up or Key.Down or Key.Left or Key.Right)
+        {
+            _isPointing = false;
+        }
+
+        if (e.Key == Key.Enter && LeaveTextBox())
+        {
+            e.Handled = true;
+        }
+
+        // K et L sans autre touche, et jamais pendant qu'on écrit ou qu'un menu est ouvert.
+        if (e.Key is Key.K or Key.L && Keyboard.Modifiers == ModifierKeys.None && !PowerMenu.IsOpen
+            && Keyboard.FocusedElement is not (TextBoxBase or ComboBoxItem or ComboBox { IsDropDownOpen: true }))
+        {
+            e.Handled = true;
+
+            // Une touche tenue enfoncée ne doit pas vider toute la liste.
+            if (!e.IsRepeat)
+            {
+                Sort(keep: e.Key == Key.K);
+            }
+        }
+    }
+
+    protected override void OnPreviewMouseMove(MouseEventArgs e)
+    {
+        base.OnPreviewMouseMove(e);
+
+        // WPF annonce aussi un mouvement quand la page change sous une souris immobile.
+        var at = e.GetPosition(this);
+        _isPointing |= at != _pointer;
+        _pointer = at;
     }
 
     protected override void OnMouseDown(MouseButtonEventArgs e)
     {
         base.OnMouseDown(e);
+
+        // Un clic à côté, sur rien d'utile, sort de la case où on écrivait.
+        LeaveTextBox();
         if (e.ChangedButton == MouseButton.XButton1)
         {
             GoBack();
         }
+    }
+
+    /// <summary>Après une recherche ou un nouveau nom, K et L doivent agir sur les apps au lieu d'écrire.</summary>
+    private static bool LeaveTextBox() =>
+        Keyboard.FocusedElement is TextBox box && box.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
+
+    /// <summary>Garde ou retire l'app sous la souris, sinon celle choisie au clavier, sinon celle de la page.</summary>
+    private void Sort(bool keep)
+    {
+        var item = (_isPointing ? AppAt(Mouse.DirectlyOver) : null) ?? AppAt(Keyboard.FocusedElement);
+        if (item is { } appId)
+        {
+            if (keep)
+            {
+                _services.Corrections.Keep(appId);
+            }
+            else
+            {
+                _services.Corrections.Loose(appId);
+            }
+        }
+        else if (!(keep ? Current.Keep() : Current.Loose()))
+        {
+            _services.Corrections.Tell(Strings.KeysNoApp);
+        }
+    }
+
+    private static long? AppAt(object? element)
+    {
+        for (var at = element as DependencyObject; at is not null;
+            at = at is Visual ? VisualTreeHelper.GetParent(at) : LogicalTreeHelper.GetParent(at))
+        {
+            if (at is FrameworkElement { DataContext: IAppItem { AppId: { } id } })
+            {
+                return id;
+            }
+        }
+
+        return null;
     }
 
     private void Open(Page page)
@@ -243,7 +344,20 @@ public partial class MainWindow : Window, INavigator
 
     private void OnDismiss(object sender, RoutedEventArgs e) => _services.Corrections.Dismiss();
 
-    private void OnPower(object sender, RoutedEventArgs e) => PowerMenu.IsOpen = true;
+    private void OnPower(object sender, RoutedEventArgs e)
+    {
+        ShowAgentState();
+        PowerMenu.IsOpen = true;
+    }
+
+    private void OnPause(object sender, RoutedEventArgs e)
+    {
+        _services.Settings.SetPaused(!_services.Settings.IsPaused());
+        _services.NotifyConfigChanged();
+        PowerMenu.IsOpen = false;
+        PowerButton.Focus();
+        _services.Corrections.Tell(ShowAgentState() ? Strings.PausedMessage : Strings.ResumedMessage);
+    }
 
     private void OnPowerMenuOpened(object? sender, EventArgs e)
     {

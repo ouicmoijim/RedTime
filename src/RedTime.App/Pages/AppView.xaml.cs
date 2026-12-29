@@ -13,6 +13,8 @@ public partial class AppView : UserControl
 
     private void OnRename(object sender, RoutedEventArgs e) => Model.Rename();
 
+    private void OnAddTime(object sender, RoutedEventArgs e) => Model.AddTime();
+
     private void OnNewGroup(object sender, RoutedEventArgs e) => Model.AddToNewGroup();
 
     private void OnMerge(object sender, RoutedEventArgs e) => Model.Merge();

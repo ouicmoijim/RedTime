@@ -1,4 +1,5 @@
 using RedTime.Platform;
+using RedTime.Platform.Storage;
 
 namespace RedTime.Tests;
 
@@ -12,6 +13,49 @@ public class PlatformTests
 
         Assert.Equal(path, DataFolder.Open(path).Path);
         Assert.True(Directory.Exists(path));
+    }
+
+    [Fact]
+    public void Tout_supprimer_ne_touche_pas_aux_fichiers_des_autres()
+    {
+        using var temp = new TempFolder();
+        var folder = DataFolder.Open(temp.File("donnees"));
+        Fill(folder);
+        folder.Erase();
+        Assert.False(Directory.Exists(folder.Path));
+
+        // Le dossier contient aussi autre chose : il reste, avec ce qui n'est pas à RedTime.
+        folder = DataFolder.Open(folder.Path);
+        Fill(folder);
+        var photo = Path.Combine(folder.Path, "photo.jpg");
+        File.WriteAllText(photo, "à moi");
+        folder.Erase();
+        Assert.Equal([photo], Directory.EnumerateFileSystemEntries(folder.Path));
+
+        static void Fill(DataFolder folder)
+        {
+            using (var db = Database.Open(folder.DatabasePath))
+            {
+                Assert.True(Backups.MakeDaily(db, folder.DatabasePath, new DateOnly(2026, 12, 29)));
+            }
+
+            new ErrorLog(folder.LogDirectory, "test").Write("Contexte");
+            Directory.CreateDirectory(folder.IconDirectory);
+            File.WriteAllText(Path.Combine(folder.IconDirectory, "1.png"), string.Empty);
+        }
+    }
+
+    [Fact]
+    public void Une_base_ouverte_ailleurs_n_est_pas_supprimee_a_moitie()
+    {
+        using var temp = new TempFolder();
+        var folder = DataFolder.Open(temp.Path);
+        using var db = Database.Open(folder.DatabasePath);
+        Backups.MakeDaily(db, folder.DatabasePath, new DateOnly(2026, 12, 29));
+
+        Assert.ThrowsAny<IOException>(folder.Erase);
+        Assert.True(File.Exists(folder.DatabasePath));
+        Assert.Single(Backups.List(folder.DatabasePath));
     }
 
     [Fact]

@@ -6,9 +6,12 @@ using RedTime.Core.Statistics;
 namespace RedTime.App.Pages;
 
 /// <summary>Une app ou un groupe, avec son temps et sa part.</summary>
-public sealed class RankRow(string key, Action open) : ObservableModel
+public sealed class RankRow(string key, long? appId, Action open) : ObservableModel, IAppItem
 {
     public string Key => key;
+
+    /// <summary><c>null</c> pour un groupe.</summary>
+    public long? AppId => appId;
 
     public string Name { get; private set; } = string.Empty;
 
@@ -38,7 +41,7 @@ public sealed class RankRow(string key, Action open) : ObservableModel
             apps,
             r => r.Key,
             a => $"a{a.App.Id}",
-            a => new RankRow($"a{a.App.Id}", () => services.Navigator.OpenApp(a.App.Id)),
+            a => new RankRow($"a{a.App.Id}", a.App.Id, () => services.Navigator.OpenApp(a.App.Id)),
             (row, a) => row.Show(a, apps[0].Time, total, services.Icons.Get(a.App.Id)));
 
     public static void Update(
@@ -47,7 +50,7 @@ public sealed class RankRow(string key, Action open) : ObservableModel
             groups,
             r => r.Key,
             g => $"g{g.Group.Id}",
-            g => new RankRow($"g{g.Group.Id}", () => services.Navigator.OpenGroup(g.Group.Id)),
+            g => new RankRow($"g{g.Group.Id}", null, () => services.Navigator.OpenGroup(g.Group.Id)),
             (row, g) => row.Show(g, groups[0].Time, total));
 
     private void Show(AppTotal app, TimeSpan longest, TimeSpan total, ImageSource? image)
@@ -57,8 +60,14 @@ public sealed class RankRow(string key, Action open) : ObservableModel
         {
             AppKind.Emulator => Strings.NoGameDetected,
             _ when app.Sessions == 1 => Strings.OneSession,
+            _ when app.Sessions == 0 && app.Added > TimeSpan.Zero => Strings.AddedTag,
             _ => Format.Text(Strings.ManySessions, app.Sessions),
         };
+        if (app.Added > TimeSpan.Zero && app.Sessions > 0)
+        {
+            kind = $"{kind}, {Format.Text(Strings.AddedPart, DurationText.Compact(app.Added))}";
+        }
+
         Show(app.Time, kind, app.IsSoftware ? TimeSpan.Zero : app.Time, longest, total);
     }
 

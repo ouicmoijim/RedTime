@@ -15,7 +15,7 @@
       </Border>
 
       <DockPanel>
-        <TextBlock DockPanel.Dock="Right" Style="{StaticResource PageTitle}" Text="{Binding Total}" VerticalAlignment="Center" Margin="16,0,0,0" Visibility="{Binding HasSessions, Converter={StaticResource ShowIf}}" />
+        <TextBlock DockPanel.Dock="Right" Style="{StaticResource PageTitle}" Text="{Binding Total}" VerticalAlignment="Center" Margin="16,0,0,0" Visibility="{Binding HasTime, Converter={StaticResource ShowIf}}" />
         <WrapPanel>
           <Button Click="OnPrevious" Style="{StaticResource IconButton}" Content="&#xE76B;" Margin="-10,0,2,0" ToolTip="{x:Static app:Strings.PreviousDay}" AutomationProperties.Name="{x:Static app:Strings.PreviousDay}" />
           <TextBlock Style="{StaticResource PageTitle}" Text="{Binding Title}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
@@ -26,7 +26,9 @@
       </DockPanel>
 
       <pages:SessionList ItemsSource="{Binding Sessions}" Margin="0,22,0,0" />
+      <pages:AddedList ItemsSource="{Binding Added}" />
       <TextBlock Style="{StaticResource Soft}" Text="{x:Static app:Strings.JournalEmpty}" Visibility="{Binding IsEmpty, Converter={StaticResource ShowIf}}" />
+      <Button Content="{x:Static app:Strings.AddTime}" Click="OnAddTime" Style="{StaticResource OutlineButton}" HorizontalAlignment="Left" Margin="0,20,0,0" />
     </StackPanel>
   </ScrollViewer>
 </UserControl>

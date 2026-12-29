@@ -55,6 +55,9 @@ public sealed class AppPage : Page
 
     public ObservableCollection<SessionRow> Sessions { get; } = [];
 
+    /// <summary>Tout le temps ajouté, sans égard à la période : c'est ici qu'il se corrige.</summary>
+    public ObservableCollection<AddedRow> Added { get; } = [];
+
     public ObservableCollection<GroupChip> Groups { get; } = [];
 
     public ImageSource? Image { get; private set; }
@@ -145,10 +148,16 @@ public sealed class AppPage : Page
 
         var all = Services.Compute(Services.AllTime(), Stats.Filter).Apps is [var total, ..] ? total : null;
         AllTime = Format.Text(Strings.AllTimeTotal, DurationText.Compact(all?.Time ?? TimeSpan.Zero));
-        LastUsed = Format.LastUsed(all?.LastUsed);
+        LastUsed = Format.Use(all?.LastUsed, all?.Added ?? TimeSpan.Zero);
         Image = Services.Icons.Get(_id);
         Stats.Refresh();
         RefreshSessions();
+        Added.Sync(
+            [.. Services.Entries.List(_id).Select(e =>
+                new AddedRow(e, null, null, IsSoftware, TimeSpan.FromSeconds(e.Time.Seconds), Services.Corrections))],
+            r => r,
+            r => r,
+            r => r);
         Groups.Sync(
             Services.Groups.All(),
             c => c.Id,
@@ -165,6 +174,20 @@ public sealed class AppPage : Page
             Services.Apps.Rename(_id, name);
             Services.NotifyConfigChanged();
         }
+    }
+
+    public void AddTime() => Services.Corrections.AddTime(_id);
+
+    public override bool Keep()
+    {
+        Services.Corrections.Keep(_id);
+        return true;
+    }
+
+    public override bool Loose()
+    {
+        Services.Corrections.Loose(_id);
+        return true;
     }
 
     public void AddToNewGroup()
@@ -208,7 +231,7 @@ public sealed class AppPage : Page
             Format.Text(Strings.IgnoreConfirmText, time),
             Strings.IgnoreConfirm))
         {
-            Services.Apps.Ignore(_id);
+            Services.Apps.Erase(_id);
             Services.NotifyConfigChanged();
         }
     }

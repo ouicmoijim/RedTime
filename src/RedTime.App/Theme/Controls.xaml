@@ -6,6 +6,32 @@
   <BooleanToVisibilityConverter x:Key="ShowIf" />
   <c:AnyToVisibilityConverter x:Key="ShowIfAny" />
 
+  <!-- Temps ajouté : des rayures noires par-dessus la couleur, pour ne pas dépendre d'une teinte de plus. -->
+  <DrawingBrush x:Key="Hatch" TileMode="Tile" Viewport="0,0,5,5" ViewportUnits="Absolute" Viewbox="0,0,5,5" ViewboxUnits="Absolute">
+    <DrawingBrush.Drawing>
+      <GeometryDrawing Brush="{StaticResource Black}" Geometry="M0,3.4 L3.4,0 5,0 5,0 0,5 Z M5,3.4 L5,5 3.4,5 Z" />
+    </DrawingBrush.Drawing>
+  </DrawingBrush>
+
+  <Style x:Key="AddedMark" TargetType="Border">
+    <Setter Property="Width" Value="11" />
+    <Setter Property="Height" Value="11" />
+    <Setter Property="CornerRadius" Value="2" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Background">
+      <Setter.Value>
+        <DrawingBrush TileMode="Tile" Viewport="0,0,5,5" ViewportUnits="Absolute" Viewbox="0,0,5,5" ViewboxUnits="Absolute">
+          <DrawingBrush.Drawing>
+            <DrawingGroup>
+              <GeometryDrawing Brush="{StaticResource TextSoft}" Geometry="M0,0 H5 V5 H0 Z" />
+              <GeometryDrawing Brush="{StaticResource Black}" Geometry="M0,3.4 L3.4,0 5,0 5,0 0,5 Z M5,3.4 L5,5 3.4,5 Z" />
+            </DrawingGroup>
+          </DrawingBrush.Drawing>
+        </DrawingBrush>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <Style x:Key="FocusRing">
     <Setter Property="Control.Template">
       <Setter.Value>
@@ -61,6 +87,17 @@
     <Setter Property="CornerRadius" Value="12" />
     <Setter Property="Padding" Value="12,3" />
     <Setter Property="Margin" Value="4,0" />
+  </Style>
+
+  <!-- Touche du clavier, dessinée sur le bouton qu'elle remplace. -->
+  <Style x:Key="KeyCap" TargetType="Border">
+    <Setter Property="BorderBrush" Value="{StaticResource Text}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Padding" Value="6,0" />
+    <Setter Property="Margin" Value="10,0,-4,0" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="TextElement.FontSize" Value="12" />
   </Style>
 
   <Style x:Key="Card" TargetType="Border">

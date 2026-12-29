@@ -12,6 +12,7 @@ namespace RedTime.App;
 internal static class Program
 {
     private static readonly TimeSpan StartupWait = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan AgentExitWait = TimeSpan.FromSeconds(10);
 
     [STAThread]
     private static int Main(string[] args)
@@ -83,6 +84,13 @@ internal static class Program
         });
 
         app.Run(window);
+        if (services.Updates.IsApplying)
+        {
+            // La mise à jour commence à la fin de ce programme, et l'agent doit avoir fini avant.
+            SingleInstance.WaitForExit(InstanceRole.Agent, folder.InstanceId, AgentExitWait);
+            return;
+        }
+
         InstanceSignal.Send(InstanceRole.Agent, folder.InstanceId, InstanceCommand.UiClosed);
 
         void Reopen()
@@ -96,16 +104,18 @@ internal static class Program
         }
     }
 
+    /// <summary>RedTime.exe, dans le dossier au-dessus de celui de la fenêtre.</summary>
+    internal static string AgentPath { get; } = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "RedTime.exe"));
+
     /// <summary>La fenêtre peut être lancée seule, par exemple si elle est épinglée à la barre des tâches.</summary>
     internal static void EnsureAgent(DataFolder folder)
     {
-        var agent = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "RedTime.exe"));
-        if (InstanceSignal.IsRunning(InstanceRole.Agent, folder.InstanceId) || !File.Exists(agent))
+        if (InstanceSignal.IsRunning(InstanceRole.Agent, folder.InstanceId) || !File.Exists(AgentPath))
         {
             return;
         }
 
-        var start = new ProcessStartInfo(agent) { UseShellExecute = false };
+        var start = new ProcessStartInfo(AgentPath) { UseShellExecute = false };
         start.ArgumentList.Add(LaunchOptions.BackgroundFlag);
         start.ArgumentList.Add(LaunchOptions.DataDirFlag);
         start.ArgumentList.Add(folder.Path);

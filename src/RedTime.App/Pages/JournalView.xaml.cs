@@ -15,5 +15,7 @@ public partial class JournalView : UserControl
 
     private void OnToday(object sender, RoutedEventArgs e) => Model.Day = Format.Today;
 
+    private void OnAddTime(object sender, RoutedEventArgs e) => Model.AddTime();
+
     private void OnShowLong(object sender, RoutedEventArgs e) => Model.ShowLong();
 }

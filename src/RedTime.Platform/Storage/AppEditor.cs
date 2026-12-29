@@ -4,7 +4,19 @@ using RedTime.Core.Apps;
 namespace RedTime.Platform.Storage;
 
 /// <summary>Une app à classer, avec le temps déjà enregistré.</summary>
-public sealed record PendingApp(long Id, string Name, string Matcher, TimeSpan Open, TimeSpan Active);
+/// <param name="Kind">Ce que RedTime propose.</param>
+public sealed record PendingApp(long Id, string Name, AppKind Kind, string Matcher, TimeSpan Open, TimeSpan Active);
+
+/// <summary>Une app retirée du compteur, avec le temps gardé.</summary>
+public sealed record RemovedApp(long Id, string Name, TimeSpan Kept);
+
+/// <summary>Classement d'une app avant un choix, pour pouvoir l'annuler.</summary>
+public sealed record AppChoice(long Id, string Name, AppStatus Status)
+{
+    internal string Kind { get; init; } = string.Empty;
+
+    internal string? RemovedFrom { get; init; }
+}
 
 /// <summary>
 /// Choix faits par l'utilisateur dans la fenêtre. L'agent doit ensuite recevoir
@@ -20,7 +32,8 @@ public sealed class AppEditor(SqliteConnection connection)
               coalesce((SELECT value FROM app_matchers WHERE app_id = a.id ORDER BY id LIMIT 1), ''),
               coalesce((SELECT sum(coalesce(end_utc, last_seen_utc) - start_utc) FROM sessions WHERE app_id = a.id), 0),
               coalesce((SELECT sum(coalesce(p.end_utc, s.last_seen_utc) - p.start_utc)
-                        FROM active_spans p JOIN sessions s ON s.id = p.session_id WHERE s.app_id = a.id), 0)
+                        FROM active_spans p JOIN sessions s ON s.id = p.session_id WHERE s.app_id = a.id), 0),
+              a.kind, a.exe_path
             FROM apps a
             WHERE a.status = 'pending'
             ORDER BY a.created_utc DESC, a.id DESC
@@ -29,9 +42,11 @@ public sealed class AppEditor(SqliteConnection connection)
         var result = new List<PendingApp>();
         while (reader.Read())
         {
+            var isGame = reader.GetString(5) == "game" || (!reader.IsDBNull(6) && GameFolder.LooksLikeGame(reader.GetString(6)));
             result.Add(new PendingApp(
                 reader.GetInt64(0),
                 reader.GetString(1),
+                isGame ? AppKind.Game : AppKind.Software,
                 reader.GetString(2),
                 Seconds(reader.GetInt64(3)),
                 Seconds(reader.GetInt64(4))));
@@ -63,7 +78,7 @@ public sealed class AppEditor(SqliteConnection connection)
 
     /// <summary>Le temps déjà enregistré est conservé.</summary>
     public void Classify(long appId, AppKind kind, string name) => Update(
-        "UPDATE apps SET kind = $value, name = $name, status = 'tracked' WHERE id = $id",
+        "UPDATE apps SET kind = $value, name = $name, status = 'tracked', removed_from = NULL WHERE id = $id",
         appId,
         AppCatalog.ToText(kind),
         name);
@@ -157,10 +172,98 @@ public sealed class AppEditor(SqliteConnection connection)
         return result;
     }
 
-    /// <summary>L'agent effacera le temps enregistré.</summary>
-    public void Ignore(long appId) => SetStatus(appId, AppStatus.Ignored);
+    /// <summary>Pour de bon : le temps ajouté est effacé ici, et l'agent effacera les sessions.</summary>
+    public void Erase(long appId) => Update(
+        "UPDATE apps SET status = $value, removed_from = NULL WHERE id = $id; DELETE FROM manual_entries WHERE app_id = $id;",
+        appId,
+        AppCatalog.ToText(AppStatus.Ignored));
 
-    public void ProposeAgain(long appId) => SetStatus(appId, AppStatus.Pending);
+    /// <summary>L'app n'est plus comptée ni montrée, mais son temps est gardé.</summary>
+    public void Remove(long appId) => Update(
+        "UPDATE apps SET removed_from = status, status = $value WHERE id = $id AND status <> $value",
+        appId,
+        AppCatalog.ToText(AppStatus.Ignored));
+
+    /// <summary>L'app redevient ce qu'elle était, avec le temps gardé. Ignorée pour de bon, elle est à classer.</summary>
+    public void BringBack(long appId) => Update(
+        "UPDATE apps SET status = coalesce(removed_from, $value), removed_from = NULL WHERE id = $id AND status = 'ignored'",
+        appId,
+        AppCatalog.ToText(AppStatus.Pending));
+
+    public IReadOnlyList<RemovedApp> Removed()
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT a.id, a.name,
+              CASE WHEN a.removed_from IS NULL THEN 0 ELSE
+                coalesce((SELECT sum(coalesce(end_utc, last_seen_utc) - start_utc) FROM sessions WHERE app_id = a.id), 0)
+                + coalesce((SELECT sum(seconds) FROM manual_entries WHERE app_id = a.id), 0) END
+            FROM apps a
+            WHERE a.status = 'ignored' AND a.merged_into IS NULL
+            ORDER BY a.name COLLATE NOCASE
+            """;
+        using var reader = command.ExecuteReader();
+        var result = new List<RemovedApp>();
+        while (reader.Read())
+        {
+            result.Add(new RemovedApp(reader.GetInt64(0), reader.GetString(1), Seconds(reader.GetInt64(2))));
+        }
+
+        return result;
+    }
+
+    /// <returns><c>null</c> si l'app n'existe plus.</returns>
+    public AppChoice? ChoiceOf(long appId, SqliteTransaction? transaction = null)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = $"SELECT {AppCatalog.Columns}, a.removed_from FROM apps a WHERE a.id = $id AND a.merged_into IS NULL";
+        command.Parameters.AddWithValue("$id", appId);
+        using var reader = command.ExecuteReader();
+        if (!reader.Read())
+        {
+            return null;
+        }
+
+        var app = AppCatalog.ReadApp(reader, 0);
+        var removedFrom = reader.IsDBNull(reader.FieldCount - 1) ? null : reader.GetString(reader.FieldCount - 1);
+        return new AppChoice(appId, app.Name, app.Status) { Kind = AppCatalog.ToText(app.Kind), RemovedFrom = removedFrom };
+    }
+
+    /// <summary>Annule un classement. Le temps enregistré entre-temps reste à l'app.</summary>
+    public void Undo(AppChoice choice)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            UPDATE apps SET kind = $kind, name = $name, status = $status, removed_from = $removed
+            WHERE id = $id AND merged_into IS NULL
+            """;
+        command.Parameters.AddWithValue("$id", choice.Id);
+        command.Parameters.AddWithValue("$kind", choice.Kind);
+        command.Parameters.AddWithValue("$name", choice.Name);
+        command.Parameters.AddWithValue("$status", AppCatalog.ToText(choice.Status));
+        command.Parameters.AddWithValue("$removed", (object?)choice.RemovedFrom ?? DBNull.Value);
+        command.ExecuteNonQuery();
+    }
+
+    /// <summary>App que RedTime n'a jamais vue, ajoutée à la main. Une app suivie du même nom est reprise.</summary>
+    public long FindOrAdd(string name, AppKind kind)
+    {
+        var known = List(AppStatus.Tracked)
+            .Where(a => string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(a => a.Kind == kind)
+            .FirstOrDefault();
+        if (known is not null)
+        {
+            return known.Id;
+        }
+
+        using var command = connection.CreateCommand();
+        command.CommandText = "INSERT INTO apps (kind, name, status, created_utc) VALUES ($kind, $name, 'tracked', unixepoch()) RETURNING id";
+        command.Parameters.AddWithValue("$kind", AppCatalog.ToText(kind));
+        command.Parameters.AddWithValue("$name", name);
+        return (long)command.ExecuteScalar()!;
+    }
 
     /// <param name="mode"><c>null</c> pour suivre le réglage général.</param>
     public void SetCounting(long appId, CountingMode? mode) => Update(
@@ -243,9 +346,6 @@ public sealed class AppEditor(SqliteConnection connection)
         using var reader = command.ExecuteReader();
         return reader.Read() ? AppCatalog.ReadApp(reader, 0) : null;
     }
-
-    private void SetStatus(long appId, AppStatus status) =>
-        Update("UPDATE apps SET status = $value WHERE id = $id", appId, AppCatalog.ToText(status));
 
     private void Update(string sql, long appId, object value, string? name = null)
     {

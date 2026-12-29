@@ -228,9 +228,10 @@ footer{padding:32px max(5vw,16px);color:var(--soft);font-size:15px}
     <div><dt>Navigateur, Discord, Spotify</dt><dd>RedTime te demande avant de les suivre. Rien n'est ajouté tout seul.</dd></div>
     <div><dt>Pause d'un logiciel</dt><dd>Après 5 minutes sans clavier ni souris. Avant l'étape 1, et réglable ensuite.</dd></div>
     <div><dt>Couleurs des graphiques</dt><dd>Ton rouge et ton bleu y sont un peu plus vifs. Sur du noir, les teintes exactes se voient mal en traits fins. Avant l'étape 3.</dd></div>
+    <div><dt>Mises à jour</dt><dd>RedTime n'en cherche que si tu le demandes : un bouton dans les réglages, ou une option pour vérifier à l'ouverture.</dd></div>
     <div><dt>Langue</dt><dd>Français ou anglais, comme ton Windows. Tu peux changer dans les réglages.</dd></div>
     <div><dt>Tes données</dt><dd>Un seul fichier sur ton PC, sauvegardé chaque jour. Pas de compte, et rien n'est envoyé en ligne. Avant l'étape 1.</dd></div>
-    <div><dt>Construction</dt><dd>Deux programmes. Celui qui reste ouvert pendant que tu joues utilise 2,7 Mo de mémoire. La fenêtre disparaît complètement quand tu la fermes.</dd></div>
+    <div><dt>Construction</dt><dd>Deux programmes. Celui qui reste ouvert pendant que tu joues occupe environ 3 Mo de mémoire. La fenêtre disparaît complètement quand tu la fermes.</dd></div>
   </dl>
 </div></section>
 </main>
@@ -318,9 +319,9 @@ $('steps').innerHTML=[
   ['Émulateurs','Fritchii, yuzu et Ryujinx donnent le temps au bon jeu. Les nouvelles apps attendent ton choix dans « À classer ».','RedTime commence à accumuler tes vraies heures.','Construit. Il reste ton essai avec deux jeux dans Fritchii.'],
   ['Interface et statistiques','L\'accueil de la maquette, avec toutes les périodes et le choix de dates. Tes groupes ont leur récapitulatif.','Tu peux t\'en servir tous les jours.','Construit. Il reste ton avis sur l\'apparence.'],
   ['Bibliothèque et corrections','Une fiche par jeu ou logiciel. Tu corriges une session ou fusionnes deux apps.','','Terminé'],
-  ['Ajout de temps et Steam','Les quatre façons d\'ajouter tes heures d\'avant.'],
-  ['Réglages et finition','Démarrage avec Windows, pause du suivi, sauvegardes, export.'],
-  ['Installateur','Un fichier à double-cliquer et des mises à jour automatiques.','Version 1.0.']
+  ['Ajout de temps et Steam','Les quatre façons d\'ajouter tes heures d\'avant. Les touches K et L gardent ou retirent une app.','','Construit. Il reste à comparer cinq jeux avec Steam.'],
+  ['Réglages et finition','Démarrage avec Windows, pause du suivi, sauvegardes, export, premier jour de la semaine.','','Construit. Il reste ton essai après un redémarrage, et une mesure sur 24 heures.'],
+  ['Installateur','Un fichier à double-cliquer, et des mises à jour en un clic depuis les réglages. La désinstallation demande s\'il faut garder tes heures.','Version 1.0.','Construit. Il reste à choisir une licence et à publier.']
 ].map((s,i)=>`<li${s[3]?' class="done"':''}><b>${i}</b><h3>${s[0]}</h3><div>${s[1]}${s[2]?`<strong>${s[2]}</strong>`:''}${s[3]?`<br><em>${s[3]}</em>`:''}</div></li>`).join('');
 }
 </script>

@@ -12,7 +12,7 @@ public sealed class GroupStore(SqliteConnection connection)
         command.CommandText = """
             SELECT g.id, g.name, m.app_id, g.adds_games
             FROM user_groups g
-            LEFT JOIN user_group_apps m ON m.group_id = g.id
+            LEFT JOIN (user_group_apps m JOIN apps a ON a.id = m.app_id AND a.status = 'tracked') ON m.group_id = g.id
             ORDER BY g.name COLLATE NOCASE, g.id
             """;
         using var reader = command.ExecuteReader();

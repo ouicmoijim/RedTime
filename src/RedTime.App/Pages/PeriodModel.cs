@@ -56,7 +56,7 @@ public sealed class PeriodModel(Func<DateOnly?> firstDay) : ObservableModel
     {
         PeriodKind.All => new Period(PeriodKind.All, Min(firstDay() ?? Format.Today, Format.Today), Format.Today),
         PeriodKind.Custom => new Period(PeriodKind.Custom, _from, _to),
-        _ => Period.Containing(_kind, _anchor ?? Format.Today),
+        _ => Period.Containing(_kind, _anchor ?? Format.Today, Format.WeekStart),
     };
 
     public DateOnly From
@@ -112,7 +112,7 @@ public sealed class PeriodModel(Func<DateOnly?> firstDay) : ObservableModel
     public void Open(PeriodKind kind, DateOnly day)
     {
         _kind = kind;
-        _anchor = Period.Containing(kind, day).Contains(Format.Today) ? null : day;
+        _anchor = Period.Containing(kind, day, Format.WeekStart).Contains(Format.Today) ? null : day;
         Notify();
     }
 

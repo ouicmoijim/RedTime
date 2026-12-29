@@ -16,6 +16,21 @@ public class PeriodTests
     public void Une_periode_contient_les_bons_jours(PeriodKind kind, string day, string first, string last) =>
         Assert.Equal(new Period(kind, Date(first), Date(last)), Period.Containing(kind, Date(day)));
 
+    // Le 30 décembre 2026 est un mercredi.
+    [Theory]
+    [InlineData(DayOfWeek.Sunday, "2026-12-30", "2026-12-27")]
+    [InlineData(DayOfWeek.Sunday, "2026-12-27", "2026-12-27")]
+    [InlineData(DayOfWeek.Sunday, "2027-01-02", "2026-12-27")]
+    [InlineData(DayOfWeek.Saturday, "2026-12-30", "2026-12-26")]
+    [InlineData(DayOfWeek.Saturday, "2027-01-02", "2027-01-02")]
+    public void La_semaine_commence_au_jour_choisi(DayOfWeek start, string day, string first)
+    {
+        var week = Period.Containing(PeriodKind.Week, Date(day), start);
+
+        Assert.Equal(new Period(PeriodKind.Week, Date(first), Date(first).AddDays(6)), week);
+        Assert.Equal(Date(first).AddDays(-7), week.Shift(-1).First);
+    }
+
     [Theory]
     [InlineData(PeriodKind.Week, "2026-12-30", "2026-12-21", "2026-12-27")]
     [InlineData(PeriodKind.Month, "2026-03-31", "2026-02-01", "2026-02-28")]
@@ -59,6 +74,14 @@ public class PeriodTests
             new Interval(Utc("2026-10-01T00:00"), Utc("2026-11-01T00:00")),
             november.PreviousPortion(Utc("2026-12-30T15:00"), s_montreal));
     }
+
+    [Theory]
+    [InlineData(1800, "30 min")]
+    [InlineData(3600, "1 h")]
+    [InlineData(5400, "1 h 30")]
+    [InlineData(36_000, "10 h")]
+    public void L_axe_du_graphique_ne_repete_pas_la_meme_heure(int seconds, string text) =>
+        Assert.Equal(text, DurationText.Axis(seconds));
 
     [Fact]
     public void Une_heure_sautee_par_le_changement_d_heure_devient_la_suivante() =>

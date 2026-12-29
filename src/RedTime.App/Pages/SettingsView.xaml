@@ -2,6 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:app="clr-namespace:RedTime.App"
+             xmlns:c="clr-namespace:RedTime.App.Controls"
              Focusable="False">
   <UserControl.Resources>
     <DataTemplate x:Key="SoftwareRow">
@@ -40,9 +41,30 @@
               <TextBlock Text="{x:Static app:Strings.CountingHelp}" Style="{StaticResource Soft}" FontSize="13" LineHeight="19" Margin="0,4,0,0" />
             </StackPanel>
           </CheckBox>
+          <c:SideBySide Margin="0,20,0,0">
+            <StackPanel>
+              <TextBlock Text="{x:Static app:Strings.IdleTitle}" TextWrapping="Wrap" />
+              <TextBlock Text="{x:Static app:Strings.IdleHelp}" Style="{StaticResource Soft}" FontSize="13" LineHeight="19" Margin="0,4,0,0" />
+            </StackPanel>
+            <ComboBox ItemsSource="{Binding IdleDelays}" SelectedValuePath="Value" SelectedValue="{Binding IdleDelay}" MinWidth="110"
+                      VerticalAlignment="Center" AutomationProperties.Name="{x:Static app:Strings.IdleTitle}" />
+          </c:SideBySide>
           <TextBlock Text="{x:Static app:Strings.CountingPerApp}" Style="{StaticResource Soft}" FontSize="13" Margin="0,20,0,8" />
           <ItemsControl ItemsSource="{Binding Software}" ItemTemplate="{StaticResource SoftwareRow}" Focusable="False" />
           <TextBlock Text="{x:Static app:Strings.CountingNoSoftware}" Visibility="{Binding HasNoSoftware, Converter={StaticResource ShowIf}}" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+
+      <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static app:Strings.StartupTitle}" Margin="0,34,0,12" />
+      <Border Style="{StaticResource Card}">
+        <StackPanel>
+          <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Startup.IsEnabled}" IsEnabled="{Binding Startup.IsAvailable}" AutomationProperties.Name="{x:Static app:Strings.StartupSwitch}">
+            <StackPanel>
+              <TextBlock Text="{x:Static app:Strings.StartupSwitch}" TextWrapping="Wrap" />
+              <TextBlock Text="{x:Static app:Strings.StartupHelp}" Style="{StaticResource Soft}" FontSize="13" LineHeight="19" Margin="0,4,0,0" />
+            </StackPanel>
+          </CheckBox>
+          <TextBlock Text="{x:Static app:Strings.StartupTrial}" Style="{StaticResource Hint}" Margin="0,10,0,0" Visibility="{Binding Startup.IsUnavailable, Converter={StaticResource ShowIf}}" />
         </StackPanel>
       </Border>
 
@@ -51,9 +73,28 @@
       <ItemsControl ItemsSource="{Binding Emulators}" ItemTemplate="{StaticResource EmulatorRow}" Focusable="False" />
       <Button Content="{x:Static app:Strings.EmulatorAdd}" Click="OnAddEmulator" HorizontalAlignment="Left" Margin="0,10,0,0" />
 
+      <TextBlock Style="{StaticResource SectionTitle}" Text="Steam" Margin="0,34,0,6" />
+      <TextBlock Style="{StaticResource Soft}" Text="{x:Static app:Strings.SteamSettings}" Margin="0,0,0,12" />
+      <Button Content="{x:Static app:Strings.SteamButton}" Click="OnImportSteam" Style="{StaticResource OutlineButton}" HorizontalAlignment="Left" />
+
+      <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static app:Strings.KeysTitle}" Margin="0,34,0,12" />
+      <StackPanel Orientation="Horizontal">
+        <Border Style="{StaticResource KeyCap}" Margin="0,0,14,0" MinWidth="24"><TextBlock Text="K" HorizontalAlignment="Center" /></Border>
+        <TextBlock Text="{x:Static app:Strings.KeyKeep}" TextWrapping="Wrap" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+        <Border Style="{StaticResource KeyCap}" Margin="0,0,14,0" MinWidth="24"><TextBlock Text="L" HorizontalAlignment="Center" /></Border>
+        <TextBlock Text="{x:Static app:Strings.KeyLoose}" TextWrapping="Wrap" />
+      </StackPanel>
+      <TextBlock Style="{StaticResource Hint}" Text="{x:Static app:Strings.KeysHelp}" Margin="0,10,0,0" />
+
       <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static app:Strings.LanguageTitle}" Margin="0,34,0,12" />
       <ListBox Style="{StaticResource Segments}" ItemsSource="{Binding Languages}" SelectedValuePath="Value" SelectedValue="{Binding Language}"
                AutomationProperties.Name="{x:Static app:Strings.LanguageTitle}" HorizontalAlignment="Left" />
+
+      <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static app:Strings.WeekStartTitle}" Margin="0,34,0,12" />
+      <ListBox Style="{StaticResource Segments}" ItemsSource="{Binding WeekStarts}" SelectedValuePath="Value" SelectedValue="{Binding WeekStart}"
+               AutomationProperties.Name="{x:Static app:Strings.WeekStartTitle}" HorizontalAlignment="Left" />
 
       <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static app:Strings.SettingsData}" Margin="0,34,0,0" />
       <TextBlock Style="{StaticResource Soft}" Text="{x:Static app:Strings.SettingsDataText}" Margin="0,6,0,14" />
@@ -61,9 +102,49 @@
         <TextBlock Text="{Binding DataFolder}" TextWrapping="Wrap" />
       </Border>
       <Button Content="{x:Static app:Strings.SettingsOpenFolder}" Click="OnOpenDataFolder" Style="{StaticResource OutlineButton}" HorizontalAlignment="Left" Margin="0,14,0,0" />
+      <Border Style="{StaticResource Card}" Margin="0,20,0,0">
+        <StackPanel>
+          <c:SideBySide>
+            <StackPanel>
+              <TextBlock Text="{x:Static app:Strings.BackupTitle}" />
+              <TextBlock Text="{x:Static app:Strings.BackupHelp}" Style="{StaticResource Soft}" FontSize="13" LineHeight="19" Margin="0,4,0,0" />
+              <TextBlock Text="{Binding LastBackup}" Style="{StaticResource Soft}" FontSize="13" LineHeight="19" />
+            </StackPanel>
+            <Button Content="{x:Static app:Strings.BackupRestore}" Click="OnRestore" Style="{StaticResource OutlineButton}" VerticalAlignment="Center" />
+          </c:SideBySide>
+          <c:SideBySide Margin="0,20,0,0">
+            <StackPanel>
+              <TextBlock Text="{x:Static app:Strings.ExportTitle}" />
+              <TextBlock Text="{x:Static app:Strings.ExportHelp}" Style="{StaticResource Soft}" FontSize="13" LineHeight="19" Margin="0,4,0,0" />
+            </StackPanel>
+            <Button Content="{x:Static app:Strings.ExportButton}" Click="OnExport" Style="{StaticResource OutlineButton}" VerticalAlignment="Center" />
+          </c:SideBySide>
+        </StackPanel>
+      </Border>
 
-      <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static app:Strings.SettingsAbout}" Margin="0,34,0,0" />
-      <TextBlock Style="{StaticResource Soft}" Text="{Binding Version}" Margin="0,6,0,0" />
+      <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static app:Strings.SettingsAbout}" Margin="0,34,0,12" />
+      <Border Style="{StaticResource Card}">
+        <StackPanel>
+          <c:SideBySide DataContext="{Binding Updates}">
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Text="{Binding DataContext.Version, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+              <TextBlock Text="{Binding State}" Style="{StaticResource Soft}" FontSize="13" LineHeight="19" Margin="0,4,0,0" AutomationProperties.LiveSetting="Polite"
+                         Visibility="{Binding HasState, Converter={StaticResource ShowIf}}" />
+              <TextBlock Text="{x:Static app:Strings.UpdateNotInstalled}" Style="{StaticResource Soft}" FontSize="13" LineHeight="19" Margin="0,4,0,0"
+                         Visibility="{Binding CannotUpdate, Converter={StaticResource ShowIf}}" />
+            </StackPanel>
+            <Button Content="{Binding Action}" Click="OnUpdate" IsEnabled="{Binding IsIdle}" Style="{StaticResource OutlineButton}" VerticalAlignment="Center"
+                    Visibility="{Binding CanUpdate, Converter={StaticResource ShowIf}}" />
+          </c:SideBySide>
+          <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Updates.ChecksOnOpen}" AutomationProperties.Name="{x:Static app:Strings.UpdateSwitch}"
+                    Margin="0,20,0,0" Visibility="{Binding Updates.CanUpdate, Converter={StaticResource ShowIf}}">
+            <StackPanel>
+              <TextBlock Text="{x:Static app:Strings.UpdateSwitch}" TextWrapping="Wrap" />
+              <TextBlock Text="{x:Static app:Strings.UpdateHelp}" Style="{StaticResource Soft}" FontSize="13" LineHeight="19" Margin="0,4,0,0" />
+            </StackPanel>
+          </CheckBox>
+        </StackPanel>
+      </Border>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

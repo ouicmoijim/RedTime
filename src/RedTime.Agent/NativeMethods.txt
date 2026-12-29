@@ -52,6 +52,8 @@ SetWinEventHook
 Shell_NotifyIcon
 SYSTEM_PARAMETERS_INFO_ACTION
 SystemParametersInfoForDpi
+TASKDIALOG_FLAGS
+TaskDialogIndirect
 TRACK_POPUP_MENU_FLAGS
 TrackPopupMenuEx
 UnhookWinEvent

@@ -1,0 +1,41 @@
+<d:DialogWindow x:Class="RedTime.App.Dialogs.AddTimeDialog"
+                xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:app="clr-namespace:RedTime.App"
+                xmlns:c="clr-namespace:RedTime.App.Controls"
+                xmlns:d="clr-namespace:RedTime.App.Dialogs"
+                Title="{x:Static app:Strings.AddTime}">
+  <StackPanel Margin="28,24">
+    <TextBlock Text="{x:Static app:Strings.AddTimeApp}" Margin="0,0,0,6" />
+    <ComboBox x:Name="Apps" SelectionChanged="OnChanged" AutomationProperties.Name="{x:Static app:Strings.AddTimeApp}" />
+    <DockPanel x:Name="NewApp" Margin="0,10,0,0">
+      <ListBox x:Name="Kinds" DockPanel.Dock="Right" Style="{StaticResource Segments}" SelectedValuePath="Value" Margin="10,0,0,0" AutomationProperties.Name="{x:Static app:Strings.KindTitle}" />
+      <TextBox x:Name="NewName" Tag="{x:Static app:Strings.InboxNameLabel}" TextChanged="OnChanged" AutomationProperties.Name="{x:Static app:Strings.InboxNameLabel}" />
+    </DockPanel>
+
+    <TextBlock Text="{x:Static app:Strings.AddTimeDuration}" Margin="0,18,0,6" />
+    <TextBox x:Name="Duration" Tag="{x:Static app:Strings.AddTimeDurationHint}" TextChanged="OnChanged" AutomationProperties.Name="{x:Static app:Strings.AddTimeDuration}"
+             AutomationProperties.HelpText="{x:Static app:Strings.AddTimeDurationHint}" />
+
+    <TextBlock Text="{x:Static app:Strings.AddTimeWhen}" Margin="0,18,0,6" />
+    <ListBox x:Name="When" Style="{StaticResource Segments}" SelectedValuePath="Value" SelectionChanged="OnChanged" HorizontalAlignment="Left" AutomationProperties.Name="{x:Static app:Strings.AddTimeWhen}" />
+    <WrapPanel x:Name="Exact" Margin="0,12,0,0">
+      <c:DateField x:Name="Day" AutomationProperties.Name="{x:Static app:Strings.PeriodDay}" Margin="0,0,10,0" />
+      <TextBlock Text="{x:Static app:Strings.AddTimeFrom}" VerticalAlignment="Center" Margin="0,0,10,0" />
+      <TextBox x:Name="Start" Width="110" TextChanged="OnChanged" ToolTip="{x:Static app:Strings.TimeHint}" AutomationProperties.Name="{x:Static app:Strings.SessionStart}" />
+    </WrapPanel>
+    <WrapPanel x:Name="Range" Margin="0,12,0,0">
+      <TextBlock Text="{x:Static app:Strings.DateFrom}" VerticalAlignment="Center" Margin="0,0,10,0" />
+      <c:DateField x:Name="First" AutomationProperties.Name="{x:Static app:Strings.DateFrom}" Margin="0,0,14,0" />
+      <TextBlock Text="{x:Static app:Strings.DateTo}" VerticalAlignment="Center" Margin="0,0,10,0" />
+      <c:DateField x:Name="Last" AutomationProperties.Name="{x:Static app:Strings.DateTo}" />
+    </WrapPanel>
+
+    <TextBlock x:Name="Result" TextWrapping="Wrap" Margin="0,18,0,0" AutomationProperties.LiveSetting="Polite" />
+    <TextBlock x:Name="Note" Style="{StaticResource Hint}" />
+    <WrapPanel HorizontalAlignment="Right" Margin="0,22,0,0">
+      <Button Content="{x:Static app:Strings.Cancel}" IsCancel="True" Style="{StaticResource QuietButton}" Margin="0,0,10,0" />
+      <Button x:Name="Ok" Content="{x:Static app:Strings.Save}" IsDefault="True" Click="OnOk" />
+    </WrapPanel>
+  </StackPanel>
+</d:DialogWindow>

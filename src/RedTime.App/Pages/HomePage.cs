@@ -43,6 +43,8 @@ public sealed class HomePage : Page
     /// <summary>Rien n'a encore jamais été enregistré.</summary>
     public bool IsFirstRun { get; private set; }
 
+    public StartupChoice Startup => Services.Startup;
+
     public bool HasHistory => !IsFirstRun;
 
     /// <summary>La période ou le filtre ne donne rien.</summary>
@@ -154,7 +156,7 @@ public sealed class HomePage : Page
             .ToList();
         Now.Sync(
             groups,
-            r => r.AppId,
+            r => r.AppId!.Value,
             g => g.App.Id,
             g => new NowRow(g.App.Id, () => Services.Navigator.OpenApp(g.App.Id)),
             (row, g) => row.Update(g, Services.Icons.Get(g.App.Id)));
