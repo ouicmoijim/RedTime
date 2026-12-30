@@ -34,7 +34,7 @@ public sealed class JournalPage(AppServices services) : Page(services)
 
     public string Title => Format.RelativeDay(Day);
 
-    public string Total { get; private set; } = string.Empty;
+    public TimeSpan Total { get; private set; }
 
     /// <summary>L'app au premier plan à chaque moment du jour, ou <c>null</c> s'il n'y a rien à dessiner.</summary>
     public StripDay? Strip { get; private set; }
@@ -98,7 +98,7 @@ public sealed class JournalPage(AppServices services) : Page(services)
             .ToList();
         Added.Sync(added, r => r, r => r, r => r);
         var (games, software) = (Sum(isSoftware: false), Sum(isSoftware: true));
-        Total = DurationText.Compact(games + software);
+        Total = games + software;
         GamesTime = games > TimeSpan.Zero ? DurationText.Compact(games) : string.Empty;
         SoftwareTime = software > TimeSpan.Zero ? DurationText.Compact(software) : string.Empty;
         Strip = ToStrip(
@@ -160,7 +160,7 @@ public sealed class JournalPage(AppServices services) : Page(services)
             .Where(h => h is 0 or 24 || !TimeZoneInfo.Local.IsInvalidTime(midnight.AddHours(h)))
             .Select(h => new StripHour(At(Interval.ToUtc(midnight.AddHours(h), TimeZoneInfo.Local)), h, Format.Hour(h)))
             .ToList();
-        return new StripDay(blocks, hours, Math.Clamp(At(now), 0, 1));
+        return new StripDay(Day, blocks, hours, Math.Clamp(At(now), 0, 1));
 
         double At(DateTimeOffset time) => (time - range.Start) / range.Duration;
     }

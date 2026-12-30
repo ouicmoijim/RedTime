@@ -355,6 +355,11 @@ public static class Strings
 
     // Réglages
 
+    public static string AnimationsTitle => "Animations";
+    public static string AnimationsAll => Pick("Toutes", "All");
+    public static string AnimationsOpening => Pick("À l'ouverture seulement", "Only when opening");
+    public static string AnimationsNone => Pick("Aucune", "None");
+    public static string AnimationsHelp => Pick("« Toutes » ajoute de petits mouvements permanents. Ils s'arrêtent dès qu'une autre fenêtre est devant.", "“All” adds small, endless movements. They stop as soon as another window is in front.");
     public static string WeekStartTitle => Pick("Premier jour de la semaine", "First day of the week");
     public static string LanguageTitle => Pick("Langue", "Language");
     public static string LanguageAuto => Pick("Comme Windows", "Same as Windows");

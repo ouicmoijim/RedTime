@@ -91,7 +91,8 @@ Limites à respecter, à remesurer à la fin de chaque étape : **agent sous 5 M
 - **L'agent ne charge jamais WPF.** La fenêtre est un autre programme, qui se termine quand on la ferme.
 - **Attendre plutôt que vérifier en boucle.** Préférer un événement Windows à une minuterie. Une minuterie doit être tolérante (`SetCoalescableTimer`) et s'arrêter quand elle ne sert à rien.
 - **Pas de nouvelle dépendance** sans mesurer son coût. Dans `Core` et `Platform`, rien qui exige la réflexion : l'agent est compilé en natif.
-- **Fenêtre : dessin par le processeur** (`SoftwareOnly`), pour laisser la carte graphique au jeu. Pas d'animation permanente, d'ombre floue ni de fenêtre transparente. Pinceaux figés, listes virtualisées.
+- **Fenêtre : dessin par le processeur** (`SoftwareOnly`), pour laisser la carte graphique au jeu. Pas d'ombre floue ni de fenêtre transparente. Pinceaux figés, listes virtualisées.
+- **Animations : toutes passent par `Motion`**, dans la fenêtre seulement. Les permanentes ne changent que l'opacité ou un angle, à 15 ou 30 images par seconde, et s'arrêtent dès qu'une autre fenêtre est devant. Pendant un changement de page, l'ancienne n'est plus qu'une image et la nouvelle est mise en cache (`PageStage`). Fenêtre au repos : 1,3 % d'un seul cœur, mesuré le 2026-12-29.
 
 ## Palette
 
@@ -148,6 +149,8 @@ Vérifiés sur la machine cible le 2026-12-28, sauf mention contraire.
 - **Fritchii s'exécute sous le nom `lichii.exe`**, sans nom de produit dans ses métadonnées. Format du titre avec un jeu lancé :
   `Fritchii | v5.7 | Clang 22.1.8 | <Nom du jeu> (64-bit) | Nvidia`
 - **Le titre de Fritchii suit le même format que celui de yuzu.** Il est fait de morceaux séparés par `|`, dont le nombre change avec les versions : chercher `Jeu (64-bit)`, jamais une position.
+- **Une propriété animée doit avoir sa valeur finale comme valeur de base.** Hors de l'écran (image du bilan) ou sans animations, le contrôle se dessine alors tout de suite à sa place. Un graphique ne remonte de zéro que si la page s'ouvre ou si la période change, jamais à une simple mise à jour.
+- **Windows peut avoir ses propres animations désactivées** (`ClientAreaAnimation`), comme sur la machine cible. RedTime ne suit pas ce réglage, sinon les animations demandées par l'utilisateur ne se verraient jamais chez lui. Elle a le sien, « Animations ».
 - **Un même émulateur peut être installé en plusieurs copies**, une par dossier de jeu. Le reconnaître par **nom d'exécutable**, jamais par chemin complet.
 - **Affinity est une app du Microsoft Store (MSIX).** Son chemin contient le numéro de version et change à chaque mise à jour. L'identifier par *package family name* : `Canva.Affinity_8a0j1tnjnt4a4`.
 - **Steam garde les temps de jeu en local** dans `userdata/<id>/config/localconfig.vdf` (clé `Playtime`, en minutes). Aucune clé d'API requise. Fichier en lecture seule pour nous. Steam ne l'écrit pas aussitôt : il peut être en retard tant que Steam est ouvert.

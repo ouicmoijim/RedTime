@@ -62,7 +62,7 @@ public sealed class YearPage(AppServices services) : Page(services)
         }
     }
 
-    public string Total { get; private set; } = string.Empty;
+    public TimeSpan Total { get; private set; }
 
     public string Comparison { get; private set; } = string.Empty;
 
@@ -94,7 +94,7 @@ public sealed class YearPage(AppServices services) : Page(services)
         var result = Services.Compute(
             Period.Containing(PeriodKind.Year, new DateOnly(Year, 1, 1)), new StatsFilter(Software: _software));
         HasData = result.Total > TimeSpan.Zero;
-        Total = DurationText.Compact(result.Total);
+        Total = result.Total;
         Comparison = StatsModel.Compare(result);
         HasLegend = result.Games > TimeSpan.Zero && result.Software > TimeSpan.Zero;
         HasAdded = result.Added > TimeSpan.Zero;

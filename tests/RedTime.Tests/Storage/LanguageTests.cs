@@ -69,4 +69,19 @@ public sealed class LanguageTests : IDisposable
             Assert.Equal(day, settings.GetWeekStart());
         }
     }
+
+    [Fact]
+    public void Tout_est_anime_sauf_choix_contraire()
+    {
+        using var folder = new TempFolder();
+        using var db = Database.Open(folder.File("redtime.db"));
+        var settings = new SettingsStore(db);
+
+        Assert.Equal(AnimationLevel.All, settings.GetAnimations());
+        foreach (var level in new[] { AnimationLevel.Opening, AnimationLevel.None, AnimationLevel.All })
+        {
+            settings.SetAnimations(level);
+            Assert.Equal(level, settings.GetAnimations());
+        }
+    }
 }

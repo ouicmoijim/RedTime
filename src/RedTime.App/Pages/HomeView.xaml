@@ -31,7 +31,11 @@
                       </Style.Triggers>
                     </Style>
                   </Border.Style>
-                  <TextBlock Text="{Binding State}" FontSize="13" />
+                  <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" Fill="{StaticResource Text}" VerticalAlignment="Center" Margin="0,1,7,0" c:Motion.Breathes="True"
+                             Visibility="{Binding IsInFront, Converter={StaticResource ShowIf}}" />
+                    <TextBlock Text="{Binding State}" FontSize="13" />
+                  </StackPanel>
                 </Border>
               </WrapPanel>
               <TextBlock Text="{Binding Details}" Style="{StaticResource Soft}" Margin="0,3,0,0" />
@@ -58,7 +62,7 @@
           <StackPanel Grid.Column="1" VerticalAlignment="Center">
             <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
             <StackPanel Orientation="Horizontal">
-              <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center">
+              <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center" c:Motion.Breathes="{Binding IsInFront}">
                 <Ellipse.Style>
                   <Style TargetType="Ellipse">
                     <Setter Property="Fill" Value="{StaticResource Line}" />
@@ -138,7 +142,11 @@
           <Canvas Width="200" Height="200">
             <Ellipse Width="200" Height="200" Fill="{StaticResource Surface}" />
             <Path Stroke="{StaticResource Red}" StrokeThickness="22" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                  Data="M 100,24 A 76,76 0 1 1 28.6,74" />
+                  Data="M 100,24 A 76,76 0 1 1 28.6,74" c:Motion.Turns="True">
+              <Path.RenderTransform>
+                <RotateTransform CenterX="100" CenterY="100" />
+              </Path.RenderTransform>
+            </Path>
             <Path Fill="{StaticResource Text}" Data="M 84,70 L 84,130 L 134,100 Z" />
           </Canvas>
         </Viewbox>

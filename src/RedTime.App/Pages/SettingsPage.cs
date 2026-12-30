@@ -3,6 +3,7 @@ using System.IO;
 using System.Reflection;
 using System.Windows;
 using Microsoft.Win32;
+using RedTime.App.Controls;
 using RedTime.App.Dialogs;
 using RedTime.Core.Apps;
 using RedTime.Core.Statistics;
@@ -60,6 +61,23 @@ public sealed class SettingsPage(AppServices services) : Page(services)
                 Format.WeekStart = value;
                 Services.NotifyChanged();
             }
+        }
+    }
+
+    public Choice<AnimationLevel>[] AnimationLevels { get; } =
+    [
+        new(Strings.AnimationsAll, AnimationLevel.All),
+        new(Strings.AnimationsOpening, AnimationLevel.Opening),
+        new(Strings.AnimationsNone, AnimationLevel.None),
+    ];
+
+    public AnimationLevel Animations
+    {
+        get => Motion.Level;
+        set
+        {
+            Services.Settings.SetAnimations(value);
+            Motion.Level = value;
         }
     }
 

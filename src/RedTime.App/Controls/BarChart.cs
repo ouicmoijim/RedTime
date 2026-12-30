@@ -33,8 +33,8 @@ public sealed record ChartBar(string Label, string Title, TimeSpan Games, TimeSp
 }
 
 /// <summary>
-/// Graphique à barres empilées, dessiné à la main : ni bibliothèque, ni animation. L'infobulle fait partie
-/// du dessin, sans fenêtre de plus.
+/// Graphique à barres empilées, dessiné à la main, sans bibliothèque. Les barres montent de zéro quand la page
+/// s'ouvre ou que la période change. L'infobulle fait partie du dessin, sans fenêtre de plus.
 /// </summary>
 public sealed class BarChart : FrameworkElement
 {
@@ -42,13 +42,19 @@ public sealed class BarChart : FrameworkElement
         nameof(Bars),
         typeof(IReadOnlyList<ChartBar>),
         typeof(BarChart),
-        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, (d, _) => ((BarChart)d).OnBarsChanged()));
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, (d, e) => ((BarChart)d).OnBarsChanged(e.OldValue as IReadOnlyList<ChartBar>)));
+
+    private static readonly DependencyProperty s_progressProperty = DependencyProperty.Register(
+        "Progress", typeof(double), typeof(BarChart), new FrameworkPropertyMetadata(1.0, FrameworkPropertyMetadataOptions.AffectsRender));
 
     private const double LabelHeight = 24;
     private const double TopSpace = 10;
     private const double Gap = 2;
     private const double Corner = 4;
     private const double MaxBarWidth = 40;
+
+    // Part de l'animation entre le départ de la première barre et celui de la dernière : elles montent en vague.
+    private const double Wave = 0.45;
 
     // Du plus fin au plus large, pour que l'axe ait toujours de 2 à 5 pas à des valeurs rondes.
     private static readonly int[] s_steps =
@@ -59,10 +65,15 @@ public sealed class BarChart : FrameworkElement
 
     private int _hovered = -1;
 
+    // D'où partent les barres, en part de la hauteur. Rien : elles partent de zéro.
+    private Heights[]? _from;
+    private Heights[] _shown = [];
+
     public BarChart()
     {
         Focusable = true;
         FocusVisualStyle = (Style)Application.Current.FindResource("FocusRing");
+        Loaded += (_, _) => Grow(null);
     }
 
     public IReadOnlyList<ChartBar>? Bars
@@ -167,6 +178,12 @@ public sealed class BarChart : FrameworkElement
         var barWidth = Math.Max(2, Math.Min(MaxBarWidth, Math.Round(slot * 0.64)));
         var labels = bars.Select(b => Text(b.Label, "TextSoft")).ToList();
         var every = Math.Max(1, (int)Math.Ceiling((labels.Max(l => l.Width) + 8) / slot));
+        if (_shown.Length != bars.Count)
+        {
+            _shown = new Heights[bars.Count];
+        }
+
+        var progress = (double)GetValue(s_progressProperty);
         for (var i = 0; i < bars.Count; i++)
         {
             var x = left + (i * slot);
@@ -176,7 +193,9 @@ public sealed class BarChart : FrameworkElement
                     (Brush)FindResource("SurfaceHover"), null, new Rect(x, 0, slot, TopSpace + height), Corner, Corner);
             }
 
-            DrawBar(drawingContext, bars[i], x + ((slot - barWidth) / 2), barWidth, height, top);
+            var start = bars.Count > 1 ? Wave * i / (bars.Count - 1) : 0;
+            _shown[i] = Heights.Between(_from?[i] ?? default, Heights.Of(bars[i], top), Motion.Ease((progress - start) / (1 - Wave)));
+            DrawBar(drawingContext, bars[i], _shown[i], x + ((slot - barWidth) / 2), barWidth, height);
             if (i % every == 0)
             {
                 drawingContext.DrawText(labels[i], new Point(x + ((slot - labels[i].Width) / 2), TopSpace + height + 7));
@@ -196,11 +215,41 @@ public sealed class BarChart : FrameworkElement
                 + $"{Strings.Software} {DurationText.Compact(bar.Software)}")
         + (bar.Added > TimeSpan.Zero ? $", {Format.Text(Strings.AddedPart, DurationText.Compact(bar.Added))}" : string.Empty);
 
-    private void OnBarsChanged()
+    private void OnBarsChanged(IReadOnlyList<ChartBar>? old)
     {
         if (_hovered >= Bars?.Count)
         {
             _hovered = -1;
+        }
+
+        if (!IsLoaded || Bars is not { Count: > 0 } bars)
+        {
+            _from = null;
+            return;
+        }
+
+        if (old is null || !old.Select(b => b.Title).SequenceEqual(bars.Select(b => b.Title)))
+        {
+            Grow(null);
+            return;
+        }
+
+        // Même période : un filtre fait glisser les barres vers leur nouvelle hauteur. Une minute de plus ne se voit pas.
+        // Des barres déjà en mouvement gardent leur élan et visent les nouvelles valeurs.
+        Plot(out _, out var top);
+        if ((double)GetValue(s_progressProperty) == 1 && _shown.Length == bars.Count
+            && bars.Where((b, i) => Heights.Of(b, top).IsFarFrom(_shown[i])).Any())
+        {
+            Grow([.. _shown]);
+        }
+    }
+
+    private void Grow(Heights[]? from)
+    {
+        _from = from;
+        if (Motion.IsOn)
+        {
+            Motion.Play(this, s_progressProperty, Motion.Growth, Motion.Arrival);
         }
     }
 
@@ -243,29 +292,29 @@ public sealed class BarChart : FrameworkElement
         return (left, Math.Max(1, ActualWidth - left), Math.Max(1, ActualHeight - LabelHeight - TopSpace));
     }
 
-    private void DrawBar(DrawingContext context, ChartBar bar, double x, double width, double height, int top)
+    private void DrawBar(DrawingContext context, ChartBar bar, Heights shown, double x, double width, double height)
     {
         var bottom = TopSpace + height;
-        if (bar.WhileOpen is { } open && open > bar.Total)
+        if (bar.WhileOpen > bar.Total && shown.Open > 0)
         {
             // Derrière la barre pleine, une barre cernée : la partie qui dépasse est le temps passé derrière une autre app.
             var outline = new Pen((Brush)FindResource(bar.IsSoftware ? "BlueMark" : "RedMark"), 1);
             outline.Freeze();
             context.DrawGeometry(
-                (Brush)FindResource(bar.IsSoftware ? "BlueBehind" : "RedBehind"), outline, Shape(bottom, Scale(open), isTop: true));
+                (Brush)FindResource(bar.IsSoftware ? "BlueBehind" : "RedBehind"), outline, Shape(bottom, Scale(shown.Open), isTop: true));
         }
 
-        var games = Scale(bar.Games);
-        var software = Scale(bar.Software);
+        var games = Scale(shown.Games);
+        var software = Scale(shown.Software);
         if (games > 0)
         {
-            Draw("RedMark", Shape(bottom, games, isTop: software == 0), bar.AddedGames / bar.Games);
+            Draw("RedMark", Shape(bottom, games, isTop: software == 0), Part(bar.AddedGames, bar.Games));
         }
 
         if (software > 0)
         {
             var offset = games > 0 ? games + Gap : 0;
-            Draw("BlueMark", Shape(bottom - offset, Math.Max(1, software - (games > 0 ? Gap : 0)), isTop: true), bar.AddedSoftware / bar.Software);
+            Draw("BlueMark", Shape(bottom - offset, Math.Max(1, software - (games > 0 ? Gap : 0)), isTop: true), Part(bar.AddedSoftware, bar.Software));
         }
 
         // Le temps ajouté est rayé, en haut de sa couleur.
@@ -282,7 +331,9 @@ public sealed class BarChart : FrameworkElement
         }
 
         // Une minute dans une année se voit encore.
-        double Scale(TimeSpan time) => time > TimeSpan.Zero ? Math.Max(2, height * time.TotalSeconds / top) : 0;
+        double Scale(double part) => part > 0 ? Math.Max(2, height * part) : 0;
+
+        static double Part(TimeSpan added, TimeSpan whole) => whole > TimeSpan.Zero ? added / whole : 0;
 
         StreamGeometry Shape(double from, double size, bool isTop)
         {
@@ -332,6 +383,24 @@ public sealed class BarChart : FrameworkElement
 
     private FormattedText Text(string text, string brush, double size = ChartDrawing.FontSize, bool bold = false) =>
         ChartDrawing.Text(this, text, brush, size, bold);
+
+    /// <summary>Hauteurs d'une barre, en part de celle du graphique.</summary>
+    private readonly record struct Heights(double Games, double Software, double Open)
+    {
+        public static Heights Of(ChartBar bar, int top) =>
+            new(bar.Games.TotalSeconds / top, bar.Software.TotalSeconds / top, (bar.WhileOpen?.TotalSeconds ?? 0) / top);
+
+        public static Heights Between(Heights from, Heights to, double progress) => progress >= 1 ? to : new(
+            from.Games + ((to.Games - from.Games) * progress),
+            from.Software + ((to.Software - from.Software) * progress),
+            from.Open + ((to.Open - from.Open) * progress));
+
+        public bool IsFarFrom(Heights other)
+        {
+            const double Visible = 0.015;
+            return Math.Abs(Games - other.Games) > Visible || Math.Abs(Software - other.Software) > Visible || Math.Abs(Open - other.Open) > Visible;
+        }
+    }
 
     /// <summary>Un lecteur d'écran lit toutes les barres, ou celle choisie avec les flèches.</summary>
     private sealed class Peer(BarChart chart) : FrameworkElementAutomationPeer(chart)

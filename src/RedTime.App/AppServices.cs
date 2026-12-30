@@ -1,4 +1,5 @@
 using Microsoft.Data.Sqlite;
+using RedTime.App.Controls;
 using RedTime.App.Pages;
 using RedTime.Core.Apps;
 using RedTime.Core.Statistics;
@@ -33,6 +34,7 @@ public sealed class AppServices
         Stats = new StatsReader(connection);
         Settings = new SettingsStore(connection);
         Format.WeekStart = Settings.GetWeekStart();
+        Motion.Level = Settings.GetAnimations();
         Icons = new IconStore(folder.IconDirectory, Apps);
         Period = new PeriodModel(() => Stats.FirstDay(TimeZoneInfo.Local));
         Corrections = new Corrections(this);

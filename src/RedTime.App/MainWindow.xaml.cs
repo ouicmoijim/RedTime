@@ -5,6 +5,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using RedTime.App.Controls;
 using RedTime.App.Pages;
 using RedTime.Platform;
 using RedTime.Platform.Storage;
@@ -113,7 +114,7 @@ public partial class MainWindow : Window, INavigator
         if (_details.TryPop(out var left))
         {
             left.Pause();
-            ShowCurrent();
+            ShowCurrent(PageMove.Back);
         }
     }
 
@@ -152,9 +153,18 @@ public partial class MainWindow : Window, INavigator
         await _services.Updates.CheckOnOpenAsync();
     }
 
+    protected override void OnDeactivated(EventArgs e)
+    {
+        base.OnDeactivated(e);
+
+        // Un jeu ou une autre fenêtre est devant : rien ne bouge plus ici.
+        Motion.IsWatched = false;
+    }
+
     protected override void OnActivated(EventArgs e)
     {
         base.OnActivated(e);
+        Motion.IsWatched = true;
 
         RefreshPages();
 
@@ -167,6 +177,7 @@ public partial class MainWindow : Window, INavigator
         var running = InstanceSignal.IsRunning(InstanceRole.Agent, _services.Folder.InstanceId);
         var paused = running && _services.Settings.IsPaused();
         AgentDot.Fill = (Brush)FindResource(paused ? "RedMark" : running ? "Green" : "TextSoft");
+        Motion.SetBreathes(AgentDot, running && !paused);
         AgentState.Text = paused ? Strings.AgentPaused : running ? Strings.AgentRunning : Strings.AgentStopped;
         PauseChoice.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
         PauseChoice.Content = paused ? Strings.PauseEnd : Strings.PauseStart;
@@ -273,10 +284,10 @@ public partial class MainWindow : Window, INavigator
     {
         Current.Pause();
         _details.Push(page);
-        ShowCurrent();
+        ShowCurrent(PageMove.Deeper);
     }
 
-    private void ShowCurrent()
+    private void ShowCurrent(PageMove move = PageMove.Up)
     {
         var page = Current;
         page.Refresh();
@@ -284,8 +295,13 @@ public partial class MainWindow : Window, INavigator
         // La fiche d'une app disparue est déjà revenue en arrière.
         if (page == Current)
         {
-            Host.Content = page.View;
-            BackButton.Visibility = _details.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            Stage.Show(
+                () =>
+                {
+                    Host.Content = page.View;
+                    BackButton.Visibility = _details.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+                },
+                move);
         }
     }
 

@@ -30,7 +30,7 @@
 
       <StackPanel DockPanel.Dock="Top" Margin="0,14,0,0">
         <TextBlock Text="{x:Static app:Strings.ScreenTime}" Foreground="{StaticResource TextSoft}" />
-        <TextBlock Text="{Binding Total}" FontFamily="{StaticResource TitleFont}" FontSize="56" FontWeight="SemiBold" LineHeight="60" LineStackingStrategy="BlockLineHeight" />
+        <c:RollingTime Time="{Binding Total}" FontFamily="{StaticResource TitleFont}" FontSize="56" FontWeight="SemiBold" LineHeight="60" LineStackingStrategy="BlockLineHeight" />
       </StackPanel>
 
       <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Tiles}" ItemTemplate="{StaticResource Tile}" Focusable="False" Margin="0,14,0,0">

@@ -22,7 +22,7 @@
 
       <StackPanel Visibility="{Binding HasData, Converter={StaticResource ShowIf}}">
         <TextBlock Text="{x:Static app:Strings.ScreenTime}" Style="{StaticResource Soft}" Margin="0,14,0,0" />
-        <TextBlock Text="{Binding Total}" FontFamily="{StaticResource TitleFont}" FontSize="50" FontWeight="SemiBold" LineHeight="54" LineStackingStrategy="BlockLineHeight" />
+        <c:RollingTime Time="{Binding Total}" FontFamily="{StaticResource TitleFont}" FontSize="50" FontWeight="SemiBold" LineHeight="54" LineStackingStrategy="BlockLineHeight" />
         <TextBlock Text="{Binding Comparison}" Style="{StaticResource Soft}" Margin="0,2,0,0" Visibility="{Binding Comparison, Converter={StaticResource ShowIfAny}}" />
         <ItemsControl ItemsSource="{Binding Tiles}" Style="{StaticResource Tiles}" Margin="0,20,0,0" />
 

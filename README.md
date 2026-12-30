@@ -96,6 +96,7 @@ Good places to start:
 | To change | Look in |
 |---|---|
 | Colors | `src/RedTime.App/Theme/Palette.xaml` |
+| Animations | `src/RedTime.App/Controls/Motion.cs` |
 | Texts, in English and French | `Strings.cs` in `src/RedTime.App` and `src/RedTime.Agent` |
 | Apps and emulators recognized by name | `src/RedTime.Core/Apps/KnownApps.cs` |
 | How time is counted | `src/RedTime.Core/Tracking` |

@@ -8,11 +8,11 @@
     <WrapPanel>
       <StackPanel Margin="0,0,44,0">
         <TextBlock Text="{Binding TotalLabel}" Style="{StaticResource Soft}" />
-        <TextBlock Text="{Binding Total}" FontFamily="{StaticResource TitleFont}" FontSize="50" FontWeight="SemiBold" LineHeight="54" LineStackingStrategy="BlockLineHeight" />
+        <c:RollingTime Time="{Binding Total}" FontFamily="{StaticResource TitleFont}" FontSize="50" FontWeight="SemiBold" LineHeight="54" LineStackingStrategy="BlockLineHeight" />
       </StackPanel>
       <StackPanel Visibility="{Binding ShowsBoth, Converter={StaticResource ShowIf}}">
         <TextBlock Text="{x:Static app:Strings.WhileOpen}" Style="{StaticResource Soft}" />
-        <TextBlock Text="{Binding OpenTotal}" FontFamily="{StaticResource TitleFont}" FontSize="50" FontWeight="SemiBold" LineHeight="54" LineStackingStrategy="BlockLineHeight"
+        <c:RollingTime Time="{Binding OpenTotal}" FontFamily="{StaticResource TitleFont}" FontSize="50" FontWeight="SemiBold" LineHeight="54" LineStackingStrategy="BlockLineHeight"
                    Foreground="{StaticResource TextSoft}" />
       </StackPanel>
     </WrapPanel>

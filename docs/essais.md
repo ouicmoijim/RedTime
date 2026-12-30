@@ -35,6 +35,13 @@ dotnet run tools/SampleData.cs -- .devdata/essai
 - [ ] **Bilan** : comparer le total de l'année avec celui de l'accueil, période « Année ». C'est le même.
 - [ ] **Bilan**, « Enregistrer en image » : choisir un dossier, puis ouvrir l'image. Refaire avec « Jeux » : elle ne montre que les jeux.
 
+### Animations
+
+- [ ] Passer d'une section à l'autre dans le menu : l'ancienne page part vers le haut, la nouvelle arrive par le bas, puis le graphique monte. Aucun clignotement ni saut.
+- [ ] Ouvrir la fiche d'une app, puis « Retour » : elle vient de la droite et repart par là.
+- [ ] Laisser l'accueil ouvert quelques minutes : les points verts qui respirent ne dérangent pas.
+- [ ] **Réglages**, « Animations » : essayer les trois choix. « Aucune » rend tout immédiat.
+
 ### Pause, sauvegarde, export
 
 - [ ] Bouton d'alimentation, « Mettre en pause » : le point devient rouge et rien ne compte. « Reprendre le suivi » relance tout.

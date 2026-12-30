@@ -5,6 +5,18 @@ using RedTime.Core.Statistics;
 
 namespace RedTime.Platform.Storage;
 
+/// <summary>Ce que la fenêtre anime.</summary>
+public enum AnimationLevel
+{
+    /// <summary>L'ouverture des pages, et quelques animations permanentes.</summary>
+    All,
+
+    /// <summary>Seulement l'ouverture des pages et les changements.</summary>
+    Opening,
+
+    None,
+}
+
 /// <summary>Réglages lus par les deux programmes, avec leur valeur par défaut.</summary>
 public static class SettingKeys
 {
@@ -17,6 +29,7 @@ public static class SettingKeys
     private const string ChecksUpdates = "checks_updates";
     private const string LastUpdateCheck = "last_update_check_utc";
     private const string LanguageKey = "language";
+    private const string Animations = "animations";
 
     public static TimeSpan GetIdleThreshold(this SettingsStore settings) =>
         int.TryParse(settings.Get(IdleThreshold), NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) && seconds > 0
@@ -53,6 +66,22 @@ public static class SettingKeys
             DayOfWeek.Sunday => "sunday",
             DayOfWeek.Saturday => "saturday",
             _ => "monday",
+        });
+
+    public static AnimationLevel GetAnimations(this SettingsStore settings) =>
+        settings.Get(Animations) switch
+        {
+            "opening" => AnimationLevel.Opening,
+            "none" => AnimationLevel.None,
+            _ => AnimationLevel.All,
+        };
+
+    public static void SetAnimations(this SettingsStore settings, AnimationLevel level) =>
+        settings.Set(Animations, level switch
+        {
+            AnimationLevel.Opening => "opening",
+            AnimationLevel.None => "none",
+            _ => "all",
         });
 
     /// <summary>Chercher une nouvelle version à l'ouverture de la fenêtre. Faux tant que l'utilisateur ne l'a pas permis.</summary>

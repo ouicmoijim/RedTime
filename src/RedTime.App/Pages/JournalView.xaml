@@ -17,7 +17,7 @@
       <DockPanel>
         <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Visibility="{Binding HasTime, Converter={StaticResource ShowIf}}">
           <TextBlock Text="{x:Static app:Strings.ScreenTime}" Foreground="{StaticResource TextSoft}" FontSize="13" HorizontalAlignment="Right" />
-          <TextBlock Style="{StaticResource PageTitle}" Text="{Binding Total}" HorizontalAlignment="Right" />
+          <c:RollingTime Style="{StaticResource PageTitle}" Time="{Binding Total}" HorizontalAlignment="Right" />
         </StackPanel>
         <WrapPanel>
           <Button Click="OnPrevious" Style="{StaticResource IconButton}" Content="&#xE76B;" Margin="-10,0,2,0" ToolTip="{x:Static app:Strings.PreviousDay}" AutomationProperties.Name="{x:Static app:Strings.PreviousDay}" />
@@ -46,7 +46,10 @@
             <TextBlock Text="{x:Static app:Strings.AddedTile}" FontSize="13" Margin="7,0,0,0" />
           </StackPanel>
         </WrapPanel>
-        <c:DayStrip Day="{Binding Strip}" />
+        <Grid>
+          <c:DayStrip Day="{Binding Strip}" />
+          <c:NowMark Day="{Binding Strip}" c:Motion.Breathes="True" />
+        </Grid>
       </StackPanel>
 
       <pages:SessionList ItemsSource="{Binding Sessions}" Margin="0,18,0,0" />

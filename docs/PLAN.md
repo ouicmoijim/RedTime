@@ -289,6 +289,8 @@ Les graphiques sont dessinés par un élément WPF maison (`OnRender`) : des bar
 
 **Image du bilan.** `YearCard` n'est jamais montrée dans la fenêtre : elle est dessinée au moment d'enregistrer, avec les données de la page. Le filtre « Jeux » ou « Logiciels » s'applique aussi à l'image, qui le dit. En janvier, la page s'ouvre sur l'année qui vient de finir.
 
+**Animations.** Une section du menu chasse l'autre vers le haut; une fiche vient de la droite et repart par là. Ensuite les graphiques montent de zéro, en vague, les barres s'allongent, la frise se déroule et les totaux défilent. Le fond rouge glisse d'un choix à l'autre. Trois mouvements sont permanents : les points verts de ce qui est en cours respirent, l'heure qu'il est respire sur la frise, et les yeux du logo font un tour toutes les 9 secondes. Avant la première mesure, l'anneau de RedTime tourne aussi. Rien n'est animé dans les longues listes qu'on fait défiler. Réglage : toutes, à l'ouverture seulement, aucune.
+
 **Langue.** Français ou anglais, d'après Windows, avec un réglage. Changer de langue reconstruit la fenêtre sur la même page. Une base créée avant ce choix reste en français.
 
 **Construction.** Chaque page est une classe `Page` avec sa vue. Les pages partagent `AppServices` : la base, les icônes, la période choisie et le signal « quelque chose a changé ». `Rows.Sync` met les listes à jour ligne par ligne, pour ne pas faire perdre sa place au clavier ni aux lecteurs d'écran.
@@ -375,6 +377,7 @@ Chaque phase finit par un commit, une app qui fonctionne et tous ses critères v
 - [x] Frise de la journée dans le journal, depuis la version 0.3.0
 - [x] Bilan de l'année et son image, depuis la version 0.3.0
 - [x] Logo « ocmj » au bas des réglages, depuis la version 0.3.0
+- [x] Animations, depuis la version 0.4.0
 
 **Réussite :** le total de chaque période correspond à un calcul fait à la main; l'année s'affiche en moins de 200 ms avec 5 ans de données; l'utilisateur approuve l'apparence.
 

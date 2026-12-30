@@ -32,11 +32,11 @@ public sealed class StatsModel(AppServices services) : ObservableModel
 
     public bool IsEmpty => !HasData;
 
-    public string Total => Result is null ? string.Empty : DurationText.Compact(Result.Total);
+    public TimeSpan Total => Result?.Total ?? TimeSpan.Zero;
 
     public string TotalLabel => ShowsBoth ? Strings.InFront : Strings.ScreenTime;
 
-    public string OpenTotal => OpenResult is null ? string.Empty : DurationText.Compact(OpenResult.Total);
+    public TimeSpan OpenTotal => OpenResult?.Total ?? TimeSpan.Zero;
 
     public string Comparison { get; private set; } = string.Empty;
 

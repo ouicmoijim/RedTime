@@ -1,7 +1,7 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:c="clr-namespace:RedTime.App.Controls">
-  <!-- Styles sans animation, sans transparence de fenêtre ni ombre floue : rien à redessiner au repos. -->
+  <!-- Styles sans transparence de fenêtre ni ombre floue. Les animations sont dans le code : voir Controls/Motion.cs. -->
 
   <BooleanToVisibilityConverter x:Key="ShowIf" />
   <c:AnyToVisibilityConverter x:Key="ShowIfAny" />
@@ -470,7 +470,10 @@
       <Setter.Value>
         <ControlTemplate TargetType="ListBox">
           <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" Padding="3">
-            <ItemsPresenter />
+            <Grid>
+              <c:SelectionPill />
+              <ItemsPresenter />
+            </Grid>
           </Border>
         </ControlTemplate>
       </Setter.Value>
@@ -492,7 +495,7 @@
                     <Setter Property="Foreground" Value="{StaticResource Text}" />
                   </Trigger>
                   <Trigger Property="IsSelected" Value="True">
-                    <Setter TargetName="Body" Property="Background" Value="{StaticResource Red}" />
+                    <Setter TargetName="Body" Property="Background" Value="Transparent" />
                     <Setter Property="Foreground" Value="{StaticResource Text}" />
                   </Trigger>
                 </ControlTemplate.Triggers>
@@ -579,7 +582,10 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ListBox">
-          <ItemsPresenter />
+          <Grid>
+            <c:SelectionPill Radius="7" />
+            <ItemsPresenter />
+          </Grid>
         </ControlTemplate>
       </Setter.Value>
     </Setter>
@@ -602,7 +608,7 @@
                     <Setter Property="Foreground" Value="{StaticResource Text}" />
                   </Trigger>
                   <Trigger Property="IsSelected" Value="True">
-                    <Setter TargetName="Body" Property="Background" Value="{StaticResource Red}" />
+                    <Setter TargetName="Body" Property="Background" Value="Transparent" />
                     <Setter Property="Foreground" Value="{StaticResource Text}" />
                   </Trigger>
                 </ControlTemplate.Triggers>

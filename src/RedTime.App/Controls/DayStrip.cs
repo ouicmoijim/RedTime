@@ -19,11 +19,12 @@ public sealed record StripBlock(
 public sealed record StripHour(double At, int Hour, string Label);
 
 /// <param name="Elapsed">Part de la journée déjà passée.</param>
-public sealed record StripDay(IReadOnlyList<StripBlock> Blocks, IReadOnlyList<StripHour> Hours, double Elapsed);
+public sealed record StripDay(DateOnly Date, IReadOnlyList<StripBlock> Blocks, IReadOnlyList<StripHour> Hours, double Elapsed);
 
 /// <summary>
 /// La journée de minuit à minuit, avec l'app au premier plan à chaque moment. Dessinée à la main, comme
-/// <see cref="BarChart"/>. L'infobulle dépasse sous la frise, par-dessus la suite de la page.
+/// <see cref="BarChart"/>. Elle se déroule de minuit à minuit quand on l'ouvre. L'infobulle dépasse sous la frise,
+/// par-dessus la suite de la page.
 /// </summary>
 public sealed class DayStrip : FrameworkElement
 {
@@ -31,9 +32,13 @@ public sealed class DayStrip : FrameworkElement
         nameof(Day),
         typeof(StripDay),
         typeof(DayStrip),
-        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, (d, _) => ((DayStrip)d).OnDayChanged()));
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, (d, e) => ((DayStrip)d).OnDayChanged(e.OldValue as StripDay)));
 
-    private const double BandHeight = 44;
+    internal const double BandHeight = 44;
+
+    private static readonly DependencyProperty s_progressProperty = DependencyProperty.Register(
+        "Progress", typeof(double), typeof(DayStrip), new FrameworkPropertyMetadata(1.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
     private const double LabelHeight = 24;
     private const double Corner = 3;
     private const double IconSide = 20;
@@ -47,6 +52,7 @@ public sealed class DayStrip : FrameworkElement
         Focusable = true;
         FocusVisualStyle = (Style)Application.Current.FindResource("FocusRing");
         RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.HighQuality);
+        Loaded += (_, _) => Unroll();
     }
 
     public StripDay? Day
@@ -138,11 +144,18 @@ public sealed class DayStrip : FrameworkElement
         drawingContext.DrawRectangle((Brush)FindResource("Line"), null, new Rect(0, 0, elapsed, BandHeight));
         DrawHours(drawingContext, day.Hours);
 
+        var unrolled = Motion.Ease((double)GetValue(s_progressProperty)) * ActualWidth;
+        drawingContext.PushClip(new RectangleGeometry(new Rect(0, 0, unrolled, BandHeight)));
         for (var i = 0; i < day.Blocks.Count; i++)
         {
-            DrawBlock(drawingContext, day.Blocks[i], AreaOf(day.Blocks, i));
+            var area = AreaOf(day.Blocks, i);
+            if (area.Left < unrolled)
+            {
+                DrawBlock(drawingContext, day.Blocks[i], area);
+            }
         }
 
+        drawingContext.Pop();
         if (_hovered >= 0)
         {
             var area = AreaOf(day.Blocks, _hovered);
@@ -158,11 +171,24 @@ public sealed class DayStrip : FrameworkElement
         + (block.Others >= TimeSpan.FromMinutes(1) ? $", {Strings.StripOthers} {DurationText.Compact(block.Others)}" : string.Empty)
         + (block.IsAdded ? $", {Strings.AddedTag}" : string.Empty);
 
-    private void OnDayChanged()
+    private void OnDayChanged(StripDay? old)
     {
+        if (IsLoaded && Day?.Date != old?.Date)
+        {
+            Unroll();
+        }
+
         if (_hovered >= (Day?.Blocks.Count ?? 0))
         {
             _hovered = -1;
+        }
+    }
+
+    private void Unroll()
+    {
+        if (Motion.IsOn && Day is not null)
+        {
+            Motion.Play(this, s_progressProperty, Motion.Growth, Motion.Arrival);
         }
     }
 
