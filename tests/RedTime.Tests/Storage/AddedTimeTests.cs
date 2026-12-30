@@ -168,7 +168,7 @@ public sealed class AddedTimeTests : IDisposable
         var other = _catalog.Add(new AppDefinition(AppKind.Game, "Sans numéro", null, []));
         var merged = _catalog.Add(new AppDefinition(AppKind.Game, "Suite", 43, []));
         _apps.Merge(_game.Id, merged);
-        _apps.Remove(other.Id);
+        _apps.Ignore(other.Id);
         _entries.Add(new ManualTime(_game.Id, ManualDating.Undated, 60));
         SteamPlaytime[] titles =
         [
@@ -211,19 +211,19 @@ public sealed class AddedTimeTests : IDisposable
         var group = new GroupStore(_db);
         group.Create("Gaming", [_game.Id]);
 
-        _apps.Remove(_game.Id);
+        _apps.Ignore(_game.Id);
         new SessionRecorder(_db).ApplyChoices();
 
         Assert.Empty(_apps.List(AppStatus.Tracked));
         Assert.Empty(_entries.List());
         Assert.Empty(group.All()[0].AppIds);
         Assert.Equal(TimeSpan.Zero, Total("Jeu"));
-        Assert.Equal(new RemovedApp(_game.Id, "Jeu", TimeSpan.FromSeconds(660)), Assert.Single(_apps.Removed()));
+        Assert.Equal(TimeSpan.FromSeconds(660), Assert.Single(_apps.Ignored()).Open);
 
         _apps.BringBack(_game.Id);
         Assert.Equal(TimeSpan.FromSeconds(660), Total("Jeu"));
         Assert.Single(group.All()[0].AppIds);
-        Assert.Empty(_apps.Removed());
+        Assert.Empty(_apps.Ignored());
     }
 
     [Fact]
@@ -232,41 +232,39 @@ public sealed class AddedTimeTests : IDisposable
         AddSession(_game.Id, hoursAgo: 3, seconds: 600);
         _entries.Add(new ManualTime(_game.Id, ManualDating.Undated, 60));
 
-        // Retirée d'abord, puis effacée : le temps gardé part aussi.
-        _apps.Remove(_game.Id);
+        // Ignorée d'abord, puis effacée : le temps gardé part aussi.
+        _apps.Ignore(_game.Id);
         _apps.Erase(_game.Id);
         new SessionRecorder(_db).ApplyChoices();
 
         Assert.Equal((0L, 0L), (Scalar("SELECT count(*) FROM sessions"), Scalar("SELECT count(*) FROM manual_entries")));
         _apps.BringBack(_game.Id);
-        Assert.Equal(AppStatus.Pending, _apps.ChoiceOf(_game.Id)!.Status);
+        Assert.Equal(AppStatus.Tracked, _apps.ChoiceOf(_game.Id)!.Status);
     }
 
     [Fact]
     public void Un_classement_s_annule()
     {
-        var app = _catalog.Add(new AppDefinition(AppKind.Software, "Inconnu", null, []) { Status = AppStatus.Pending });
+        var app = _catalog.Add(new AppDefinition(AppKind.Software, "Inconnu", null, []));
         var before = _apps.ChoiceOf(app.Id)!;
 
         _apps.Classify(app.Id, AppKind.Game, "Mon jeu");
         _apps.Undo(before);
 
         Assert.Equal(before, _apps.ChoiceOf(app.Id));
-        Assert.Equal(("Inconnu", AppKind.Software), (Assert.Single(_apps.Pending()).Name, _apps.Pending()[0].Kind));
+        Assert.Equal(("Inconnu", AppKind.Software), (Now().Name, Now().Kind));
+
+        TrackedApp Now() => _apps.List(AppStatus.Tracked).Single(a => a.Id == app.Id);
     }
 
     [Fact]
-    public void Une_app_a_classer_peut_etre_devinee_comme_un_jeu()
+    public void Un_dossier_de_jeu_se_reconnait_a_ses_fichiers()
     {
         var exe = _temp.File("truc.exe");
         Assert.False(GameFolder.LooksLikeGame(exe));
         File.WriteAllText(_temp.File("UnityPlayer.dll"), string.Empty);
         Assert.True(GameFolder.LooksLikeGame(exe));
         Assert.True(GameFolder.LooksLikeGame(@"Z:\absent\Truc-Win64-Shipping.exe"));
-
-        var app = _catalog.Add(new AppDefinition(AppKind.Software, "Truc", null, []) { Status = AppStatus.Pending });
-        _catalog.NotePath(app.Id, exe);
-        Assert.Equal(AppKind.Game, Assert.Single(_apps.Pending()).Kind);
     }
 
     [Fact]
@@ -296,6 +294,32 @@ public sealed class AddedTimeTests : IDisposable
         saved.Open();
         Assert.Equal("Précieux", Scalar("SELECT name FROM apps", saved));
         Assert.Equal(3L, Scalar("PRAGMA user_version", saved));
+    }
+
+    [Fact]
+    public void Une_app_qui_attendait_d_etre_classee_compte_avec_tout_son_temps()
+    {
+        var path = _temp.File("attente.db");
+        using (var old = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString()))
+        {
+            old.Open();
+            Migrator.Apply(old, [.. Migrator.Embedded.Take(4)]);
+            Execute("""
+                INSERT INTO apps (id, kind, name, status, removed_from, created_utc) VALUES
+                  (1, 'software', 'Discord', 'pending', NULL, 0),
+                  (2, 'software', 'Refusée', 'ignored', 'pending', 0),
+                  (3, 'software', 'Effacée', 'ignored', NULL, 0);
+                INSERT INTO sessions (app_id, start_utc, end_utc, last_seen_utc) VALUES (1, 100, 700, 700), (2, 100, 400, 400);
+                """, old);
+        }
+
+        using var db = Database.Open(path);
+        var apps = new AppEditor(db);
+
+        Assert.Equal("Discord", Assert.Single(apps.List(AppStatus.Tracked)).Name);
+        Assert.Equal([("Effacée", 0d), ("Refusée", 300d)], apps.Ignored().Select(a => (a.App.Name, a.Open.TotalSeconds)));
+        apps.BringBack(2);
+        Assert.Equal(["Discord", "Refusée"], apps.List(AppStatus.Tracked).Select(a => a.Name));
     }
 
     [Fact]
@@ -407,7 +431,7 @@ public sealed class AddedTimeTests : IDisposable
     }
 
     private StatsResult Compute(Period period) => StatsService.Compute(
-        new StatsReader(_db).Load(period.ToLoad(s_zone), s_now, CountingRules.Default), period, s_now, s_zone);
+        new StatsReader(_db).Load(period.ToLoad(s_zone), s_now, CountingMode.Open), period, s_now, s_zone);
 
     private TimeSpan Total(string name) =>
         Compute(new Period(PeriodKind.All, s_day.AddDays(-1), s_day)).Apps.SingleOrDefault(a => a.App.Name == name)?.Time ?? TimeSpan.Zero;

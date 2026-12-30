@@ -159,7 +159,7 @@ footer{padding:32px max(5vw,16px);color:var(--soft);font-size:15px}
   <section class="app" aria-label="Aperçu de l'application">
     <div class="bar"><i></i><span>RedTime</span><span aria-hidden="true">–□×</span></div>
     <div class="body">
-      <ul class="nav"><li>Accueil</li><li>Bibliothèque</li><li>Journal</li><li>À classer <b>2</b></li><li>Réglages</li></ul>
+      <ul class="nav"><li>Accueil</li><li>Bibliothèque</li><li>Journal</li><li>Ignorées</li><li>Réglages</li></ul>
       <div class="main">
         <div class="now"><i></i><strong>Hollow Knight</strong><span>dans Fritchii</span><time id="chrono">2:14:08</time></div>
         <div class="seg" id="periods" role="group" aria-label="Période"></div>
@@ -194,12 +194,12 @@ footer{padding:32px max(5vw,16px);color:var(--soft);font-size:15px}
 
 <section class="band tint"><div class="in">
   <h2>Un logiciel oublié ouvert ne gonfle pas tes heures</h2>
-  <p class="lead">Un jeu compte tant qu'il est ouvert, comme sur Steam. Un logiciel compte seulement quand sa fenêtre est devant et que tu t'en sers. Tu pourras changer ce choix pour chaque app.</p>
+  <p class="lead">L'accueil additionne le temps de l'app qui est devant toi : ce sont tes vraies heures d'écran. La fiche d'une app montre aussi combien de temps elle est restée simplement ouverte.</p>
   <div class="day">
-    <div><p><b>Hollow Knight</b><span>ouvert 2 h 14, compté 2 h 14</span></p><div class="track" id="t1"></div></div>
-    <div><p><b>Lightroom Classic</b><span>ouvert 9 h, compté 1 h 47</span></p><div class="track" id="t2"></div></div>
+    <div><p><b>Hollow Knight</b><span>ouvert 2 h 14, devant 2 h 14</span></p><div class="track" id="t1"></div></div>
+    <div><p><b>Lightroom Classic</b><span>ouvert 9 h, devant 1 h 47</span></p><div class="track" id="t2"></div></div>
     <div class="hours" aria-hidden="true"><span>8 h</span><span>12 h</span><span>16 h</span><span>20 h</span><span>24 h</span></div>
-    <p class="how"><span><i class="ok"></i>Temps compté</span><span><i class="open"></i>Ouvert, mais pas compté</span></p>
+    <p class="how"><span><i class="ok"></i>Au premier plan</span><span><i class="open"></i>Simplement ouvert</span></p>
   </div>
   <p class="lead">Ordinateur en veille ou verrouillé : rien ne compte.</p>
 </div></section>
@@ -316,10 +316,10 @@ $('t2').innerHTML=seg('open',9,18)+seg('ok',9+25/60,10)+seg('ok',10+8/60,11+20/6
 $('steps').innerHTML=[
   ['Squelette','La fenêtre à tes couleurs, l\'icône près de l\'horloge et la base du projet.','','Terminé'],
   ['Moteur de suivi','RedTime mesure Lightroom, Affinity et les jeux Steam, et survit à un plantage.','','Construit. Il reste ton essai de 10 minutes dans Lightroom et Affinity.'],
-  ['Émulateurs','Fritchii, yuzu et Ryujinx donnent le temps au bon jeu. Les nouvelles apps attendent ton choix dans « À classer ».','RedTime commence à accumuler tes vraies heures.','Construit. Il reste ton essai avec deux jeux dans Fritchii.'],
+  ['Émulateurs','Fritchii, yuzu et Ryujinx donnent le temps au bon jeu. Toute nouvelle app compte dès que sa fenêtre s\'ouvre.','RedTime commence à accumuler tes vraies heures.','Construit. Il reste ton essai avec deux jeux dans Fritchii.'],
   ['Interface et statistiques','L\'accueil de la maquette, avec toutes les périodes et le choix de dates. Tes groupes ont leur récapitulatif.','Tu peux t\'en servir tous les jours.','Construit. Il reste ton avis sur l\'apparence.'],
   ['Bibliothèque et corrections','Une fiche par jeu ou logiciel. Tu corriges une session ou fusionnes deux apps.','','Terminé'],
-  ['Ajout de temps et Steam','Les quatre façons d\'ajouter tes heures d\'avant. Les touches K et L gardent ou retirent une app.','','Construit. Il reste à comparer cinq jeux avec Steam.'],
+  ['Ajout de temps et Steam','Les quatre façons d\'ajouter tes heures d\'avant. « Ignorer » enlève une app du compteur.','','Construit. Il reste à comparer cinq jeux avec Steam.'],
   ['Réglages et finition','Démarrage avec Windows, pause du suivi, sauvegardes, export, premier jour de la semaine.','','Construit. Il reste ton essai après un redémarrage, et une mesure sur 24 heures.'],
   ['Installateur','Un fichier à double-cliquer, et des mises à jour en un clic depuis les réglages. La désinstallation demande s\'il faut garder tes heures.','Version 1.0.','Construit. Il reste à publier.']
 ].map((s,i)=>`<li${s[3]?' class="done"':''}><b>${i}</b><h3>${s[0]}</h3><div>${s[1]}${s[2]?`<strong>${s[2]}</strong>`:''}${s[3]?`<br><em>${s[3]}</em>`:''}</div></li>`).join('');

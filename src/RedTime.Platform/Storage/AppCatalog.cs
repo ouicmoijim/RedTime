@@ -7,7 +7,7 @@ namespace RedTime.Platform.Storage;
 public sealed class AppCatalog : IAppCatalog
 {
     /// <summary>Colonnes attendues par <see cref="ReadApp"/>, pour une table <c>apps</c> nommée <c>a</c>.</summary>
-    internal const string Columns = "a.id, a.kind, a.name, a.status, a.steam_appid, a.counting_mode, a.uses_folder_name";
+    internal const string Columns = "a.id, a.kind, a.name, a.status, a.steam_appid, a.uses_folder_name";
 
     private readonly SqliteConnection _connection;
     private readonly TimeProvider _time;
@@ -37,16 +37,15 @@ public sealed class AppCatalog : IAppCatalog
         insert.Transaction = transaction;
         insert.CommandText = """
             INSERT INTO apps (kind, name, status, steam_appid, created_utc)
-            VALUES ($kind, $name, $status, $steam, $created)
+            VALUES ($kind, $name, 'tracked', $steam, $created)
             RETURNING id
             """;
         insert.Parameters.AddWithValue("$kind", ToText(definition.Kind));
         insert.Parameters.AddWithValue("$name", definition.Name);
-        insert.Parameters.AddWithValue("$status", ToText(definition.Status));
         insert.Parameters.AddWithValue("$steam", (object?)definition.SteamAppId ?? DBNull.Value);
         insert.Parameters.AddWithValue("$created", _time.GetUtcNow().ToUnixTimeSeconds());
         var app = new TrackedApp(
-            (long)insert.ExecuteScalar()!, definition.Kind, definition.Name, definition.Status, definition.SteamAppId);
+            (long)insert.ExecuteScalar()!, definition.Kind, definition.Name, AppStatus.Tracked, definition.SteamAppId);
 
         foreach (var matcher in definition.Matchers)
         {
@@ -133,16 +132,10 @@ public sealed class AppCatalog : IAppCatalog
             _ => AppKind.Emulator,
         },
         reader.GetString(first + 2),
-        reader.GetString(first + 3) switch
-        {
-            "tracked" => AppStatus.Tracked,
-            "pending" => AppStatus.Pending,
-            _ => AppStatus.Ignored,
-        },
+        reader.GetString(first + 3) == "tracked" ? AppStatus.Tracked : AppStatus.Ignored,
         reader.IsDBNull(first + 4) ? null : reader.GetInt32(first + 4))
     {
-        Counting = reader.IsDBNull(first + 5) ? null : SettingKeys.ParseMode(reader.GetString(first + 5)),
-        UsesFolderName = reader.GetBoolean(first + 6),
+        UsesFolderName = reader.GetBoolean(first + 5),
     };
 
     internal static AppMatcher ReadMatcher(SqliteDataReader reader, int first) => new(
@@ -161,12 +154,7 @@ public sealed class AppCatalog : IAppCatalog
         _ => "emulator",
     };
 
-    internal static string ToText(AppStatus status) => status switch
-    {
-        AppStatus.Tracked => "tracked",
-        AppStatus.Pending => "pending",
-        _ => "ignored",
-    };
+    internal static string ToText(AppStatus status) => status == AppStatus.Tracked ? "tracked" : "ignored";
 
     private void Load()
     {

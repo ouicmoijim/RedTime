@@ -1,7 +1,10 @@
 AllowSetForegroundWindow
+CallNtPowerInformation
 CloseHandle
 CreateToolhelp32Snapshot
+DwmGetWindowAttribute
 EnumWindows
+EXECUTION_STATE
 FindWindow
 FindWindowEx
 GetClassName
@@ -10,8 +13,11 @@ GetForegroundWindow
 GetLastInputInfo
 GetPackageFamilyName
 GetProcessTimes
+GetShellWindow
 GetUserDefaultUILanguage
 GetWindow
+GetWindowLong
+GetWindowRect
 GetWindowText
 GetWindowThreadProcessId
 IsWindowVisible
@@ -21,6 +27,7 @@ Process32FirstW
 Process32NextW
 PROCESSENTRY32W
 QueryFullProcessImageName
+WINDOW_EX_STYLE
 WM_APP
 WTSFreeMemory
 WTSINFOEXW

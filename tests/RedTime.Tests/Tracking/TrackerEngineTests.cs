@@ -91,6 +91,39 @@ public class TrackerEngineTests
     }
 
     [Fact]
+    public void Regarder_une_video_sans_rien_toucher_compte()
+    {
+        var pc = new Simulation().Open(Software).Run(60).Video(true).UserLeaves().Run(7200).Stop();
+
+        Assert.Equal((7260, 7260), pc.Totals(Software));
+    }
+
+    [Fact]
+    public void Apres_une_video_la_pause_commence_a_sa_fin()
+    {
+        var pc = new Simulation().Open(Software).Run(60).Video(true).UserLeaves().Run(3600).Video(false).Run(1000).Stop();
+
+        Assert.Equal((4660, 3660), pc.Totals(Software));
+    }
+
+    [Fact]
+    public void Une_video_lancee_apres_une_pause_recompte_aussitot()
+    {
+        var pc = new Simulation().Open(Software).Run(60).UserLeaves().Run(1000).Video(true).Run(600).Stop();
+
+        Assert.Equal((1660, 660), pc.Totals(Software));
+    }
+
+    [Fact]
+    public void Une_video_derriere_ne_compte_que_pour_l_app_devant()
+    {
+        var pc = new Simulation().Open(Game).Open(Software).Video(true).UserLeaves().Run(1000).Stop();
+
+        Assert.Equal((1000, 0), pc.Totals(Game));
+        Assert.Equal((1000, 1000), pc.Totals(Software));
+    }
+
+    [Fact]
     public void Un_jeu_n_est_jamais_inactif_car_Windows_ne_voit_pas_les_manettes()
     {
         var pc = new Simulation().Open(Game).UserLeaves().Run(7200).Stop();

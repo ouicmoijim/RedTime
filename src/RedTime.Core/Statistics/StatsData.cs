@@ -5,7 +5,7 @@ namespace RedTime.Core.Statistics;
 /// <summary>Une session, en secondes Unix.</summary>
 public readonly record struct SessionTime(long Id, long AppId, long Start, long End);
 
-/// <summary>Une plage où l'app servait vraiment, en secondes Unix.</summary>
+/// <summary>Une plage où l'app était au premier plan, en secondes Unix.</summary>
 public readonly record struct ActiveTime(long SessionId, long Start, long End);
 
 public enum ManualDating
@@ -52,11 +52,12 @@ public sealed record ManualTime(long AppId, ManualDating Dating, long Seconds)
 /// <summary>
 /// Ce qu'il faut pour calculer des statistiques, relu de la base une fois par affichage.
 /// </summary>
+/// <param name="Mode">Mesure à additionner.</param>
 /// <param name="Sessions">Triées par app, puis par heure de début.</param>
-/// <param name="Active">Seulement pour les apps comptées à l'usage. Triées par session.</param>
+/// <param name="Active">Triées par session. Vide si seul le temps ouvert est demandé.</param>
 public sealed record StatsData(
     IReadOnlyDictionary<long, TrackedApp> Apps,
-    CountingRules Rules,
+    CountingMode Mode,
     IReadOnlyList<SessionTime> Sessions,
     IReadOnlyList<ActiveTime> Active,
     IReadOnlyList<ManualTime> Manual)

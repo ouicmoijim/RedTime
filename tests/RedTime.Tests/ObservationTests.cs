@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using RedTime.Core.Apps;
 using RedTime.Core.Tracking;
 using RedTime.Platform.Observation;
@@ -47,6 +48,27 @@ public class ObservationTests
         _ = UserActivity.IsSessionLocked();
         _ = UserActivity.GetForegroundProcessId(out _);
     }
+
+    [Fact]
+    public void Une_app_qui_garde_l_ecran_allume_se_voit()
+    {
+        const uint Continuous = 0x80000000, Display = 0x2;
+        using var me = Process.GetCurrentProcess();
+        Assert.SkipWhen(me.SessionId == 0, "Sans écran, Windows ignore la demande.");
+
+        Assert.NotEqual(0u, SetThreadExecutionState(Continuous | Display));
+        try
+        {
+            Assert.True(UserActivity.IsDisplayRequired());
+        }
+        finally
+        {
+            _ = SetThreadExecutionState(Continuous);
+        }
+    }
+
+    [DllImport("kernel32.dll")]
+    private static extern uint SetThreadExecutionState(uint flags);
 
     [Fact]
     public void Un_jeu_Steam_est_retrouve_a_partir_de_son_executable()

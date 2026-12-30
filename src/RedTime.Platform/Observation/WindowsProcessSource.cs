@@ -46,6 +46,8 @@ public sealed unsafe class WindowsProcessSource : IProcessSource
 
     public IReadOnlyList<string> Titles(uint processId) => OpenWindows.TitlesOf(processId);
 
+    public void ListWindows(HashSet<uint> processIds) => OpenWindows.AddOwners(processIds);
+
     private sealed class WindowsProcess(HANDLE handle) : IProcessHandle
     {
         private const uint StillActive = 259;
@@ -97,6 +99,8 @@ public sealed unsafe class WindowsProcessSource : IProcessSource
                 }
             }
         }
+
+        public bool LooksLikeGame => Path is { } path && GameFolder.LooksLikeGame(path);
 
         public DateTimeOffset? StartedUtc => ReadTimes(out var started, out _) ? started : null;
 

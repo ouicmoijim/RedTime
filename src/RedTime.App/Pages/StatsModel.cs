@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using RedTime.App.Controls;
+using RedTime.Core.Apps;
 using RedTime.Core.Statistics;
 
 namespace RedTime.App.Pages;
@@ -18,13 +19,24 @@ public sealed class StatsModel(AppServices services) : ObservableModel
 
     public StatsFilter Filter { get; set; } = StatsFilter.None;
 
+    /// <summary>La fiche d'une app montre aussi le temps où elle est simplement ouverte.</summary>
+    public bool ShowsBoth { get; init; }
+
+    /// <summary>Temps au premier plan.</summary>
     public StatsResult? Result { get; private set; }
+
+    /// <summary>Temps ouvert, premier plan compris. Seulement si les deux sont montrés.</summary>
+    public StatsResult? OpenResult { get; private set; }
 
     public bool HasData => Result?.Total > TimeSpan.Zero;
 
     public bool IsEmpty => !HasData;
 
     public string Total => Result is null ? string.Empty : DurationText.Compact(Result.Total);
+
+    public string TotalLabel => ShowsBoth ? Strings.InFront : Strings.ScreenTime;
+
+    public string OpenTotal => OpenResult is null ? string.Empty : DurationText.Compact(OpenResult.Total);
 
     public string Comparison { get; private set; } = string.Empty;
 
@@ -38,12 +50,18 @@ public sealed class StatsModel(AppServices services) : ObservableModel
     /// <summary>Le motif rayé doit être expliqué dès qu'il paraît.</summary>
     public bool HasAdded => Result?.Added > TimeSpan.Zero;
 
-    public bool HasAnyLegend => HasLegend || HasAdded;
+    /// <summary>Couleurs de la légende des deux temps : celles de l'app.</summary>
+    public bool IsSoftware => OpenResult?.Software > TimeSpan.Zero;
+
+    public bool HasBothLegend => OpenResult?.Total > TimeSpan.Zero;
+
+    public bool HasAnyLegend => HasLegend || HasAdded || HasBothLegend;
 
     public void Refresh()
     {
         Period.Refresh();
         Result = services.Compute(Period.Current, Filter);
+        OpenResult = ShowsBoth ? services.Compute(Period.Current, Filter, CountingMode.Open) : null;
         Comparison = Compare(Result);
         Bars = ToBars(Result);
         Tiles.Sync([.. ToTiles(Result)], t => t, t => t, t => t);
@@ -77,14 +95,14 @@ public sealed class StatsModel(AppServices services) : ObservableModel
         return Format.Capital(Format.Text(pattern, DurationText.Compact(difference.Duration()), name));
     }
 
-    private static IEnumerable<StatTile> ToTiles(StatsResult result)
+    private IEnumerable<StatTile> ToTiles(StatsResult result)
     {
         if (result.Period.Days > 1)
         {
             yield return new StatTile(Strings.Average, DurationText.Compact(result.AveragePerDay));
         }
 
-        yield return new StatTile(Strings.Sessions, result.Sessions.ToString("N0", Format.Culture));
+        yield return new StatTile(Strings.Sessions, (OpenResult ?? result).Sessions.ToString("N0", Format.Culture));
         if (result.Longest is { } longest)
         {
             yield return new StatTile(
@@ -110,12 +128,24 @@ public sealed class StatsModel(AppServices services) : ObservableModel
     private List<ChartBar> ToBars(StatsResult result)
     {
         var bars = result.Buckets
-            .Select(b => new ChartBar(Format.BucketLabel(b, result.Period.Kind), Format.Bucket(b), b.Games, b.Software, OpenerOf(b)) { AddedGames = b.AddedGames, AddedSoftware = b.AddedSoftware })
+            .Select((b, i) => new ChartBar(Format.BucketLabel(b, result.Period.Kind), Format.Bucket(b), b.Games, b.Software, OpenerOf(b))
+            {
+                AddedGames = b.AddedGames,
+                AddedSoftware = b.AddedSoftware,
+                WhileOpen = OpenResult?.Buckets[i].Total,
+                IsSoftware = IsSoftware,
+            })
             .ToList();
         if (result.Undated > TimeSpan.Zero)
         {
             var games = result.Games - Sum(b => b.Games);
-            bars.Add(new ChartBar(Strings.Undated, Strings.Undated, games, result.Undated - games, null) { AddedGames = games, AddedSoftware = result.Undated - games });
+            bars.Add(new ChartBar(Strings.Undated, Strings.Undated, games, result.Undated - games, null)
+            {
+                AddedGames = games,
+                AddedSoftware = result.Undated - games,
+                WhileOpen = ShowsBoth ? result.Undated : null,
+                IsSoftware = IsSoftware,
+            });
         }
 
         return bars;

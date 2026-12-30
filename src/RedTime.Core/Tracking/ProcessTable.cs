@@ -14,6 +14,12 @@ public interface IProcessSource
 
     /// <summary>Titres des fenêtres visibles. Demandé seulement pour les émulateurs, et jamais enregistré.</summary>
     IReadOnlyList<string> Titles(uint processId);
+
+    /// <summary>
+    /// Ajoute les processus qui ont une vraie fenêtre, comme celles de la barre des tâches. Une fenêtre
+    /// réduite ou sur un autre bureau en est une; le bureau de Windows et les menus n'en sont pas.
+    /// </summary>
+    void ListWindows(HashSet<uint> processIds);
 }
 
 /// <summary>
@@ -28,6 +34,9 @@ public interface IProcessHandle : IDisposable
 
     /// <summary>Nom lisible écrit dans le programme, s'il y en a un.</summary>
     string? Description { get; }
+
+    /// <summary>Les fichiers posés à côté du programme sont ceux d'un jeu.</summary>
+    bool LooksLikeGame { get; }
 
     DateTimeOffset? StartedUtc { get; }
 
@@ -47,21 +56,17 @@ public sealed record RunningApp(TrackedApp App, DateTimeOffset? StartedUtc, long
 /// </summary>
 public sealed class ProcessTable : IDisposable
 {
-    /// <summary>Temps au premier plan à partir duquel une app inconnue est proposée.</summary>
-    public static readonly TimeSpan ProposeAfter = TimeSpan.FromSeconds(60);
-
     private readonly IProcessSource _source;
     private readonly IAppCatalog _catalog;
     private readonly AppResolver _resolver;
     private readonly ProcessVisitor _visit;
     private readonly Dictionary<uint, Entry> _entries = [];
+    private readonly HashSet<uint> _windowed = [];
     private readonly List<uint> _gone = [];
     private readonly Dictionary<long, RunningApp> _running = [];
     private readonly Dictionary<long, DateTimeOffset?> _exits = [];
     private int _generation;
     private Exception? _failure;
-    private uint _foregroundId;
-    private long _foregroundSinceMs;
 
     public ProcessTable(IProcessSource source, IAppCatalog catalog, AppResolver resolver)
     {
@@ -108,29 +113,25 @@ public sealed class ProcessTable : IDisposable
     }
 
     /// <summary>
-    /// Mesure le temps passé au premier plan par une app inconnue, et la propose à l'utilisateur
-    /// au bout d'une minute.
+    /// Toute app inconnue qui montre une fenêtre entre au catalogue et compte aussitôt. À appeler après un
+    /// relevé, sauf pendant une pause.
     /// </summary>
-    public void NoteForeground(uint processId, ClockReading now)
+    /// <param name="foregroundId">Processus de la fenêtre au premier plan, ou 0.</param>
+    public void Discover(uint foregroundId, ClockReading now)
     {
-        var elapsed = now.MonotonicMs - _foregroundSinceMs;
-
         // Zéro : aucune fenêtre devant. C'est aussi le numéro du processus inactif de Windows.
-        if (_foregroundId != 0
-            && _entries.TryGetValue(_foregroundId, out var entry)
-            && entry is { App: null, IsDismissed: false }
-            && elapsed <= TrackerEngine.MaxGap.TotalMilliseconds)
+        var found = foregroundId != 0 && TryDiscover(foregroundId, now);
+        foreach (var processId in _windowed)
         {
-            entry.ForegroundMs += elapsed;
-            if (entry.ForegroundMs >= ProposeAfter.TotalMilliseconds)
-            {
-                Propose(_foregroundId, entry);
-            }
+            found |= TryDiscover(processId, now);
         }
 
-        _foregroundId = processId;
-        _foregroundSinceMs = now.MonotonicMs;
-        NotePath(processId);
+        if (found)
+        {
+            CollectRunning();
+        }
+
+        NotePath(foregroundId);
     }
 
     /// <summary>À appeler une fois les fermetures prises en compte.</summary>
@@ -203,8 +204,9 @@ public sealed class ProcessTable : IDisposable
         try
         {
             entry.StartedUtc ??= handle?.StartedUtc;
-            var app = _resolver.Resolve(new ProcessDetails(entry.ExeName, handle?.Path, handle?.PackageFamilyName));
-            Assign(entry, app, handle);
+            var details = new ProcessDetails(entry.ExeName, handle?.Path, handle?.PackageFamilyName);
+            entry.NeedsWindow = Presets.NeedsWindow(details);
+            Assign(entry, _resolver.Resolve(details), handle);
             entry.IsStale = false;
             entry.IsDismissed = false;
         }
@@ -217,15 +219,22 @@ public sealed class ProcessTable : IDisposable
         }
     }
 
-    private void Propose(uint processId, Entry entry)
+    /// <returns>Vrai si une app vient d'être ajoutée.</returns>
+    private bool TryDiscover(uint processId, ClockReading now)
     {
+        if (!_entries.TryGetValue(processId, out var entry) || entry is not { App: null, IsDismissed: false, IsStale: false })
+        {
+            return false;
+        }
+
         var handle = _source.Open(processId);
         try
         {
             var details = new ProcessDetails(entry.ExeName, handle?.Path, handle?.PackageFamilyName);
-            Assign(entry, _resolver.Propose(details, handle?.Description), handle);
+            Assign(entry, _resolver.Discover(details, handle?.Description, handle?.LooksLikeGame == true), handle);
+            FollowWindow(processId, entry, now);
             entry.IsDismissed = entry.App is null;
-            CollectRunning();
+            return entry.App is not null;
         }
         finally
         {
@@ -249,8 +258,13 @@ public sealed class ProcessTable : IDisposable
             }
 
             entry.Watch = isEmulator ? new EmulatorWatch(start) : null;
-            entry.Shown = isEmulator ? null : app;
+            entry.Shown = isEmulator || entry.NeedsWindow ? null : app;
             entry.ShownSince = start;
+        }
+        else if (!isEmulator && entry.Shown is not null)
+        {
+            // Même app, mais l'utilisateur a pu changer son type ou son nom.
+            entry.Shown = app;
         }
 
         entry.IsPathNoted &= app?.Id == entry.App?.Id;
@@ -263,6 +277,8 @@ public sealed class ProcessTable : IDisposable
     private void Settle(ClockReading now, bool scanned)
     {
         SettlesIn = null;
+        _windowed.Clear();
+        _source.ListWindows(_windowed);
         foreach (var (processId, entry) in _entries)
         {
             var missing = scanned && entry.Generation != _generation;
@@ -280,6 +296,10 @@ public sealed class ProcessTable : IDisposable
                     SettlesIn = delay;
                 }
             }
+            else
+            {
+                FollowWindow(processId, entry, now);
+            }
         }
 
         foreach (var processId in _gone)
@@ -295,6 +315,28 @@ public sealed class ProcessTable : IDisposable
             // Ce qui a échoué est encore marqué, et sera retenté au prochain relevé.
             _failure = null;
             throw new InvalidOperationException("Un processus n'a pas pu être identifié.", failure);
+        }
+    }
+
+    /// <summary>L'app n'est ouverte que tant qu'elle a une fenêtre.</summary>
+    private void FollowWindow(uint processId, Entry entry, ClockReading now)
+    {
+        if (entry is not { App: { } app, NeedsWindow: true, Watch: null }
+            || _windowed.Contains(processId) == entry.Shown is not null)
+        {
+            return;
+        }
+
+        if (entry.Shown is not null)
+        {
+            AddExit(app, null);
+            entry.Shown = null;
+        }
+        else
+        {
+            // Son programme tourne peut-être depuis le démarrage de Windows.
+            entry.Shown = app;
+            entry.ShownSince = now.Utc;
         }
     }
 
@@ -411,9 +453,10 @@ public sealed class ProcessTable : IDisposable
         /// <summary>Le chemin du programme est déjà connu du catalogue.</summary>
         public bool IsPathNoted { get; set; }
 
-        /// <summary>App inconnue qu'il ne faut pas proposer.</summary>
+        /// <summary>Déjà examinée : ignorée, ou pas une app.</summary>
         public bool IsDismissed { get; set; }
 
-        public long ForegroundMs { get; set; }
+        /// <summary>Voir <see cref="Presets.NeedsWindow"/>.</summary>
+        public bool NeedsWindow { get; set; }
     }
 }

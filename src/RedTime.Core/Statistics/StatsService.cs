@@ -209,7 +209,7 @@ public static class StatsService
                 }
 
                 _groupEnd = session.End;
-                if (data.Rules.ModeOf(app) == CountingMode.Open)
+                if (data.Mode == CountingMode.Open)
                 {
                     _groupSeconds += Add(app, session.Start, session.End);
                 }

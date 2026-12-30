@@ -10,7 +10,7 @@
     <ComboBox x:Name="Apps" SelectionChanged="OnChanged" AutomationProperties.Name="{x:Static app:Strings.AddTimeApp}" />
     <DockPanel x:Name="NewApp" Margin="0,10,0,0">
       <ListBox x:Name="Kinds" DockPanel.Dock="Right" Style="{StaticResource Segments}" SelectedValuePath="Value" Margin="10,0,0,0" AutomationProperties.Name="{x:Static app:Strings.KindTitle}" />
-      <TextBox x:Name="NewName" Tag="{x:Static app:Strings.InboxNameLabel}" TextChanged="OnChanged" AutomationProperties.Name="{x:Static app:Strings.InboxNameLabel}" />
+      <TextBox x:Name="NewName" Tag="{x:Static app:Strings.AppNameLabel}" TextChanged="OnChanged" AutomationProperties.Name="{x:Static app:Strings.AppNameLabel}" />
     </DockPanel>
 
     <TextBlock Text="{x:Static app:Strings.AddTimeDuration}" Margin="0,18,0,6" />

@@ -14,14 +14,13 @@ dotnet run tools/SampleData.cs -- .devdata/essai
 & .\artifacts\Essai\RedTime.exe --data-dir .devdata\essai
 ```
 
-### Garder et retirer (K et L)
+### Ignorer une app
 
-- [ ] **À classer** : appuyer sur **K** garde l'app entourée en rouge, et la suivante est entourée à son tour. **L** la retire.
-- [ ] « Annuler », en bas, défait le dernier choix.
-- [ ] **Bibliothèque** : pointer une app avec la souris, puis **L**. Elle disparaît et le total de l'accueil baisse.
-- [ ] La retrouver au bas de « À classer », avec son temps. La pointer, puis **K** : elle revient avec toutes ses heures.
-- [ ] Écrire « kl » dans la recherche de la bibliothèque : rien n'est gardé ni retiré.
-- [ ] Chercher une app, appuyer sur **Entrée** pour sortir de la case, la pointer, puis **L** : elle est retirée.
+- [ ] **Bibliothèque** : cliquer sur « Ignorer » sur une carte. L'app disparaît et le total de l'accueil baisse. « Annuler », en bas, la ramène.
+- [ ] Même chose depuis le classement de l'accueil, et depuis la fiche d'une app.
+- [ ] **Ignorées** : l'app y est, avec son temps. « Compter de nouveau » la ramène avec toutes ses heures.
+- [ ] Au clavier : pointer une app avec la souris, puis **L** l'ignore. Sur la page « Ignorées », **K** la ramène.
+- [ ] Écrire « kl » dans la recherche de la bibliothèque : rien n'est ignoré.
 
 ### Ajouter du temps
 
@@ -32,7 +31,7 @@ dotnet run tools/SampleData.cs -- .devdata/essai
 ### Pause, sauvegarde, export
 
 - [ ] Bouton d'alimentation, « Mettre en pause » : le point devient rouge et rien ne compte. « Reprendre le suivi » relance tout.
-- [ ] **Réglages**, « Restaurer… » : retirer une app, restaurer la copie du jour, et la retrouver après la réouverture.
+- [ ] **Réglages**, « Restaurer… » : ignorer une app, restaurer la copie du jour, et la retrouver après la réouverture.
 - [ ] **Réglages**, « Exporter… » : ouvrir le fichier CSV dans Excel.
 - [ ] **Réglages**, « Premier jour de la semaine » : choisir dimanche. La semaine de l'accueil commence le dimanche, et le calendrier aussi.
 
@@ -57,7 +56,10 @@ RedTime garde une copie de tes données avant de les adapter à la nouvelle vers
 - [ ] Refaire l'import : « Déjà à jour » partout, et aucun total ne change.
 - [ ] **Démarrage** : cocher « Démarrer RedTime avec Windows », redémarrer l'ordinateur, vérifier l'icône près de l'horloge.
 - [ ] **Émulateur** : jouer 10 minutes à un jeu, puis 10 minutes à un autre dans le même émulateur. Chacun a ses 10 minutes.
-- [ ] **Logiciel** : s'en servir 10 minutes, le laisser derrière une autre fenêtre 10 minutes. Seules les 10 premières comptent.
+- [ ] **Tout compte** : ouvrir Discord, Spotify, Steam, uTorrent Web, Modrinth App et un dossier. Chacun apparaît dans la bibliothèque en moins de 15 secondes.
+- [ ] **Temps d'écran** : travailler 10 minutes dans un logiciel avec de la musique ouverte derrière. L'accueil monte de 10 minutes, pas de 20, et le logiciel les reçoit.
+- [ ] **Deux temps** : ouvrir la fiche de l'app de musique. « Ouverte » a pris 10 minutes, « Au premier plan » presque rien.
+- [ ] **Vidéo** : regarder une vidéo de plus de 10 minutes sans toucher à rien. Tout son temps compte. Laisser ensuite un document ouvert 10 minutes sans y toucher : ce temps-là ne compte pas.
 
 ## 3. Avec l'installateur
 

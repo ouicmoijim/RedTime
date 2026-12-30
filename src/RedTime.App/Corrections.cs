@@ -36,8 +36,8 @@ public sealed class Corrections(AppServices services) : ObservableModel
         services.NotifyChanged();
     }
 
-    /// <summary>Touche L : l'app n'est plus comptée. Son temps est gardé, donc rien n'est à confirmer.</summary>
-    public void Loose(long appId)
+    /// <summary>« Ignorer », ou touche L. Le temps de l'app est gardé, donc rien n'est à confirmer.</summary>
+    public void Ignore(long appId)
     {
         if (services.Apps.ChoiceOf(appId) is not { } before)
         {
@@ -46,17 +46,16 @@ public sealed class Corrections(AppServices services) : ObservableModel
 
         if (before.Status == AppStatus.Ignored)
         {
-            Tell(Format.Text(Strings.LooseAlready, before.Name));
+            Tell(Format.Text(Strings.IgnoreAlready, before.Name));
             return;
         }
 
-        services.Apps.Remove(appId);
-        Done(Format.Text(Strings.LooseDone, before.Name), before);
+        services.Apps.Ignore(appId);
+        Done(Format.Text(Strings.IgnoreDone, before.Name), before);
     }
 
-    /// <summary>Touche K : l'app est comptée, qu'elle attende d'être classée ou qu'elle ait été retirée.</summary>
-    /// <param name="kind">Choix de l'utilisateur, ou <c>null</c> pour ce que RedTime propose.</param>
-    public void Keep(long appId, AppKind? kind = null, string? name = null)
+    /// <summary>« Compter de nouveau », ou touche K.</summary>
+    public void Keep(long appId)
     {
         if (services.Apps.ChoiceOf(appId) is not { } before)
         {
@@ -70,16 +69,7 @@ public sealed class Corrections(AppServices services) : ObservableModel
         }
 
         services.Apps.BringBack(appId);
-        if (services.Apps.Pending().FirstOrDefault(p => p.Id == appId) is { } pending)
-        {
-            var chosen = kind ?? pending.Kind;
-            services.Apps.Classify(appId, chosen, name ?? pending.Name);
-            Done(Format.Text(chosen == AppKind.Game ? Strings.KeepGame : Strings.KeepSoftware, name ?? pending.Name), before);
-        }
-        else
-        {
-            Done(Format.Text(Strings.KeepDone, before.Name), before);
-        }
+        Done(Format.Text(Strings.KeepDone, before.Name), before);
     }
 
     /// <summary>Ouvre « Ajouter du temps ».</summary>

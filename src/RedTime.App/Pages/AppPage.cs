@@ -46,7 +46,7 @@ public sealed class AppPage : Page
         : base(services)
     {
         _id = appId;
-        Stats = new StatsModel(services) { Filter = new StatsFilter(new HashSet<long> { appId }) };
+        Stats = new StatsModel(services) { ShowsBoth = true, Filter = new StatsFilter(new HashSet<long> { appId }) };
     }
 
     public override string Name => _app?.Name ?? string.Empty;
@@ -71,7 +71,7 @@ public sealed class AppPage : Page
         _ => Strings.KindGame,
     };
 
-    /// <summary>« 128 h 40 depuis toujours ».</summary>
+    /// <summary>« 128 h 40 au premier plan et 160 h ouverte depuis toujours ».</summary>
     public string AllTime { get; private set; } = string.Empty;
 
     public string LastUsed { get; private set; } = string.Empty;
@@ -118,22 +118,6 @@ public sealed class AppPage : Page
     /// <summary>Le temps d'un émulateur va au jeu : il n'y a rien à régler, ni à fusionner.</summary>
     public bool CanCount => _app is not null and not { Kind: AppKind.Emulator };
 
-    public bool OnlyWhenUsed
-    {
-        get => _app is { } app && Services.Settings.GetCountingRules().ModeOf(app) == CountingMode.Active;
-        set
-        {
-            if (_app is { } app)
-            {
-                // Même choix que le réglage général : l'app recommence à le suivre.
-                var mode = SettingsPage.ToMode(value);
-                var usual = Services.Settings.GetCountingRules().ModeOf(app with { Counting = null });
-                Services.Apps.SetCounting(_id, mode == usual ? null : mode);
-                Services.NotifyConfigChanged();
-            }
-        }
-    }
-
     public bool HasCustomImage => Services.Icons.HasCustom(_id);
 
     public override void Refresh()
@@ -147,8 +131,10 @@ public sealed class AppPage : Page
         }
 
         var all = Services.Compute(Services.AllTime(), Stats.Filter).Apps is [var total, ..] ? total : null;
-        AllTime = Format.Text(Strings.AllTimeTotal, DurationText.Compact(all?.Time ?? TimeSpan.Zero));
-        LastUsed = Format.Use(all?.LastUsed, all?.Added ?? TimeSpan.Zero);
+        var open = Services.Compute(Services.AllTime(), Stats.Filter, CountingMode.Open).Apps is [var opened, ..] ? opened : null;
+        AllTime = Format.Text(
+            Strings.AllTimeTotal, DurationText.Compact(all?.Time ?? TimeSpan.Zero), DurationText.Compact(open?.Time ?? TimeSpan.Zero));
+        LastUsed = Format.Use(all?.LastUsed ?? open?.LastUsed, all?.Added ?? TimeSpan.Zero);
         Image = Services.Icons.Get(_id);
         Stats.Refresh();
         RefreshSessions();
@@ -184,9 +170,9 @@ public sealed class AppPage : Page
         return true;
     }
 
-    public override bool Loose()
+    public override bool Ignore()
     {
-        Services.Corrections.Loose(_id);
+        Services.Corrections.Ignore(_id);
         return true;
     }
 
@@ -223,13 +209,13 @@ public sealed class AppPage : Page
         }
     }
 
-    public void Ignore()
+    public void Erase()
     {
-        var time = DurationText.Compact(Services.Compute(Services.AllTime(), Stats.Filter).Total);
+        var time = DurationText.Compact(Services.Compute(Services.AllTime(), Stats.Filter, CountingMode.Open).Total);
         if (ConfirmDialog.Ask(
-            Format.Text(Strings.IgnoreConfirmTitle, Name),
-            Format.Text(Strings.IgnoreConfirmText, time),
-            Strings.IgnoreConfirm))
+            Format.Text(Strings.EraseConfirmTitle, Name),
+            Format.Text(Strings.EraseConfirmText, time),
+            Strings.EraseConfirm))
         {
             Services.Apps.Erase(_id);
             Services.NotifyConfigChanged();
@@ -248,8 +234,8 @@ public sealed class AppPage : Page
     {
         var range = Services.Period.Current.ToInterval(TimeZoneInfo.Local);
         var groups = SessionGroup
-            .From(Services.Sessions.Load(range, DateTimeOffset.UtcNow, Services.Settings.GetCountingRules(), _id))
-            .Where(g => g.CountedWithin(range) >= TimeSpan.FromSeconds(1))
+            .From(Services.Sessions.Load(range, DateTimeOffset.UtcNow, _id))
+            .Where(g => g.OpenWithin(range) >= TimeSpan.FromSeconds(1))
             .ToList();
         LimitNote = groups.Count > MaxSessions ? Format.Text(Strings.SessionsLimit, MaxSessions) : string.Empty;
         Sessions.Sync(

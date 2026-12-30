@@ -6,18 +6,18 @@ using RedTime.Core.Statistics;
 namespace RedTime.Platform.Storage;
 
 /// <summary>
-/// Relit de quoi calculer des statistiques. Seules les colonnes utiles sont lues, et les plages actives
-/// seulement pour les apps comptées à l'usage : une année s'affiche ainsi sans attendre.
+/// Relit de quoi calculer des statistiques. Seules les colonnes utiles sont lues, et les plages au premier
+/// plan seulement quand elles servent : une année s'affiche ainsi sans attendre.
 /// </summary>
 public sealed class StatsReader(SqliteConnection connection)
 {
     /// <summary>Colonnes attendues par <see cref="ReadManual"/>, pour une table <c>manual_entries</c> nommée <c>m</c>.</summary>
     internal const string ManualColumns = "m.app_id, m.dating, m.seconds, m.start_utc, m.date_from, m.date_to";
 
-    public StatsData Load(Interval range, DateTimeOffset now, CountingRules rules)
+    public StatsData Load(Interval range, DateTimeOffset now, CountingMode mode)
     {
-        var apps = LoadApps();
-        return new StatsData(apps, rules, LoadSessions(range, now), LoadActive(range, now, rules), LoadManual());
+        var active = mode == CountingMode.Active ? LoadActive(range, now) : [];
+        return new StatsData(LoadApps(), mode, LoadSessions(range, now), active, LoadManual());
     }
 
     /// <summary>Premier jour avec du temps daté, ou <c>null</c> si rien n'est encore enregistré.</summary>
@@ -82,7 +82,7 @@ public sealed class StatsReader(SqliteConnection connection)
         return result;
     }
 
-    private List<ActiveTime> LoadActive(Interval range, DateTimeOffset now, CountingRules rules)
+    private List<ActiveTime> LoadActive(Interval range, DateTimeOffset now)
     {
         using var command = connection.CreateCommand();
         command.CommandText = """
@@ -90,12 +90,8 @@ public sealed class StatsReader(SqliteConnection connection)
             FROM sessions s
             JOIN active_spans p ON p.session_id = s.id
             WHERE s.start_utc < $to AND coalesce(s.end_utc, s.last_seen_utc) >= $from
-              AND s.app_id IN (
-                SELECT id FROM apps
-                WHERE status = 'tracked'
-                  AND coalesce(counting_mode, CASE kind WHEN 'software' THEN $software ELSE 'open' END) = 'active')
+              AND s.app_id IN (SELECT id FROM apps WHERE status = 'tracked')
             """;
-        command.Parameters.AddWithValue("$software", SettingKeys.ToText(rules.Software));
         using var reader = Read(command, range);
         var result = new List<ActiveTime>();
         while (reader.Read())

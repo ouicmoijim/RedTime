@@ -16,7 +16,6 @@ public partial class MainWindow : Window, INavigator
 {
     private readonly AppServices _services;
     private readonly Action _reopen;
-    private readonly InboxPage _inbox;
 
     // Fiches ouvertes par-dessus la page du menu, la dernière étant à l'écran.
     private readonly Stack<Page> _details = [];
@@ -30,7 +29,6 @@ public partial class MainWindow : Window, INavigator
     {
         _services = services;
         _reopen = reopen;
-        _inbox = new InboxPage(services);
         InitializeComponent();
         services.Navigator = this;
         services.Changed += RefreshPages;
@@ -44,7 +42,7 @@ public partial class MainWindow : Window, INavigator
             new LibraryPage(services),
             new GroupsPage(services),
             new JournalPage(services),
-            _inbox,
+            new IgnoredPage(services),
             new SettingsPage(services),
         };
         Nav.SelectedIndex = 0;
@@ -94,7 +92,7 @@ public partial class MainWindow : Window, INavigator
     }
 
     /// <summary>Ouvre l'assistant.</summary>
-    /// <param name="appId">App à classer comme émulateur, ou <c>null</c> pour n'importe quelle fenêtre.</param>
+    /// <param name="appId">App qui est en fait un émulateur, ou <c>null</c> pour n'importe quelle fenêtre.</param>
     public void AddEmulator(long? appId, string name)
     {
         if (new EmulatorWindow(_services.Apps, appId, name) { Owner = this }.ShowDialog() == true)
@@ -102,6 +100,8 @@ public partial class MainWindow : Window, INavigator
             _services.NotifyConfigChanged();
         }
     }
+
+    public void Ignore(long appId) => _services.Corrections.Ignore(appId);
 
     public void OpenApp(long appId) => Open(new AppPage(_services, appId));
 
@@ -202,7 +202,7 @@ public partial class MainWindow : Window, INavigator
             // Une touche tenue enfoncée ne doit pas vider toute la liste.
             if (!e.IsRepeat)
             {
-                Sort(keep: e.Key == Key.K);
+                Choose(keep: e.Key == Key.K);
             }
         }
     }
@@ -233,8 +233,8 @@ public partial class MainWindow : Window, INavigator
     private static bool LeaveTextBox() =>
         Keyboard.FocusedElement is TextBox box && box.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
 
-    /// <summary>Garde ou retire l'app sous la souris, sinon celle choisie au clavier, sinon celle de la page.</summary>
-    private void Sort(bool keep)
+    /// <summary>Compte ou ignore l'app sous la souris, sinon celle choisie au clavier, sinon celle de la page.</summary>
+    private void Choose(bool keep)
     {
         var item = (_isPointing ? AppAt(Mouse.DirectlyOver) : null) ?? AppAt(Keyboard.FocusedElement);
         if (item is { } appId)
@@ -245,10 +245,10 @@ public partial class MainWindow : Window, INavigator
             }
             else
             {
-                _services.Corrections.Loose(appId);
+                Ignore(appId);
             }
         }
-        else if (!(keep ? Current.Keep() : Current.Loose()))
+        else if (!(keep ? Current.Keep() : Current.Ignore()))
         {
             _services.Corrections.Tell(Strings.KeysNoApp);
         }
@@ -292,11 +292,6 @@ public partial class MainWindow : Window, INavigator
     {
         _services.Icons.Refresh();
         Current.Refresh();
-        if (Current != _inbox)
-        {
-            // Pour le nombre affiché dans le menu.
-            _inbox.Refresh();
-        }
     }
 
     private void CloseDetails()

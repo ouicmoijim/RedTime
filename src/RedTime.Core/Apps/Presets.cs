@@ -7,43 +7,31 @@ public static class Presets
     private static readonly Dictionary<string, (AppTopic Topic, AppDefinition App)> s_packages = new(StringComparer.OrdinalIgnoreCase);
     private static readonly List<string> s_patterns = [];
 
-    // Jamais proposés dans « À classer » : RedTime elle-même, et les lanceurs, qui ne sont ni des jeux ni
-    // des logiciels à mesurer.
-    private static readonly HashSet<string> s_neverProposed = new(StringComparer.OrdinalIgnoreCase)
+    // RedTime elle-même, et ce qui s'affiche par-dessus une autre app ou à sa place.
+    private static readonly HashSet<string> s_neverTracked = new(StringComparer.OrdinalIgnoreCase)
     {
         "RedTime.exe",
         "RedTime.UI.exe",
-        "steam.exe",
-        "steamwebhelper.exe",
         "GameOverlayUI.exe",
-        "EpicGamesLauncher.exe",
-        "EpicWebHelper.exe",
-        "GalaxyClient.exe",
-        "GalaxyClient Helper.exe",
-        "EADesktop.exe",
-        "upc.exe",
-        "UbisoftConnect.exe",
-        "Battle.net.exe",
-        "Riot Client.exe",
-        "RiotClientServices.exe",
-        "RiotClientUx.exe",
-        "RiotClientUxRender.exe",
-        "LeagueClient.exe",
-        "LeagueClientUx.exe",
-        "LeagueClientUxRender.exe",
-        "XboxPcApp.exe",
-        "MinecraftLauncher.exe",
-        "HYP.exe",
-        "itch.exe",
-        "Heroic.exe",
-        "Playnite.DesktopApp.exe",
-        "Playnite.FullscreenApp.exe",
+        "GameOverlayUI64.exe",
+        "EOSOverlayRenderer-Win64-Shipping.exe",
+        "EOSOverlayRenderer-Win32-Shipping.exe",
+        "NVIDIA Overlay.exe",
+        "NVIDIA Share.exe",
+        "GameBar.exe",
+        "Widgets.exe",
+        "WidgetBoard.exe",
+        "msedgewebview2.exe",
+        "Update.exe",
     };
 
-    private static readonly string[] s_installerWords = ["setup", "install", "unins0", "updater", "redist"];
+    // Installateurs, et programmes livrés avec un jeu pour le surveiller.
+    private static readonly string[] s_toolWords =
+        ["setup", "install", "unins0", "updater", "redist", "crash", "anticheat", "battleye", "beservice"];
+
 
     // Programmes livrés dans le dossier d'un jeu, mais qui ne sont pas le jeu.
-    private static readonly string[] s_helperWords = ["crash", "anticheat", "battleye", "beservice", "launcher", "helper"];
+    private static readonly string[] s_helperWords = ["launcher", "helper"];
 
     // Dossiers où chaque boutique range ses jeux, un sous-dossier par jeu.
     private static readonly string[] s_storeFolders =
@@ -129,12 +117,28 @@ public static class Presets
 
     public static bool IsIgnoredOnSteam(int steamAppId) => s_steamIgnored.Contains(steamAppId);
 
-    public static bool IsNeverProposed(string exeName) =>
-        s_neverProposed.Contains(exeName) || ContainsAny(exeName, s_installerWords);
+    public static bool IsNeverTracked(string exeName) =>
+        s_neverTracked.Contains(exeName) || ContainsAny(exeName, s_toolWords);
+
+    public static bool IsPartOfWindows(string? path) => path?.Contains(@":\Windows\", StringComparison.OrdinalIgnoreCase) == true;
+
+    /// <summary>
+    /// Ce programme tourne souvent sans que l'utilisateur l'ait ouvert : l'Explorateur porte tout le bureau,
+    /// et des tâches cachées passent par l'invite de commandes. Seules ses fenêtres disent qu'il est ouvert.
+    /// </summary>
+    public static bool NeedsWindow(ProcessDetails process) =>
+        IsPartOfWindows(process.Path) || Lookup(process) is { NeedsWindow: true };
 
     public static bool IsGenericName(string exeName) => s_genericNames.Contains(Path.GetFileNameWithoutExtension(exeName));
 
-    public static AppDefinition? Find(ProcessDetails process) =>
+    /// <returns>L'app connue, avec son nom dans la langue de l'utilisateur.</returns>
+    public static AppDefinition? Find(ProcessDetails process)
+    {
+        var app = Lookup(process);
+        return app?.EnglishName is { } english ? app with { Name = Language.Pick(app.Name, english) } : app;
+    }
+
+    private static AppDefinition? Lookup(ProcessDetails process) =>
         (process.PackageFamilyName is { } package && s_packages.TryGetValue(package, out var known))
         || s_programs.TryGetValue(PatternOf(process.ExeName) ?? process.ExeName, out known)
             ? known.App
@@ -182,7 +186,7 @@ public static class Presets
             return name;
         }
 
-        if (process.Path is not { } path || IsNeverProposed(process.ExeName) || ContainsAny(process.ExeName, s_helperWords))
+        if (process.Path is not { } path || IsNeverTracked(process.ExeName) || ContainsAny(process.ExeName, s_helperWords))
         {
             return null;
         }

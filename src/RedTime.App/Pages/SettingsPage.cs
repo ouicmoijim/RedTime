@@ -15,8 +15,6 @@ public sealed class SettingsPage(AppServices services) : Page(services)
 {
     private const string Auto = "auto";
 
-    private CountingRules _rules = CountingRules.Default;
-
     public override string Name => Strings.NavSettings;
 
     public override string Icon => "\uE713";
@@ -72,7 +70,7 @@ public sealed class SettingsPage(AppServices services) : Page(services)
     public Choice<int>[] IdleDelays { get; } =
         [.. new[] { 1, 2, 5, 10, 15, 30, 60 }.Select(m => new Choice<int>(DurationText.Compact(TimeSpan.FromMinutes(m)), m))];
 
-    /// <summary>Un logiciel laissé sans clavier ni souris cesse de compter après ce délai, en minutes.</summary>
+    /// <summary>Un logiciel laissé au premier plan sans clavier, ni souris, ni vidéo cesse de compter après ce délai, en minutes.</summary>
     public int IdleDelay
     {
         get => (int)Services.Settings.GetIdleThreshold().TotalMinutes;
@@ -90,22 +88,7 @@ public sealed class SettingsPage(AppServices services) : Page(services)
         ? Format.Text(Strings.BackupLast, $"{Format.ShortDay(Format.DayOf(last.Date))}, {Format.Time(last.Date)}")
         : Strings.BackupNone;
 
-    public ObservableCollection<SoftwareRow> Software { get; } = [];
-
     public ObservableCollection<EmulatorRow> Emulators { get; } = [];
-
-    public bool HasNoSoftware => Software.Count == 0;
-
-    /// <summary>Réglage général : un logiciel laissé derrière une autre fenêtre ne compte pas.</summary>
-    public bool OnlyWhenUsed
-    {
-        get => _rules.Software == CountingMode.Active;
-        set
-        {
-            Services.Settings.SetCountingRules(new CountingRules(ToMode(value)));
-            Services.NotifyConfigChanged();
-        }
-    }
 
     /// <summary>L'agent ferme tout, remet la copie en place, puis rouvre la fenêtre.</summary>
     public void Restore()
@@ -160,30 +143,17 @@ public sealed class SettingsPage(AppServices services) : Page(services)
 
     public override void Refresh()
     {
-        _rules = Services.Settings.GetCountingRules();
         Startup.Refresh();
-        Update(Software, AppKind.Software, app => new SoftwareRow(app, SetMode));
-        Update(Emulators, AppKind.Emulator, app => new EmulatorRow(app, SetUsesFolderName));
+        Emulators.Sync(
+            Services.Apps.List(AppStatus.Tracked, AppKind.Emulator),
+            r => r.Id,
+            a => a.Id,
+            a => new EmulatorRow(a, SetUsesFolderName),
+            (row, a) => row.Update(a));
         NotifyAll();
     }
 
-    internal static CountingMode ToMode(bool onlyWhenUsed) => onlyWhenUsed ? CountingMode.Active : CountingMode.Open;
-
     protected override FrameworkElement CreateView() => new SettingsView { DataContext = this };
-
-    private void Update<T>(ObservableCollection<T> rows, AppKind kind, Func<TrackedApp, T> create)
-        where T : AppRow
-    {
-        var apps = Services.Apps.List(AppStatus.Tracked, kind);
-        rows.Sync(apps, r => r.Id, a => a.Id, create, (row, a) => row.Update(a, _rules));
-    }
-
-    private void SetMode(TrackedApp app, CountingMode mode)
-    {
-        // Même choix que le réglage général : l'app recommence à le suivre.
-        Services.Apps.SetCounting(app.Id, mode == _rules.Software ? null : mode);
-        Services.NotifyConfigChanged();
-    }
 
     private void SetUsesFolderName(TrackedApp app, bool value)
     {
@@ -192,44 +162,26 @@ public sealed class SettingsPage(AppServices services) : Page(services)
     }
 }
 
-public abstract class AppRow(TrackedApp app) : ObservableModel
+public sealed class EmulatorRow(TrackedApp app, Action<TrackedApp, bool> set) : ObservableModel
 {
-    public long Id => App.Id;
+    private TrackedApp _app = app;
 
-    public string Name => App.Name;
+    public long Id => _app.Id;
+
+    public string Name => _app.Name;
+
+    public bool UsesFolderName
+    {
+        get => _app.UsesFolderName;
+        set => set(_app, value);
+    }
+
+    public void Update(TrackedApp current)
+    {
+        _app = current;
+        NotifyAll();
+    }
 
     /// <summary>Lu par les lecteurs d'écran.</summary>
     public override string ToString() => Name;
-
-    protected TrackedApp App { get; private set; } = app;
-
-    protected CountingRules Rules { get; private set; } = CountingRules.Default;
-
-    public void Update(TrackedApp app, CountingRules rules)
-    {
-        App = app;
-        Rules = rules;
-        NotifyAll();
-    }
-}
-
-public sealed class SoftwareRow(TrackedApp app, Action<TrackedApp, CountingMode> set) : AppRow(app)
-{
-    public bool OnlyWhenUsed
-    {
-        get => Rules.ModeOf(App) == CountingMode.Active;
-        set => set(App, SettingsPage.ToMode(value));
-    }
-
-    public string State => (OnlyWhenUsed ? Strings.CountingWhenUsed : Strings.CountingWhenOpen)
-        + (App.Counting is null ? string.Empty : Strings.CountingException);
-}
-
-public sealed class EmulatorRow(TrackedApp app, Action<TrackedApp, bool> set) : AppRow(app)
-{
-    public bool UsesFolderName
-    {
-        get => App.UsesFolderName;
-        set => set(App, value);
-    }
 }

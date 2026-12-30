@@ -51,10 +51,10 @@ var random = new Random(20261228);
 var today = DateTime.Today;
 var first = today.AddYears(-5);
 var sessions = 0;
+var front = new List<(long Session, DateTime Start, DateTime End)>();
 using (var transaction = db.BeginTransaction())
 {
     using var addSession = Command("INSERT INTO sessions (app_id, start_utc, end_utc, last_seen_utc) VALUES ($a, $b, $c, $c) RETURNING id", transaction);
-    using var addSpan = Command("INSERT INTO active_spans (session_id, start_utc, end_utc) VALUES ($a, $b, $c)", transaction);
     foreach (var (name, kind, exe, from, to, hours, perWeek) in plan)
     {
         using var add = Command("INSERT INTO apps (kind, name, status, created_utc) VALUES ($a, $b, 'tracked', $c) RETURNING id", transaction);
@@ -77,21 +77,24 @@ using (var transaction = db.BeginTransaction())
 
             var length = TimeSpan.FromHours(hours * (0.3 + (random.NextDouble() * 1.4)));
             var start = day.AddHours(kind == AppKind.Game ? 18 + (random.NextDouble() * 5) : 8 + (random.NextDouble() * 9));
-            if (start + length > DateTime.Now)
+
+            // Un logiciel reste souvent ouvert derrière, bien après avoir servi.
+            var open = kind == AppKind.Game ? length : length * (1.2 + (random.NextDouble() * 2));
+            if (start + open > DateTime.Now)
             {
                 continue;
             }
 
-            var session = Run(addSession, id, Unix(start), Unix(start + length));
+            var session = Run(addSession, id, Unix(start), Unix(start + open));
             sessions++;
 
-            // Un jeu garde le premier plan; un logiciel est quitté et repris.
+            // Un jeu garde longtemps le premier plan; un logiciel est quitté et repris.
             for (var at = start; at < start + length;)
             {
-                var active = TimeSpan.FromMinutes(kind == AppKind.Game ? 240 : 4 + (random.NextDouble() * 22));
+                var active = TimeSpan.FromMinutes(kind == AppKind.Game ? 25 + (random.NextDouble() * 60) : 4 + (random.NextDouble() * 22));
                 var end = at + active < start + length ? at + active : start + length;
-                Run(addSpan, session, Unix(at), Unix(end));
-                at = end.AddMinutes(1 + (random.NextDouble() * 7));
+                front.Add((session, at, end));
+                at = end.AddMinutes(1 + (random.NextDouble() * (kind == AppKind.Game ? 14 : 7)));
             }
         }
     }
@@ -99,27 +102,44 @@ using (var transaction = db.BeginTransaction())
     transaction.Commit();
 }
 
-// De quoi essayer K et L plusieurs fois de suite.
-string[] waiting = ["Sketchnote", "Tidebound", "Music Player", "Photo Viewer", "Web Browser"];
+// Des apps du quotidien, à ignorer pour essayer.
+string[] everyday = ["Sketchnote", "Tidebound", "Music Player", "Photo Viewer", "Web Browser"];
 using (var transaction = db.BeginTransaction())
 {
     using var add = Command("INSERT INTO sessions (app_id, start_utc, end_utc, last_seen_utc) VALUES ($a, $b, $c, $c) RETURNING id", transaction);
-    using var span = Command("INSERT INTO active_spans (session_id, start_utc, end_utc) VALUES ($a, $b, $c) RETURNING id", transaction);
-    foreach (var (name, i) in waiting.Select((n, i) => (n, i)))
+    foreach (var (name, i) in everyday.Select((n, i) => (n, i)))
     {
-        using var app = Command("INSERT INTO apps (kind, name, status, created_utc) VALUES ('software', $a, 'pending', $c) RETURNING id", transaction);
+        using var app = Command("INSERT INTO apps (kind, name, status, created_utc) VALUES ('software', $a, 'tracked', $c) RETURNING id", transaction);
         var id = Run(app, name, string.Empty, Unix(today));
         using var match = Command("INSERT INTO app_matchers (app_id, type, value) VALUES ($a, 'exe', $b) RETURNING id", transaction);
         Run(match, id, name.Replace(" ", string.Empty).ToLowerInvariant() + ".exe", string.Empty);
         var start = today.AddDays(-1).AddHours(10 + i);
         var session = Run(add, id, Unix(start), Unix(start.AddMinutes(35 + (20 * i))));
-        Run(span, session, Unix(start), Unix(start.AddMinutes(20 + (10 * i))));
+        front.Add((session, start, start.AddMinutes(20 + (10 * i))));
     }
 
     transaction.Commit();
 }
 
-Console.WriteLine($"{plan.Length} apps et {sessions} sessions dans {path}. {waiting.Length} autres apps attendent dans « À classer ».");
+// Une seule app au premier plan à la fois : la première arrivée garde sa place.
+using (var transaction = db.BeginTransaction())
+{
+    using var add = Command("INSERT INTO active_spans (session_id, start_utc, end_utc) VALUES ($a, $b, $c) RETURNING id", transaction);
+    var free = DateTime.MinValue;
+    foreach (var (session, start, end) in front.OrderBy(f => f.Start))
+    {
+        var from = start > free ? start : free;
+        if (end - from >= TimeSpan.FromMinutes(1))
+        {
+            Run(add, session, Unix(from), Unix(end));
+            free = end;
+        }
+    }
+
+    transaction.Commit();
+}
+
+Console.WriteLine($"{plan.Length} apps et {sessions} sessions dans {path}. {everyday.Length} autres apps sont à ignorer, pour essayer.");
 return 0;
 
 SqliteCommand Command(string sql, SqliteTransaction transaction)

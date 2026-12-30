@@ -79,15 +79,15 @@ public class AppResolverTests
         Assert.Null(_resolver.Resolve(new ProcessDetails("vc_redist.exe", GamePath, null)));
     }
 
-    [Theory]
-    [InlineData(AppStatus.Ignored, false)]
-    [InlineData(AppStatus.Pending, true)]
-    public void Une_app_ignoree_n_est_pas_suivie_mais_une_app_a_classer_l_est_deja(AppStatus status, bool isTracked)
+    [Fact]
+    public void Une_app_ignoree_ne_revient_pas_quand_on_la_rouvre()
     {
-        _catalog.Add(new AppDefinition(AppKind.Software, "App", null, [new(MatcherType.Exe, "Lightroom.exe")]) { Status = status });
+        var process = new ProcessDetails("studio.exe", @"C:\studio.exe", null);
+        _catalog.Change(_resolver.Discover(process, "Studio")! with { Status = AppStatus.Ignored });
 
-        Assert.Equal(isTracked, _resolver.Resolve(new ProcessDetails("Lightroom.exe", null, null)) is not null);
-        Assert.Null(_resolver.Propose(new ProcessDetails("Lightroom.exe", null, null), null));
+        Assert.Null(_resolver.Resolve(process));
+        Assert.Null(_resolver.Discover(process, "Studio"));
+        Assert.Single(_catalog.Apps);
     }
 
     [Theory]
@@ -105,29 +105,50 @@ public class AppResolverTests
     [InlineData("Studio.exe", null, null, null, "Studio", MatcherType.Exe, "Studio.exe")]
     [InlineData("Launcher.exe", @"C:\Jeux\Mon jeu\Launcher.exe", null, "", "Launcher", MatcherType.Path, @"C:\Jeux\Mon jeu\Launcher.exe")]
     [InlineData("App.exe", @"C:\Program Files\WindowsApps\Studio.App_1.0_x64__abc\App.exe", "Studio.App_abc", "Studio", "Studio", MatcherType.Package, "Studio.App_abc")]
-    public void Une_app_inconnue_est_proposee_avec_un_nom_lisible(
+    public void Une_app_inconnue_est_ajoutee_avec_un_nom_lisible(
         string exe, string? path, string? package, string? description, string name, MatcherType type, string value)
     {
-        var app = _resolver.Propose(new ProcessDetails(exe, path, package), description);
+        var app = _resolver.Discover(new ProcessDetails(exe, path, package), description);
 
-        Assert.Equal((name, AppStatus.Pending), (app!.Name, app.Status));
+        Assert.Equal((name, AppStatus.Tracked), (app!.Name, app.Status));
         Assert.Equal([new AppMatcher(type, value)], _catalog.MatchersOf(app));
     }
 
     [Theory]
-    [InlineData("notepad.exe", @"C:\Windows\System32\notepad.exe")]
-    [InlineData("explorer.exe", @"C:\WINDOWS\explorer.exe")]
+    [InlineData("LockApp.exe", @"C:\Windows\SystemApps\LockApp.exe")]
+    [InlineData("rundll32.exe", @"C:\WINDOWS\System32\rundll32.exe")]
     [InlineData("RedTime.UI.exe", @"C:\RedTime\ui\RedTime.UI.exe")]
-    [InlineData("steamwebhelper.exe", @"C:\Steam\bin\steamwebhelper.exe")]
+    [InlineData("GameOverlayUI64.exe", @"C:\Steam\GameOverlayUI64.exe")]
+    [InlineData("CrashReportClient.exe", @"D:\Jeux\CrashReportClient.exe")]
     [InlineData("MonJeu_Setup.exe", @"C:\Users\moi\MonJeu_Setup.exe")]
     [InlineData("wallpaper64.exe", GamePath)]
-    public void Windows_RedTime_Steam_et_les_installateurs_ne_sont_jamais_proposes(string exe, string path)
+    public void RedTime_les_installateurs_et_les_rouages_de_Windows_ne_sont_pas_des_apps(string exe, string path)
     {
         _steam.Install(GamePath, 431960, "Wallpaper Engine");
 
-        Assert.Null(_resolver.Propose(new ProcessDetails(exe, path, null), null));
+        Assert.Null(_resolver.Discover(new ProcessDetails(exe, path, null), null));
         Assert.Empty(_catalog.Apps);
     }
+
+    [Theory]
+    [InlineData("explorer.exe", @"C:\WINDOWS\explorer.exe", null, "Explorateur de fichiers")]
+    [InlineData("Taskmgr.exe", @"C:\Windows\System32\Taskmgr.exe", null, "Gestionnaire des tâches")]
+    [InlineData("SystemSettings.exe", @"C:\Windows\ImmersiveControlPanel\SystemSettings.exe", "windows.immersivecontrolpanel_cw5n1h2txyewy", "Paramètres de Windows")]
+    [InlineData("Notepad.exe", @"C:\Program Files\WindowsApps\Notepad.exe", "Microsoft.WindowsNotepad_8wekyb3d8bbwe", "Bloc-notes")]
+    [InlineData("chrome.exe", @"C:\Chrome\chrome.exe", null, "Google Chrome")]
+    public void Un_outil_de_Windows_ou_un_navigateur_attend_sa_fenetre_pour_compter(string exe, string path, string? package, string name)
+    {
+        var process = new ProcessDetails(exe, path, package);
+        Assert.Null(_resolver.Resolve(process));
+
+        Assert.Equal((name, AppKind.Software), (_resolver.Discover(process, "Autre nom")!.Name, _catalog.Apps.Single().Kind));
+        Assert.True(Presets.NeedsWindow(process));
+        Assert.NotNull(_resolver.Resolve(process));
+    }
+
+    [Fact]
+    public void uTorrent_Web_est_reconnu_meme_sans_fenetre() =>
+        Assert.Equal("uTorrent Web", _resolver.Resolve(new ProcessDetails("utweb.exe", @"C:\uTorrent Web\utweb.exe", null))!.Name);
 
     [Theory]
     [InlineData("claude.exe", null, "Claude")]
@@ -137,6 +158,11 @@ public class AppResolverTests
     [InlineData("Code.exe", null, "Visual Studio Code")]
     [InlineData("WINWORD.EXE", null, "Word")]
     [InlineData("soffice.bin", null, "LibreOffice")]
+    [InlineData("Discord.exe", null, "Discord")]
+    [InlineData("SpotifyLauncher.exe", "SpotifyAB.SpotifyMusic_zpdnekdrzrea0", "Spotify")]
+    [InlineData("steamwebhelper.exe", null, "Steam")]
+    [InlineData("LeagueClientUx.exe", null, "League of Legends (client)")]
+    [InlineData("Modrinth App.exe", null, "Modrinth App")]
     public void Les_logiciels_courants_ont_leur_vrai_nom(string exe, string? package, string name)
     {
         var app = _resolver.Resolve(new ProcessDetails(exe, @"C:\Apps\" + exe, package));
@@ -158,20 +184,6 @@ public class AppResolverTests
     }
 
     [Theory]
-    [InlineData("chrome.exe", "Google Chrome", "Chrome Helper")]
-    [InlineData("Discord.exe", "Discord", null)]
-    public void Un_navigateur_ou_une_messagerie_attend_le_choix_de_l_utilisateur(string exe, string name, string? description)
-    {
-        var process = new ProcessDetails(exe, @"C:\Apps\" + exe, null);
-        Assert.Null(_resolver.Resolve(process));
-
-        var app = _resolver.Propose(process, description);
-
-        Assert.Equal((name, AppStatus.Pending), (app!.Name, app.Status));
-        Assert.Same(app, _resolver.Resolve(process));
-    }
-
-    [Theory]
     [InlineData("VALORANT-Win64-Shipping.exe", @"C:\Riot Games\VALORANT\live\VALORANT-Win64-Shipping.exe", "VALORANT")]
     [InlineData("RobloxPlayerBeta.exe", null, "Roblox")]
     [InlineData("game.exe", @"D:\Epic Games\Alan Wake 2\bin\game.exe", "Alan Wake 2")]
@@ -180,7 +192,6 @@ public class AppResolverTests
     [InlineData("javaw.exe", @"C:\Users\moi\AppData\Roaming\.minecraft\runtime\bin\javaw.exe", "Minecraft")]
     [InlineData("javaw.exe", @"C:\Program Files\Java\bin\javaw.exe", null)]
     [InlineData("Launcher.exe", @"C:\Program Files\Rockstar Games\Launcher\Launcher.exe", null)]
-    [InlineData("LeagueClientUx.exe", @"C:\Riot Games\League of Legends\LeagueClientUx.exe", null)]
     [InlineData("CrashReportClient.exe", @"D:\Epic Games\Alan Wake 2\Engine\CrashReportClient.exe", null)]
     [InlineData("lisez-moi.exe", @"D:\Epic Games\lisez-moi.exe", null)]
     public void Un_jeu_d_une_autre_boutique_est_reconnu(string exe, string? path, string? name)
@@ -210,13 +221,13 @@ public class AppResolverTests
     }
 
     [Fact]
-    public void Un_jeu_connu_puis_ignore_n_est_plus_propose()
+    public void Un_jeu_connu_puis_ignore_ne_revient_pas()
     {
         var process = new ProcessDetails("RobloxPlayerBeta.exe", @"C:\Roblox\RobloxPlayerBeta.exe", null);
         _catalog.Change(_resolver.Resolve(process)! with { Status = AppStatus.Ignored });
 
         Assert.Null(_resolver.Resolve(process));
-        Assert.Null(_resolver.Propose(process, "Roblox"));
+        Assert.Null(_resolver.Discover(process, "Roblox"));
         Assert.Single(_catalog.Apps);
     }
 

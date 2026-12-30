@@ -1,16 +1,13 @@
 using Microsoft.Data.Sqlite;
 using RedTime.Core.Apps;
+using RedTime.Core.Statistics;
 
 namespace RedTime.Platform.Storage;
 
-/// <summary>Une app à classer, avec le temps déjà enregistré.</summary>
-/// <param name="Kind">Ce que RedTime propose.</param>
-public sealed record PendingApp(long Id, string Name, AppKind Kind, string Matcher, TimeSpan Open, TimeSpan Active);
+/// <summary>Une app ignorée, avec le temps gardé.</summary>
+public sealed record IgnoredApp(TrackedApp App, TimeSpan Active, TimeSpan Open);
 
-/// <summary>Une app retirée du compteur, avec le temps gardé.</summary>
-public sealed record RemovedApp(long Id, string Name, TimeSpan Kept);
-
-/// <summary>Classement d'une app avant un choix, pour pouvoir l'annuler.</summary>
+/// <summary>Une app avant un choix, pour pouvoir l'annuler.</summary>
 public sealed record AppChoice(long Id, string Name, AppStatus Status)
 {
     internal string Kind { get; init; } = string.Empty;
@@ -24,37 +21,6 @@ public sealed record AppChoice(long Id, string Name, AppStatus Status)
 /// </summary>
 public sealed class AppEditor(SqliteConnection connection)
 {
-    public IReadOnlyList<PendingApp> Pending()
-    {
-        using var command = connection.CreateCommand();
-        command.CommandText = """
-            SELECT a.id, a.name,
-              coalesce((SELECT value FROM app_matchers WHERE app_id = a.id ORDER BY id LIMIT 1), ''),
-              coalesce((SELECT sum(coalesce(end_utc, last_seen_utc) - start_utc) FROM sessions WHERE app_id = a.id), 0),
-              coalesce((SELECT sum(coalesce(p.end_utc, s.last_seen_utc) - p.start_utc)
-                        FROM active_spans p JOIN sessions s ON s.id = p.session_id WHERE s.app_id = a.id), 0),
-              a.kind, a.exe_path
-            FROM apps a
-            WHERE a.status = 'pending'
-            ORDER BY a.created_utc DESC, a.id DESC
-            """;
-        using var reader = command.ExecuteReader();
-        var result = new List<PendingApp>();
-        while (reader.Read())
-        {
-            var isGame = reader.GetString(5) == "game" || (!reader.IsDBNull(6) && GameFolder.LooksLikeGame(reader.GetString(6)));
-            result.Add(new PendingApp(
-                reader.GetInt64(0),
-                reader.GetString(1),
-                isGame ? AppKind.Game : AppKind.Software,
-                reader.GetString(2),
-                Seconds(reader.GetInt64(3)),
-                Seconds(reader.GetInt64(4))));
-        }
-
-        return result;
-    }
-
     public IReadOnlyList<TrackedApp> List(AppStatus status, AppKind? kind = null)
     {
         using var command = connection.CreateCommand();
@@ -179,34 +145,42 @@ public sealed class AppEditor(SqliteConnection connection)
         AppCatalog.ToText(AppStatus.Ignored));
 
     /// <summary>L'app n'est plus comptée ni montrée, mais son temps est gardé.</summary>
-    public void Remove(long appId) => Update(
+    public void Ignore(long appId) => Update(
         "UPDATE apps SET removed_from = status, status = $value WHERE id = $id AND status <> $value",
         appId,
         AppCatalog.ToText(AppStatus.Ignored));
 
-    /// <summary>L'app redevient ce qu'elle était, avec le temps gardé. Ignorée pour de bon, elle est à classer.</summary>
+    /// <summary>L'app est de nouveau comptée, avec le temps gardé.</summary>
     public void BringBack(long appId) => Update(
-        "UPDATE apps SET status = coalesce(removed_from, $value), removed_from = NULL WHERE id = $id AND status = 'ignored'",
+        "UPDATE apps SET status = $value, removed_from = NULL WHERE id = $id AND status = 'ignored'",
         appId,
-        AppCatalog.ToText(AppStatus.Pending));
+        AppCatalog.ToText(AppStatus.Tracked));
 
-    public IReadOnlyList<RemovedApp> Removed()
+    public IReadOnlyList<IgnoredApp> Ignored()
     {
         using var command = connection.CreateCommand();
-        command.CommandText = """
-            SELECT a.id, a.name,
-              CASE WHEN a.removed_from IS NULL THEN 0 ELSE
-                coalesce((SELECT sum(coalesce(end_utc, last_seen_utc) - start_utc) FROM sessions WHERE app_id = a.id), 0)
-                + coalesce((SELECT sum(seconds) FROM manual_entries WHERE app_id = a.id), 0) END
+
+        // Effacée pour de bon, une app n'a plus de temps, même si l'agent n'a pas encore supprimé ses sessions.
+        command.CommandText = $"""
+            SELECT {AppCatalog.Columns}, a.removed_from IS NOT NULL,
+              coalesce((SELECT sum(coalesce(end_utc, last_seen_utc) - start_utc) FROM sessions WHERE app_id = a.id), 0),
+              coalesce((SELECT sum(coalesce(p.end_utc, s.last_seen_utc) - p.start_utc)
+                        FROM active_spans p JOIN sessions s ON s.id = p.session_id WHERE s.app_id = a.id), 0),
+              coalesce((SELECT sum(seconds) FROM manual_entries WHERE app_id = a.id), 0)
             FROM apps a
             WHERE a.status = 'ignored' AND a.merged_into IS NULL
             ORDER BY a.name COLLATE NOCASE
             """;
         using var reader = command.ExecuteReader();
-        var result = new List<RemovedApp>();
+        var result = new List<IgnoredApp>();
+        var first = reader.FieldCount - 4;
         while (reader.Read())
         {
-            result.Add(new RemovedApp(reader.GetInt64(0), reader.GetString(1), Seconds(reader.GetInt64(2))));
+            var app = AppCatalog.ReadApp(reader, 0);
+            result.Add(new IgnoredApp(app, Kept(2), Kept(1)));
+
+            TimeSpan Kept(int column) =>
+                TimeSpan.FromSeconds(reader.GetBoolean(first) ? reader.GetInt64(first + column) + reader.GetInt64(first + 3) : 0);
         }
 
         return result;
@@ -230,7 +204,7 @@ public sealed class AppEditor(SqliteConnection connection)
         return new AppChoice(appId, app.Name, app.Status) { Kind = AppCatalog.ToText(app.Kind), RemovedFrom = removedFrom };
     }
 
-    /// <summary>Annule un classement. Le temps enregistré entre-temps reste à l'app.</summary>
+    /// <summary>Annule un choix. Le temps enregistré entre-temps reste à l'app.</summary>
     public void Undo(AppChoice choice)
     {
         using var command = connection.CreateCommand();
@@ -264,10 +238,6 @@ public sealed class AppEditor(SqliteConnection connection)
         command.Parameters.AddWithValue("$name", name);
         return (long)command.ExecuteScalar()!;
     }
-
-    /// <param name="mode"><c>null</c> pour suivre le réglage général.</param>
-    public void SetCounting(long appId, CountingMode? mode) => Update(
-        "UPDATE apps SET counting_mode = $value WHERE id = $id", appId, mode is { } m ? SettingKeys.ToText(m) : DBNull.Value);
 
     public void SetUsesFolderName(long appId, bool value) =>
         Update("UPDATE apps SET uses_folder_name = $value WHERE id = $id", appId, value ? 1 : 0);

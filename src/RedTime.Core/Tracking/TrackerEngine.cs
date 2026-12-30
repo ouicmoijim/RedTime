@@ -9,12 +9,14 @@ namespace RedTime.Core.Tracking;
 public readonly record struct ClockReading(DateTimeOffset Utc, long MonotonicMs);
 
 /// <summary>État de l'ordinateur à un instant donné.</summary>
+/// <param name="IsWatching">Une vidéo ou un appel garde l'écran allumé : l'utilisateur regarde, sans rien toucher.</param>
 public readonly record struct Observation(
     ClockReading Clock,
     IReadOnlyDictionary<long, RunningApp> Running,
     IReadOnlyDictionary<long, DateTimeOffset?> Exits,
     long? ForegroundAppId,
-    TimeSpan IdleFor);
+    TimeSpan IdleFor,
+    bool IsWatching = false);
 
 public enum TrackerEventType
 {
@@ -66,9 +68,10 @@ public sealed class TrackerEngine
     private ClockReading? _last;
     private DateTimeOffset _watchingSince;
     private long _lastHeartbeatMs;
+    private long? _lastWatchedMs;
     private long _suspendedAtMs;
 
-    /// <summary>Un logiciel laissé sans clavier ni souris plus longtemps que cela n'est plus actif.</summary>
+    /// <summary>Un logiciel laissé sans clavier, ni souris, ni vidéo plus longtemps que cela n'est plus actif.</summary>
     public required TimeSpan IdleThreshold { get; set; }
 
     public PauseReasons Paused { get; private set; }
@@ -206,28 +209,40 @@ public sealed class TrackerEngine
 
     private void UpdateActive(in Observation now, DateTimeOffset previous)
     {
+        if (now.IsWatching)
+        {
+            _lastWatchedMs = now.Clock.MonotonicMs;
+        }
+
+        // Le dernier signe d'attention : un geste, ou la fin de la vidéo.
+        var unused = now.IdleFor;
+        if (_lastWatchedMs is { } watched && TimeSpan.FromMilliseconds(now.Clock.MonotonicMs - watched) is var since && since < unused)
+        {
+            unused = since;
+        }
+
+        var lastUse = now.Clock.Utc - unused;
         foreach (var (appId, session) in _sessions)
         {
             var inForeground = now.ForegroundAppId == appId;
 
             // Jamais d'inactivité pour un jeu : Windows ne voit pas les manettes.
-            var idle = now.Running[appId].App.Kind == AppKind.Software && now.IdleFor >= IdleThreshold;
-            var lastInput = now.Clock.Utc - now.IdleFor;
+            var idle = now.Running[appId].App.Kind == AppKind.Software && unused >= IdleThreshold;
 
             if (inForeground && !idle)
             {
                 if (session.ActiveSince is null)
                 {
                     // Retour après une pause : compter depuis le premier geste, pas depuis ce relevé.
-                    var start = session.WasIdle ? Latest(lastInput, previous) : now.Clock.Utc;
-                    session.ActiveSince = Latest(start, session.Start);
+                    var from = session.WasIdle ? Latest(lastUse, previous) : now.Clock.Utc;
+                    session.ActiveSince = Latest(from, session.Start);
                     Emit(TrackerEventType.ActiveOpened, appId, session.ActiveSince.Value);
                 }
             }
-            else if (session.ActiveSince is { } since)
+            else if (session.ActiveSince is { } start)
             {
                 // Une pause commence au dernier geste, pas au moment où on la constate.
-                var end = inForeground ? Latest(lastInput, since) : now.Clock.Utc;
+                var end = inForeground ? Latest(lastUse, start) : now.Clock.Utc;
                 session.ActiveSince = null;
                 Emit(TrackerEventType.ActiveClosed, appId, end);
             }

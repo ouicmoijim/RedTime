@@ -1,0 +1,39 @@
+<UserControl x:Class="RedTime.App.Pages.IgnoredView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="clr-namespace:RedTime.App"
+             xmlns:c="clr-namespace:RedTime.App.Controls"
+             Focusable="False">
+  <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+    <Grid>
+      <StackPanel MaxWidth="460" Margin="48" VerticalAlignment="Center" HorizontalAlignment="Center"
+                  Visibility="{Binding IsEmpty, Converter={StaticResource ShowIf}}">
+        <TextBlock Style="{StaticResource Icon}" Text="&#xED1A;" FontSize="52" Foreground="{StaticResource RedMark}" HorizontalAlignment="Center" Margin="0,0,0,26" />
+        <TextBlock Style="{StaticResource PageTitle}" Text="{x:Static app:Strings.IgnoredEmptyTitle}" TextAlignment="Center" />
+        <TextBlock Style="{StaticResource Soft}" Text="{x:Static app:Strings.IgnoredEmptyText}" TextAlignment="Center" Margin="0,14,0,0" />
+      </StackPanel>
+
+      <StackPanel MaxWidth="900" Margin="40,34" VerticalAlignment="Top" Visibility="{Binding HasApps, Converter={StaticResource ShowIf}}">
+        <TextBlock Style="{StaticResource PageTitle}" Text="{x:Static app:Strings.IgnoredTitle}" />
+        <TextBlock Style="{StaticResource Soft}" Text="{x:Static app:Strings.IgnoredHelp}" Margin="0,8,0,18" />
+        <ItemsControl ItemsSource="{Binding Apps}" Focusable="False">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <c:SideBySide Background="Transparent" Margin="0,7">
+                <DockPanel>
+                  <c:AppIcon Image="{Binding Image}" AppName="{Binding Name}" IsSoftware="{Binding IsSoftware}" Width="34" Height="34" Margin="0,0,14,0" />
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Details}" Foreground="{StaticResource TextSoft}" FontSize="13" TextWrapping="Wrap" Visibility="{Binding Details, Converter={StaticResource ShowIfAny}}" />
+                  </StackPanel>
+                </DockPanel>
+                <Button Content="{x:Static app:Strings.CountAgain}" Click="OnBringBack" Style="{StaticResource OutlineButton}" VerticalAlignment="Center"
+                        AutomationProperties.Name="{Binding Spoken}" />
+              </c:SideBySide>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Grid>
+  </ScrollViewer>
+</UserControl>

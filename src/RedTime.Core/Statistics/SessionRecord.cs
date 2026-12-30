@@ -16,16 +16,10 @@ public sealed record SessionRecord(TrackedApp App, Interval Open, IReadOnlyList<
     /// <summary>Nom de l'émulateur où le jeu tournait.</summary>
     public string? HostName { get; init; }
 
-    /// <summary>Mesure qui compte, selon les réglages.</summary>
-    public CountingMode Counting { get; init; } = CountingRules.Default.ModeOf(App);
-
     public TimeSpan OpenWithin(Interval range) => Open.Clip(range).Duration;
 
     public TimeSpan ActiveWithin(Interval range) =>
         Active.Aggregate(TimeSpan.Zero, (total, span) => total + span.Clip(range).Duration);
-
-    public TimeSpan CountedWithin(Interval range) =>
-        Counting == CountingMode.Active ? ActiveWithin(range) : OpenWithin(range);
 }
 
 /// <summary>Une ou plusieurs sessions rapprochées de la même app, montrées comme une seule.</summary>
@@ -34,13 +28,19 @@ public sealed record SessionGroup(TrackedApp App, IReadOnlyList<SessionRecord> S
     /// <summary>Une app relancée avant ce délai continue la même session. Le trou n'est pas compté.</summary>
     public static readonly TimeSpan ResumeDelay = TimeSpan.FromSeconds(60);
 
-    /// <summary>Une session comptée plus longue que cela vient souvent d'une app oubliée ouverte.</summary>
+    /// <summary>Une session plus longue que cela vient souvent d'un jeu oublié ouvert.</summary>
     public static readonly TimeSpan SuspiciousLength = TimeSpan.FromHours(12);
 
     public Interval Span => new(Sessions[0].Open.Start, Sessions[^1].Open.End);
 
+    /// <summary>
+    /// À vérifier. Un logiciel laissé ouvert toute la journée est normal (musique, messagerie) : pour lui,
+    /// seul le temps au premier plan peut surprendre.
+    /// </summary>
     public bool IsSuspicious =>
-        !IsOpen && !Sessions.All(s => s.IsChecked) && CountedWithin(Span) >= SuspiciousLength;
+        !IsOpen
+        && !Sessions.All(s => s.IsChecked)
+        && (App.Kind == AppKind.Software ? ActiveWithin(Span) : OpenWithin(Span)) >= SuspiciousLength;
 
     public bool IsOpen => Sessions[^1].IsOpen;
 
@@ -48,16 +48,9 @@ public sealed record SessionGroup(TrackedApp App, IReadOnlyList<SessionRecord> S
 
     public string? HostName => Sessions[^1].HostName;
 
-    public CountingMode Counting => Sessions[^1].Counting;
-
-    /// <summary>Le temps compté avance en ce moment.</summary>
-    public bool IsCounting => IsOpen && (IsActive || Counting == CountingMode.Open);
-
     public TimeSpan OpenWithin(Interval range) => Sum(s => s.OpenWithin(range));
 
     public TimeSpan ActiveWithin(Interval range) => Sum(s => s.ActiveWithin(range));
-
-    public TimeSpan CountedWithin(Interval range) => Sum(s => s.CountedWithin(range));
 
     /// <returns>Les groupes, du plus récent au plus ancien.</returns>
     public static IReadOnlyList<SessionGroup> From(IEnumerable<SessionRecord> sessions) =>

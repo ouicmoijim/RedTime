@@ -5,8 +5,17 @@
              xmlns:c="clr-namespace:RedTime.App.Controls"
              Focusable="False">
   <StackPanel>
-    <TextBlock Text="{Binding Total}" FontFamily="{StaticResource TitleFont}" FontSize="50" FontWeight="SemiBold" LineHeight="54" LineStackingStrategy="BlockLineHeight"
-               AutomationProperties.HelpText="{x:Static app:Strings.Total}" />
+    <WrapPanel>
+      <StackPanel Margin="0,0,44,0">
+        <TextBlock Text="{Binding TotalLabel}" Style="{StaticResource Soft}" />
+        <TextBlock Text="{Binding Total}" FontFamily="{StaticResource TitleFont}" FontSize="50" FontWeight="SemiBold" LineHeight="54" LineStackingStrategy="BlockLineHeight" />
+      </StackPanel>
+      <StackPanel Visibility="{Binding ShowsBoth, Converter={StaticResource ShowIf}}">
+        <TextBlock Text="{x:Static app:Strings.WhileOpen}" Style="{StaticResource Soft}" />
+        <TextBlock Text="{Binding OpenTotal}" FontFamily="{StaticResource TitleFont}" FontSize="50" FontWeight="SemiBold" LineHeight="54" LineStackingStrategy="BlockLineHeight"
+                   Foreground="{StaticResource TextSoft}" />
+      </StackPanel>
+    </WrapPanel>
     <TextBlock Text="{Binding Comparison}" Style="{StaticResource Soft}" Margin="0,2,0,0" Visibility="{Binding Comparison, Converter={StaticResource ShowIfAny}}" />
 
     <ItemsControl ItemsSource="{Binding Tiles}" Focusable="False" Margin="0,20,0,0">
@@ -31,6 +40,36 @@
     </ItemsControl>
 
     <StackPanel Orientation="Horizontal" Margin="0,12,0,8" Visibility="{Binding HasAnyLegend, Converter={StaticResource ShowIf}}">
+     <StackPanel Orientation="Horizontal" Visibility="{Binding HasBothLegend, Converter={StaticResource ShowIf}}">
+      <Rectangle Width="11" Height="11" RadiusX="2" RadiusY="2">
+        <Rectangle.Style>
+          <Style TargetType="Rectangle">
+            <Setter Property="Fill" Value="{StaticResource RedMark}" />
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding IsSoftware}" Value="True">
+                <Setter Property="Fill" Value="{StaticResource BlueMark}" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </Rectangle.Style>
+      </Rectangle>
+      <TextBlock Text="{x:Static app:Strings.InFront}" FontSize="13" Margin="7,0,20,0" />
+      <Rectangle Width="11" Height="11" RadiusX="2" RadiusY="2">
+        <Rectangle.Style>
+          <Style TargetType="Rectangle">
+            <Setter Property="Stroke" Value="{StaticResource RedMark}" />
+            <Setter Property="Fill" Value="{StaticResource RedBehind}" />
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding IsSoftware}" Value="True">
+                <Setter Property="Stroke" Value="{StaticResource BlueMark}" />
+                <Setter Property="Fill" Value="{StaticResource BlueBehind}" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </Rectangle.Style>
+      </Rectangle>
+      <TextBlock Text="{x:Static app:Strings.WhileOpen}" FontSize="13" Margin="7,0,20,0" />
+     </StackPanel>
      <StackPanel Orientation="Horizontal" Visibility="{Binding HasLegend, Converter={StaticResource ShowIf}}">
       <Rectangle Width="11" Height="11" RadiusX="2" RadiusY="2" Fill="{StaticResource RedMark}" />
       <TextBlock Text="{x:Static app:Strings.Games}" FontSize="13" Margin="7,0,20,0" />

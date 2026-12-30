@@ -249,7 +249,7 @@ public sealed class BackupTests : IDisposable
         var game = catalog.Add(new AppDefinition(AppKind.Game, "Course; \"Turbo\"", null, []));
         var tool = catalog.Add(new AppDefinition(AppKind.Software, "=SOMME(A1)", null, []));
         var host = catalog.Add(new AppDefinition(AppKind.Emulator, "Console", null, []));
-        catalog.Add(new AppDefinition(AppKind.Software, "En attente", null, []) { Status = AppStatus.Pending });
+        new AppEditor(db).Ignore(catalog.Add(new AppDefinition(AppKind.Software, "Ignorée", null, [])).Id);
         var entries = new ManualEntryStore(db);
         entries.Add(new ManualTime(game.Id, ManualDating.Undated, 360_000));
         entries.Add(new ManualTime(tool.Id, ManualDating.Range, 7200) { From = new(2026, 12, 1), To = new(2026, 12, 10) });

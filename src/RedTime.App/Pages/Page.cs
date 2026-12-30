@@ -6,6 +6,8 @@ namespace RedTime.App.Pages;
 public interface IAppItem
 {
     long? AppId { get; }
+
+    string Name { get; }
 }
 
 /// <summary>Une page et ce qu'elle montre. Son écran est gardé : revenir en arrière retrouve sa place.</summary>
@@ -17,11 +19,6 @@ public abstract class Page(AppServices services) : ObservableModel
 
     /// <summary>Caractère de Segoe Fluent Icons, pour une page du menu.</summary>
     public virtual string Icon => string.Empty;
-
-    /// <summary>Nombre affiché dans le menu.</summary>
-    public virtual int Badge => 0;
-
-    public bool HasBadge => Badge > 0;
 
     public FrameworkElement View => _view ??= CreateView();
 
@@ -35,7 +32,7 @@ public abstract class Page(AppServices services) : ObservableModel
     public virtual bool Keep() => false;
 
     /// <summary>Touche L, de la même façon.</summary>
-    public virtual bool Loose() => false;
+    public virtual bool Ignore() => false;
 
     /// <summary>La page n'est plus à l'écran, ou la fenêtre est réduite.</summary>
     public virtual void Pause()

@@ -13,13 +13,10 @@ public static class SettingKeys
     private const string Paused = "paused";
     private const string RestoreFrom = "restore_from";
     private const string IdleThreshold = "idle_threshold_seconds";
-    private const string SoftwareCounting = "software_counting";
     private const string WeekStart = "week_start";
     private const string ChecksUpdates = "checks_updates";
     private const string LastUpdateCheck = "last_update_check_utc";
     private const string LanguageKey = "language";
-    private const string Open = "open";
-    private const string Active = "active";
 
     public static TimeSpan GetIdleThreshold(this SettingsStore settings) =>
         int.TryParse(settings.Get(IdleThreshold), NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) && seconds > 0
@@ -40,12 +37,6 @@ public static class SettingKeys
         settings.Get(RestoreFrom) is { Length: > 0 } name ? name : null;
 
     public static void SetRestoreFrom(this SettingsStore settings, string? name) => settings.Set(RestoreFrom, name ?? string.Empty);
-
-    public static CountingRules GetCountingRules(this SettingsStore settings) =>
-        settings.Get(SoftwareCounting) is { } mode ? new CountingRules(ParseMode(mode)) : CountingRules.Default;
-
-    public static void SetCountingRules(this SettingsStore settings, CountingRules rules) =>
-        settings.Set(SoftwareCounting, ToText(rules.Software));
 
     /// <summary>Premier jour de la semaine : lundi, sauf choix contraire.</summary>
     public static DayOfWeek GetWeekStart(this SettingsStore settings) =>
@@ -87,8 +78,4 @@ public static class SettingKeys
     /// <summary>Applique la langue choisie aux textes de ce programme.</summary>
     public static void ApplyLanguage(this SettingsStore settings) =>
         Language.IsFrench = settings.GetLanguage() is { } language ? language == "fr" : WindowsLanguage.IsFrench;
-
-    internal static CountingMode ParseMode(string text) => text == Open ? CountingMode.Open : CountingMode.Active;
-
-    internal static string ToText(CountingMode mode) => mode == CountingMode.Open ? Open : Active;
 }

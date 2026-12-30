@@ -13,16 +13,19 @@
           <ColumnDefinition />
         </Grid.ColumnDefinitions>
         <c:AppIcon Image="{Binding Image}" AppName="{Binding Name}" IsSoftware="{Binding IsSoftware}" Width="72" Height="72" Margin="0,0,20,0" VerticalAlignment="Top" />
-        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-          <DockPanel>
-            <Button DockPanel.Dock="Right" Click="OnRename" Style="{StaticResource IconButton}" Content="&#xE8AC;" VerticalAlignment="Top"
+        <c:SideBySide Grid.Column="1" VerticalAlignment="Center">
+          <StackPanel>
+            <TextBlock Style="{StaticResource PageTitle}" Text="{Binding Name}" />
+            <TextBlock Style="{StaticResource Soft}" Margin="0,3,0,0">
+              <Run Text="{Binding KindName, Mode=OneWay}" /><Run Text=", " /><Run Text="{Binding AllTime, Mode=OneWay}" Foreground="{StaticResource Text}" /><Run Text=". " /><Run Text="{Binding LastUsed, Mode=OneWay}" /><Run Text="." />
+            </TextBlock>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Top">
+            <Button Click="OnIgnore" Style="{StaticResource OutlineButton}" Content="{x:Static app:Strings.Ignore}" ToolTip="{x:Static app:Strings.IgnoreTip}" />
+            <Button Click="OnRename" Style="{StaticResource IconButton}" Content="&#xE8AC;" Margin="4,0,0,0"
                     ToolTip="{x:Static app:Strings.Rename}" AutomationProperties.Name="{x:Static app:Strings.Rename}" />
-            <TextBlock Style="{StaticResource PageTitle}" Text="{Binding Name}" VerticalAlignment="Center" />
-          </DockPanel>
-          <TextBlock Style="{StaticResource Soft}" Margin="0,3,0,0">
-            <Run Text="{Binding KindName, Mode=OneWay}" /><Run Text=", " /><Run Text="{Binding AllTime, Mode=OneWay}" Foreground="{StaticResource Text}" /><Run Text=". " /><Run Text="{Binding LastUsed, Mode=OneWay}" /><Run Text="." />
-          </TextBlock>
-        </StackPanel>
+          </StackPanel>
+        </c:SideBySide>
       </Grid>
 
       <c:PeriodBar DataContext="{Binding Stats.Period}" />
@@ -66,15 +69,6 @@
                      AutomationProperties.Name="{x:Static app:Strings.KindTitle}" />
           </c:SideBySide>
 
-          <Border Style="{StaticResource SettingLine}" Visibility="{Binding CanCount, Converter={StaticResource ShowIf}}">
-            <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding OnlyWhenUsed}" AutomationProperties.Name="{x:Static app:Strings.CountWhenUsed}">
-              <StackPanel>
-                <TextBlock Text="{x:Static app:Strings.CountWhenUsed}" TextWrapping="Wrap" />
-                <TextBlock Text="{x:Static app:Strings.CountWhenUsedHelp}" Style="{StaticResource Hint}" />
-              </StackPanel>
-            </CheckBox>
-          </Border>
-
           <Border Style="{StaticResource SettingLine}">
             <DockPanel>
               <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
@@ -98,10 +92,10 @@
           <Border Style="{StaticResource SettingLine}">
             <c:SideBySide>
               <StackPanel>
-                <TextBlock Text="{x:Static app:Strings.IgnoreTitle}" TextWrapping="Wrap" />
-                <TextBlock Text="{x:Static app:Strings.IgnoreHelp}" Style="{StaticResource Hint}" />
+                <TextBlock Text="{x:Static app:Strings.EraseTitle}" TextWrapping="Wrap" />
+                <TextBlock Text="{x:Static app:Strings.EraseHelp}" Style="{StaticResource Hint}" />
               </StackPanel>
-              <Button Click="OnIgnore" Content="{x:Static app:Strings.IgnoreButton}" Style="{StaticResource OutlineButton}" VerticalAlignment="Center" />
+              <Button Click="OnErase" Content="{x:Static app:Strings.EraseButton}" Style="{StaticResource OutlineButton}" VerticalAlignment="Center" />
             </c:SideBySide>
           </Border>
         </StackPanel>

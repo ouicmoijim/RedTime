@@ -10,7 +10,7 @@ namespace RedTime.App.Dialogs;
 /// <summary>Un titre Steam que l'utilisateur peut importer.</summary>
 public sealed class SteamRow(SteamImportLine line, Action changed) : ObservableModel
 {
-    // Déjà du temps à la main, ou app retirée exprès : à l'utilisateur de décider.
+    // Déjà du temps à la main, ou app ignorée exprès : à l'utilisateur de décider.
     private bool _isChosen = !line.HasManual && !line.IsRemoved && !line.IsUpToDate;
 
     public SteamImportLine Line => line;

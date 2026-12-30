@@ -18,6 +18,10 @@
   <SolidColorBrush x:Key="RedMark" Color="#B52424" po:Freeze="True" />
   <SolidColorBrush x:Key="BlueMark" Color="#4A4AE6" po:Freeze="True" />
 
+  <!-- Temps ouvert, derrière la barre du temps au premier plan : toujours cerné de la teinte vive. -->
+  <SolidColorBrush x:Key="RedBehind" Color="#3A1010" po:Freeze="True" />
+  <SolidColorBrush x:Key="BlueBehind" Color="#16163F" po:Freeze="True" />
+
   <!-- Noirs teintés de rouge pour les surfaces. -->
   <SolidColorBrush x:Key="Surface" Color="#0C0707" po:Freeze="True" />
   <SolidColorBrush x:Key="SurfaceHover" Color="#1C1010" po:Freeze="True" />

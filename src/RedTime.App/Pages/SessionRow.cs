@@ -16,6 +16,7 @@ public sealed class SessionRow(SessionGroup group, Corrections corrections, Acti
     /// <summary>« 20 h 10 – 22 h 24, sur Fritchii ».</summary>
     public string Period { get; private set; } = string.Empty;
 
+    /// <summary>Temps au premier plan.</summary>
     public string Time { get; private set; } = string.Empty;
 
     public bool IsSoftware => Group.App.Kind == AppKind.Software;
@@ -43,7 +44,7 @@ public sealed class SessionRow(SessionGroup group, Corrections corrections, Acti
     public void Confirm() => corrections.Confirm(Group);
 
     /// <summary>Lu par les lecteurs d'écran.</summary>
-    public override string ToString() => $"{Title}, {Period}, {Time}";
+    public override string ToString() => $"{Title}, {Period}, {Strings.InFront} {Time}";
 
     public static (long AppId, DateTimeOffset Start) KeyOf(SessionGroup group) => (group.App.Id, group.Span.Start);
 
@@ -64,7 +65,8 @@ public sealed class SessionRow(SessionGroup group, Corrections corrections, Acti
             Period = Format.Text(Strings.PeriodOnHost, Period, host);
         }
 
-        Time = DurationText.Compact(current.CountedWithin(range));
+        Time = DurationText.Compact(current.ActiveWithin(range));
+        Period += $", {Format.Text(Strings.OpenFor, DurationText.Compact(current.OpenWithin(range)))}";
         NotifyAll();
     }
 

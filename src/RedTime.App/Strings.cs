@@ -16,7 +16,7 @@ public static class Strings
     public static string NavLibrary => Pick("Bibliothèque", "Library");
     public static string NavGroups => Pick("Groupes", "Groups");
     public static string NavJournal => Pick("Journal", "History");
-    public static string NavInbox => Pick("À classer", "To sort");
+    public static string NavIgnored => Pick("Ignorées", "Ignored");
     public static string NavSettings => Pick("Réglages", "Settings");
     public static string NavLabel => "Pages";
     public static string Back => Pick("Retour", "Back");
@@ -81,7 +81,7 @@ public static class Strings
     public static string NextYear => Pick("Année suivante", "Next year");
 
     // Statistiques
-    public static string Total => Pick("Temps total", "Total time");
+    public static string ScreenTime => Pick("Temps d'écran", "Screen time");
     public static string Average => Pick("Moyenne par jour", "Daily average");
     public static string Sessions => "Sessions";
     public static string Longest => Pick("Plus longue session", "Longest session");
@@ -103,12 +103,16 @@ public static class Strings
 
     // Accueil
     public static string HomeTitle => Pick("Aucune heure pour l'instant", "No time recorded yet");
-    public static string HomeText => Pick("Ouvre un jeu ou un logiciel : son temps s'affichera ici. Une app que RedTime ne connaît pas encore ira dans « À classer ».", "Open a game or an app and its time will show up here. Anything RedTime does not know yet goes to “To sort”.");
+    public static string HomeText => Pick("Ouvre un jeu, un logiciel ou un dossier : tout compte d'office, et son temps s'affichera ici. Ce que tu ne veux pas compter s'enlève avec « Ignorer ».", "Open a game, an app or a folder: everything counts, and its time shows up here. Remove what you do not want to count with “Ignore”.");
     public static string PeriodEmptyTitle => Pick("Rien pour cette période", "Nothing in this period");
     public static string PeriodEmptyText => Pick("Choisis une autre période, ou retire un filtre.", "Pick another period, or remove a filter.");
     public static string LegendRunning => Pick("En cours", "Running");
     public static string NowTitle => Pick("En ce moment", "Right now");
-    public static string StatePaused => Pick("En pause", "Paused");
+    public static string TimeAgo => Pick("Il y a {0}", "{0} ago");
+    public static string InFront => Pick("Au premier plan", "In front");
+    public static string WhileOpen => Pick("Ouverte", "Open");
+    public static string OpenFor => Pick("ouverte {0}", "open {0}");
+    public static string JustNow => Pick("À l'instant", "Just now");
     public static string OpenSince => Pick("ouvert depuis {0}", "open since {0}");
     public static string OnHost => Pick("{0} sur {1}", "{0} on {1}");
     public static string PeriodOnHost => Pick("{0}, sur {1}", "{0}, on {1}");
@@ -119,8 +123,7 @@ public static class Strings
     public static string AllGroups => Pick("Tous les groupes", "All groups");
     public static string GroupFilter => Pick("Groupe", "Group");
     public static string KindFilter => Pick("Type", "Type");
-    public static string CountingNoteActive => Pick("Un jeu compte tant qu'il est ouvert. Un logiciel compte seulement quand tu t'en sers.", "A game counts while it is open. Software counts only while you use it.");
-    public static string CountingNoteOpen => Pick("Un jeu ou un logiciel compte tant qu'il est ouvert.", "Games and software count while they are open.");
+    public static string CountingNote => Pick("C'est le temps passé avec chaque app au premier plan. Le temps où une app est simplement ouverte se trouve dans sa fiche.", "This is the time each app spent in front. The time an app was simply open is on its own page.");
 
     // Bibliothèque
     public static string LibraryEmptyTitle => Pick("Tes jeux et tes logiciels, au même endroit", "Your games and software in one place");
@@ -135,15 +138,13 @@ public static class Strings
     public static string ManyApps => "{0} apps";
 
     // Fiche d'une app
-    public static string AllTimeTotal => Pick("{0} depuis toujours", "{0} all time");
+    public static string AllTimeTotal => Pick("{0} au premier plan et {1} ouverte depuis toujours", "{0} in front and {1} open, all time");
     public static string SessionsOfPeriod => Pick("Sessions de la période", "Sessions in this period");
     public static string SessionsLimit => Pick("Les {0} plus récentes sont affichées. Choisis une période plus courte pour voir les autres.", "Showing the latest {0}. Pick a shorter period to see the others.");
     public static string NoSession => Pick("Aucune session dans cette période.", "No session in this period.");
     public static string AppSettings => Pick("Réglages de l'app", "App settings");
     public static string KindTitle => Pick("Type", "Type");
     public static string EmulatorEllipsis => Pick("Émulateur…", "Emulator…");
-    public static string CountWhenUsed => Pick("Compter seulement quand sa fenêtre est devant", "Count only while its window is in front");
-    public static string CountWhenUsedHelp => Pick("Désactivé, elle compte tant qu'elle est ouverte. Le changement s'applique aussi au temps déjà enregistré.", "When off, it counts for as long as it is open. This also applies to time already recorded.");
     public static string ImageTitle => Pick("Image", "Image");
     public static string ImageChoose => Pick("Choisir une image", "Choose an image");
     public static string ImageReset => Pick("Reprendre l'icône du programme", "Use the program icon");
@@ -155,12 +156,12 @@ public static class Strings
     public static string MergePick => Pick("Choisis l'app à ajouter à « {0} »", "Choose the app to add to “{0}”");
     public static string MergeWarning => Pick("Tout son temps ira à « {0} », puis elle disparaîtra de la bibliothèque. Une fusion ne peut pas être annulée.", "All its time goes to “{0}” and it disappears from the library. A merge cannot be undone.");
     public static string MergeConfirm => Pick("Fusionner", "Merge");
-    public static string IgnoreTitle => Pick("Effacer cette app", "Erase this app");
-    public static string IgnoreHelp => Pick("Son temps sera effacé pour de bon et elle ne sera plus comptée. Pour la retirer en gardant son temps, appuie plutôt sur L.", "Its time will be erased for good and it will no longer be counted. To remove it but keep its time, press L instead.");
-    public static string IgnoreButton => Pick("Effacer…", "Erase…");
-    public static string IgnoreConfirmTitle => Pick("Effacer « {0} » ?", "Erase “{0}”?");
-    public static string IgnoreConfirmText => Pick("Ses {0} enregistrées seront effacées pour de bon.", "Its {0} of recorded time will be erased for good.");
-    public static string IgnoreConfirm => Pick("Effacer pour de bon", "Erase for good");
+    public static string EraseTitle => Pick("Effacer cette app", "Erase this app");
+    public static string EraseHelp => Pick("Son temps sera effacé pour de bon et elle ne sera plus comptée. « Ignorer », en haut de la page, garde son temps.", "Its time will be erased for good and it will no longer be counted. “Ignore”, at the top of this page, keeps its time.");
+    public static string EraseButton => Pick("Effacer…", "Erase…");
+    public static string EraseConfirmTitle => Pick("Effacer « {0} » ?", "Erase “{0}”?");
+    public static string EraseConfirmText => Pick("Ses {0} enregistrées seront effacées pour de bon.", "Its {0} of recorded time will be erased for good.");
+    public static string EraseConfirm => Pick("Effacer pour de bon", "Erase for good");
 
     // Groupes
     public static string GroupsHelp => Pick("Range tes apps comme tu veux. Une app peut être dans plusieurs groupes.", "Organize your apps your way. An app can be in several groups.");
@@ -195,7 +196,7 @@ public static class Strings
     public static string StartupTrial => Pick("Indisponible ici : cette fenêtre se sert d'un dossier de données d'essai.", "Not available here: this window uses a trial data folder.");
     public static string StartupNotChanged => Pick("Windows a refusé ce changement.", "Windows refused this change.");
     public static string IdleTitle => Pick("Pause sans clavier ni souris", "Stop counting when idle");
-    public static string IdleHelp => Pick("Un logiciel cesse de compter après ce délai. Les jeux ne sont pas touchés, car Windows ne voit pas les manettes. Le changement vaut pour la suite.", "Software stops counting after this long without keyboard or mouse. Games are not affected, because Windows cannot see controllers. The change applies from now on.");
+    public static string IdleHelp => Pick("Un logiciel laissé au premier plan cesse de compter après ce délai, sauf pendant une vidéo ou un appel. Les jeux ne sont pas touchés, car Windows ne voit pas les manettes. Le changement vaut pour la suite.", "Software left in front stops counting after this long, except during a video or a call. Games are not affected, because Windows cannot see controllers. The change applies from now on.");
     public static string BackupTitle => Pick("Sauvegardes", "Backups");
     public static string BackupHelp => Pick("RedTime garde une copie par jour, pour les 14 derniers jours d'utilisation.", "RedTime keeps one copy a day, for the last 14 days of use.");
     public static string BackupLast => Pick("Dernière copie : {0}.", "Last copy: {0}.");
@@ -221,19 +222,17 @@ public static class Strings
         ],
         KindGame, KindSoftware, KindEmulator, Pick("Mesuré", "Measured"), AddedTag, AddedFromSteam);
 
-    // Garder ou retirer une app
+    // Touches K et L
     public static string KeysTitle => Pick("Raccourcis", "Shortcuts");
-    public static string KeyKeep => Pick("Garder : l'app est comptée (Keep)", "Keep: the app is counted");
-    public static string KeyLoose => Pick("Retirer : l'app n'est plus comptée (Loose)", "Loose: the app is no longer counted");
-    public static string KeysHelp => Pick("Pointe une app avec la souris, ou choisis-la avec Tab, puis appuie sur la touche. Si tu étais en train d'écrire, appuie d'abord sur Entrée. Une app retirée garde son temps : elle attend dans « À classer » si tu changes d'idée.", "Point at an app with the mouse, or select it with Tab, then press the key. If you were typing, press Enter first. A removed app keeps its time and waits in “To sort” in case you change your mind.");
-    public static string KeysNoApp => Pick("Pointe d'abord une app avec la souris, puis appuie sur K pour la garder ou L pour la retirer.", "First point at an app with the mouse, then press K to keep it or L to remove it.");
-    public static string KeepGame => Pick("« {0} » est maintenant compté comme un jeu.", "“{0}” is now counted as a game.");
-    public static string KeepSoftware => Pick("« {0} » est maintenant compté comme un logiciel.", "“{0}” is now counted as software.");
+    public static string KeyKeep => Pick("Compter de nouveau une app ignorée (Keep)", "Keep: count an ignored app again");
+    public static string KeyIgnore => Pick("Ignorer : l'app n'est plus comptée (Loose)", "Loose: ignore the app, so it is no longer counted");
+    public static string KeysHelp => Pick("Pointe une app avec la souris, ou choisis-la avec Tab, puis appuie sur la touche. Si tu étais en train d'écrire, appuie d'abord sur Entrée.", "Point at an app with the mouse, or select it with Tab, then press the key. If you were typing, press Enter first.");
+    public static string KeysNoApp => Pick("Pointe d'abord une app avec la souris, puis appuie sur L pour l'ignorer ou K pour la compter de nouveau.", "First point at an app with the mouse, then press L to ignore it or K to count it again.");
     public static string KeepDone => Pick("« {0} » est de nouveau compté, avec tout son temps.", "“{0}” is counted again, with all its time.");
     public static string KeepAlready => Pick("« {0} » est déjà compté.", "“{0}” is already counted.");
-    public static string LooseDone => Pick("« {0} » n'est plus compté. Son temps est gardé.", "“{0}” is no longer counted. Its time is kept.");
-    public static string LooseAlready => Pick("« {0} » est déjà retiré.", "“{0}” is already removed.");
-    public static string LibraryKeys => Pick("Pointe une app et appuie sur L pour la retirer du compteur.", "Point at an app and press L to stop counting it.");
+    public static string IgnoreDone => Pick("« {0} » est ignoré et ne compte plus. Son temps est gardé dans « Ignorées ».", "“{0}” is ignored and no longer counts. Its time is kept under “Ignored”.");
+    public static string IgnoreAlready => Pick("« {0} » est déjà ignoré.", "“{0}” is already ignored.");
+    public static string LibraryHelp => Pick("Temps passé au premier plan. Clique sur une app pour voir aussi son temps ouvert.", "Time spent in front. Click an app to see how long it was open too.");
 
     // Temps ajouté
     public static string AddTime => Pick("Ajouter du temps", "Add time");
@@ -284,7 +283,7 @@ public static class Strings
     public static string SteamNoTime => Pick("Ce compte n'a pas encore de temps de jeu sur cet ordinateur.", "This account has no playtime on this computer yet.");
     public static string SteamAll => Pick("Tout cocher", "Select all");
     public static string SteamUpToDate => Pick("Déjà à jour", "Already up to date");
-    public static string SteamRemoved => Pick("Retiré du compteur. Coche-le pour le reprendre.", "Removed from the counter. Check it to bring it back.");
+    public static string SteamRemoved => Pick("Ignoré. Coche-le pour le compter de nouveau.", "Ignored. Check it to count it again.");
     public static string SteamHasManual => Pick("Tu as déjà ajouté du temps à la main. Coche seulement si ce ne sont pas les mêmes heures.", "You already added time by hand. Check it only if those are different hours.");
     public static string SteamTracked => Pick("{0} déjà comptées par RedTime, {1} à ajouter", "{0} already counted by RedTime, {1} to add");
     public static string SteamImport => Pick("Importer", "Import");
@@ -317,26 +316,18 @@ public static class Strings
     public static string SessionNew => Pick("Durée : {0}", "Duration: {0}");
     public static string SessionUsedNote => Pick("Le temps ajouté compte comme du temps utilisé.", "Added time counts as time used.");
 
-    // À classer
-    public static string InboxTitle => Pick("Rien à classer", "Nothing to sort");
-    public static string InboxText => Pick("Quand tu te seras servi d'une app inconnue pendant une minute, avec sa fenêtre devant, elle attendra ici. Tu diras si c'est un jeu, un logiciel ou un émulateur, ou tu la retireras.", "Once you have used an unknown app for a minute with its window in front, it will wait here. You say whether it is a game, software or an emulator, or you remove it.");
-    public static string InboxHelp => Pick("Dis à RedTime ce que sont ces apps, et renomme-les si tu veux. Leur temps est déjà enregistré : il apparaîtra dès que tu auras choisi. Au clavier, K garde l'app entourée et L la retire.", "Tell RedTime what these apps are, and rename them if you like. Their time is already recorded and shows up as soon as you choose. On the keyboard, K keeps the outlined app and L removes it.");
-    public static string InboxNameLabel => Pick("Nom de l'app", "App name");
-    public static string InboxDetails => Pick("{0}, ouvert {1}, utilisé {2}", "{0}, open {1}, used {2}");
-    public static string InboxIgnore => Pick("Retirer", "Remove");
-    public static string InboxIgnoredTitle => Pick("Apps retirées du compteur", "Removed apps");
-    public static string InboxKept => Pick("{0} gardées", "{0} kept");
-    public static string InboxProposeAgain => Pick("Reprendre", "Bring back");
+    // Apps ignorées
+    public static string Ignore => Pick("Ignorer", "Ignore");
+    public static string IgnoreTip => Pick("Ne plus compter cette app. Son temps est gardé.", "Stop counting this app. Its time is kept.");
+    public static string IgnoredTitle => Pick("Apps ignorées", "Ignored apps");
+    public static string IgnoredHelp => Pick("Elles ne comptent plus. Leur temps d'avant est gardé et revient avec elles.", "They no longer count. Their earlier time is kept and comes back with them.");
+    public static string IgnoredEmptyTitle => Pick("Tu n'ignores aucune app", "You are not ignoring any app");
+    public static string IgnoredEmptyText => Pick("Tout ce que tu ouvres compte. Pour enlever une app, clique sur « Ignorer » à côté de son nom, dans l'accueil ou la bibliothèque. Elle attendra ici, avec son temps.", "Everything you open counts. To remove an app, click “Ignore” next to its name on the home page or in the library. It will wait here, with its time.");
+    public static string IgnoredKept => Pick("Gardé : {0} au premier plan, {1} ouverte", "Kept: {0} in front, {1} open");
+    public static string CountAgain => Pick("Compter de nouveau", "Count again");
+    public static string AppNameLabel => Pick("Nom de l'app", "App name");
 
     // Réglages
-    public static string CountingTitle => Pick("Façon de compter", "How time is counted");
-    public static string CountingSwitch => Pick("Compter un logiciel seulement quand je m'en sers", "Count software only while I use it");
-    public static string CountingHelp => Pick("Une fenêtre laissée derrière une autre ne compte pas. Désactivé, un logiciel compte tant qu'il est ouvert. Le changement s'applique aussi au temps déjà enregistré. Les jeux comptent tant qu'ils sont ouverts, sauf si tu changes ça dans leur fiche.", "A window left behind another one does not count. When off, software counts for as long as it is open. This also applies to time already recorded. Games count while they are open, unless you change that on their page.");
-    public static string CountingPerApp => Pick("Ou choisis pour un logiciel en particulier :", "Or choose for a specific app:");
-    public static string CountingNoSoftware => Pick("Tes logiciels apparaîtront ici après leur première ouverture.", "Your software will show up here after you first open it.");
-    public static string CountingWhenUsed => Pick("Compte quand tu t'en sers", "Counts while you use it");
-    public static string CountingWhenOpen => Pick("Compte tant qu'il est ouvert", "Counts while it is open");
-    public static string CountingException => Pick(", réglage propre à cette app", ", set for this app only");
 
     public static string WeekStartTitle => Pick("Premier jour de la semaine", "First day of the week");
     public static string LanguageTitle => Pick("Langue", "Language");

@@ -62,12 +62,11 @@ public sealed class JournalPage(AppServices services) : Page(services)
     public override void Refresh()
     {
         var now = DateTimeOffset.UtcNow;
-        var rules = Services.Settings.GetCountingRules();
         var range = Interval.ForDay(Day, TimeZoneInfo.Local);
 
-        // Un logiciel ouvert mais jamais utilisé n'a rien à montrer.
-        var groups = SessionGroup.From(Services.Sessions.Load(range, now, rules))
-            .Where(g => g.CountedWithin(range) >= TimeSpan.FromSeconds(1))
+        // Une app restée derrière toute la journée n'a rien à montrer ici : sa fiche le dit.
+        var groups = SessionGroup.From(Services.Sessions.Load(range, now))
+            .Where(g => g.ActiveWithin(range) >= TimeSpan.FromSeconds(1) || g.IsSuspicious)
             .ToList();
         Sessions.Sync(
             groups,
@@ -85,10 +84,10 @@ public sealed class JournalPage(AppServices services) : Page(services)
             .ToList();
         Added.Sync(added, r => r, r => r, r => r);
         Total = DurationText.Compact(TimeSpan.FromSeconds(
-            groups.Sum(g => g.CountedWithin(range).TotalSeconds) + added.Sum(a => a.Shown.TotalSeconds)));
+            groups.Sum(g => g.ActiveWithin(range).TotalSeconds) + added.Sum(a => a.Shown.TotalSeconds)));
 
         var suspicious = Services.Sessions.LongSessions()
-            .SelectMany(s => SessionGroup.From(Services.Sessions.Load(s, now, rules)))
+            .SelectMany(s => SessionGroup.From(Services.Sessions.Load(s, now)))
             .Where(g => g.IsSuspicious)
             .DistinctBy(SessionRow.KeyOf)
             .ToList();

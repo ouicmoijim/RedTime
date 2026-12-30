@@ -21,6 +21,7 @@ internal sealed class Simulation
     private long _monotonicMs = 1_000_000;
     private DateTimeOffset _lastInput = Origin;
     private bool _userPresent = true;
+    private bool _isWatching;
     private long? _foreground;
 
     public Simulation() => Observe();
@@ -74,6 +75,13 @@ internal sealed class Simulation
         return this;
     }
 
+    /// <summary>Une vidéo garde l'écran allumé.</summary>
+    public Simulation Video(bool plays)
+    {
+        _isWatching = plays;
+        return Observe();
+    }
+
     /// <summary>Le temps passe et l'agent observe normalement.</summary>
     public Simulation Run(double seconds)
     {
@@ -115,7 +123,7 @@ internal sealed class Simulation
 
     public Simulation Observe()
     {
-        Record(_engine.Observe(new Observation(Clock, _running, _exits, _foreground, _utc - _lastInput)));
+        Record(_engine.Observe(new Observation(Clock, _running, _exits, _foreground, _utc - _lastInput, _isWatching)));
         _exits.Clear();
         return this;
     }

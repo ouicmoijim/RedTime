@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using RedTime.App.Pages;
+using RedTime.Core.Apps;
 using RedTime.Core.Statistics;
 using RedTime.Platform;
 using RedTime.Platform.Storage;
@@ -86,10 +87,11 @@ public sealed class AppServices
         NotifyChanged();
     }
 
-    public StatsResult Compute(Period period, StatsFilter? filter = null)
+    /// <param name="mode">Temps au premier plan, sauf dans la fiche d'une app, qui montre aussi son temps ouvert.</param>
+    public StatsResult Compute(Period period, StatsFilter? filter = null, CountingMode mode = CountingMode.Active)
     {
         var now = DateTimeOffset.UtcNow;
-        var data = Stats.Load(period.ToLoad(TimeZoneInfo.Local), now, Settings.GetCountingRules());
+        var data = Stats.Load(period.ToLoad(TimeZoneInfo.Local), now, mode);
         return StatsService.Compute(data, period, now, TimeZoneInfo.Local, filter, Format.WeekStart);
     }
 

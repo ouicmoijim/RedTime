@@ -106,7 +106,7 @@ Ces formats viennent des textes contenus dans les programmes, pas encore d'un je
 
 - **Session** : ouverte quand l'app apparaît, fermée quand son dernier processus disparaît. Plusieurs processus de la même app forment une seule session.
 - **Reprise** : si une app revient moins de 60 secondes après sa fermeture, l'interface montre une seule session, sans compter l'intervalle (voir la fin de 1.4).
-- **Plage active** : ouverte quand la fenêtre est au premier plan. Pour un `software`, elle se ferme quand l'inactivité dépasse le seuil, à l'heure de la **dernière activité** et non à l'heure du constat.
+- **Plage active** : ouverte quand la fenêtre est au premier plan. Pour un `software`, elle se ferme quand l'inactivité dépasse le seuil, à l'heure de la **dernière activité** et non à l'heure du constat. Une vidéo ou un appel vaut une activité : Windows signale qu'une app garde l'écran allumé (`UserActivity.IsDisplayRequired`).
 - **Veille** : fermer sessions et plages au signal de mise en veille. Filet de sécurité : si plus de 30 secondes séparent deux observations, tout fermer à la précédente.
 - **Verrouillage** : fermer sessions et plages, puis rouvrir au déverrouillage.
 - **Changement d'heure système** : les durées viennent de `MonotonicMs`. Si l'heure UTC et l'horloge monotone divergent de plus de 5 secondes, couper la session et en ouvrir une nouvelle.
@@ -121,7 +121,8 @@ SQLite en mode WAL, un seul fichier : `%LOCALAPPDATA%\RedTime\redtime.db`, ou le
 |---|---|
 | `0002_folder_names.sql` | `apps.uses_folder_name` : nom du dossier utilisé à la place du titre |
 | `0003_groups.sql` | `user_groups` et `user_group_apps` : les groupes, une app pouvant être dans plusieurs. `apps.exe_path` : où prendre l'icône. `apps.merged_into` : app gardée après une fusion. Deux déclencheurs font entrer chaque nouveau jeu dans les groupes qui le demandent (`adds_games`) |
-| `0004_removed.sql` | `apps.removed_from` : ce qu'était une app avant d'être retirée avec L. Vide pour une app effacée pour de bon |
+| `0004_removed.sql` | `apps.removed_from` : rempli pour une app ignorée dont le temps est gardé, vide pour une app effacée pour de bon |
+| `0005_all_apps.sql` | Les apps qui attendaient d'être classées sont comptées. `pending` n'est plus utilisé |
 
 ```sql
 CREATE TABLE apps (
@@ -129,7 +130,7 @@ CREATE TABLE apps (
   kind          TEXT NOT NULL CHECK (kind IN ('game','software','emulator')),
   name          TEXT NOT NULL,
   status        TEXT NOT NULL CHECK (status IN ('tracked','pending','ignored')),
-  counting_mode TEXT CHECK (counting_mode IN ('open','active')), -- NULL = défaut du type
+  counting_mode TEXT CHECK (counting_mode IN ('open','active')), -- plus lu depuis la version 0.2.0
   steam_appid   INTEGER UNIQUE,
   icon_file     TEXT,
   created_utc   INTEGER NOT NULL
@@ -199,28 +200,28 @@ Une app qui revient en moins de 60 secondes crée une nouvelle ligne `sessions`.
 
 ### 1.5 Apps inconnues
 
-Une app inconnue devient `pending` après 60 secondes au premier plan, en tout. Son temps ouvert est enregistré depuis son lancement, pour ne rien perdre, mais n'apparaît pas dans les statistiques. Son temps actif commence au moment où elle est proposée.
+Tout compte d'office. Une app inconnue entre au catalogue dès qu'elle montre une fenêtre, au premier plan ou non (`ProcessTable.Discover`). Son temps ouvert part de son lancement, son temps actif du moment où elle est vue. Elle est un jeu si le dossier du programme en a l'air (`GameFolder`), un logiciel sinon. Son type se change dans sa fiche.
 
-Elle est reconnue ensuite par son paquet, sinon par son nom d'exécutable. Si ce nom est trop courant (`Launcher.exe`, `java.exe`), par son chemin complet.
+`OpenWindows` suit à peu près la règle de la barre des tâches de Windows : fenêtre visible, sans propriétaire, ni outil ni menu. Une fenêtre réduite ou sur un autre bureau virtuel compte. Aucun titre n'est lu.
 
-L'utilisateur choisit ensuite :
+Une app est reconnue ensuite par son paquet, sinon par son nom d'exécutable. Si ce nom est trop courant (`Launcher.exe`, `java.exe`), par son chemin complet.
 
-- **Jeu**, **Logiciel** ou **Émulateur** : le temps déjà enregistré est conservé.
-- **Retirer** : l'app n'est plus comptée ni proposée, mais son temps est gardé. « Reprendre » la ramène telle qu'elle était. C'est réversible, donc rien n'est à confirmer.
+**Ignorer**, bouton présent sur chaque app : elle n'est plus comptée ni montrée, mais son temps est gardé. La page « Ignorées » la ramène avec « Compter de nouveau ». C'est réversible, donc rien n'est à confirmer.
 
-**K et L.** Ces touches gardent ou retirent l'app visée, sur toutes les pages : celle sous la souris si la souris a servi en dernier, sinon celle qui a le focus, sinon celle de la page (la fiche ouverte, ou la carte entourée de « À classer »). Elles ne font rien pendant qu'on écrit : Entrée, ou un clic à côté, sort d'abord de la case. Une touche tenue ne compte qu'une fois. K suit la proposition de RedTime : jeu si le dossier du programme en a l'air (`GameFolder`), logiciel sinon. Chaque action s'annule dans la barre du bas.
+**K et L.** L ignore l'app visée et K la compte de nouveau, sur toutes les pages : celle sous la souris si la souris a servi en dernier, sinon celle qui a le focus, sinon celle de la fiche ouverte. Elles ne font rien pendant qu'on écrit : Entrée, ou un clic à côté, sort d'abord de la case. Une touche tenue ne compte qu'une fois. Chaque action s'annule dans la barre du bas.
 
 **Effacer**, depuis la fiche de l'app, est la seule action qui supprime son temps.
 
-La fenêtre écrit les réglages, le classement, les groupes et les corrections de sessions **terminées**. L'agent reste seul à écrire une session en cours. Après une fusion ou une app effacée, il range ou supprime les sessions qu'il écrivait encore (`SessionRecorder.ApplyChoices`).
+La fenêtre écrit les réglages, le choix des apps, les groupes et les corrections de sessions **terminées**. L'agent reste seul à écrire une session en cours. Après une fusion ou une app effacée, il range ou supprime les sessions qu'il écrivait encore (`SessionRecorder.ApplyChoices`).
 
 `Presets` et `KnownApps` reconnaissent les programmes courants pour que RedTime serve à tout le monde dès l'installation :
 
 | Programme | Ce que RedTime en fait |
 |---|---|
-| Émulateurs, jeux et logiciels de création, d'étude ou de code connus, IA de bureau (Claude, ChatGPT et autres), jeux des dossiers de Steam, Epic, GOG et autres boutiques | Suivis tout de suite |
-| Navigateurs, messageries, lecteurs de musique | Attendent dans « À classer », avec le bon nom : les compter est un choix personnel |
-| Explorateur, paramètres et écran de verrouillage de Windows, installateurs, lanceurs de boutiques, RedTime | Jamais proposés |
+| Émulateurs, jeux, logiciels, messageries, musique et boutiques connus | Suivis dès que leur programme tourne, même réduits près de l'horloge |
+| Navigateurs, Explorateur et outils de Windows (`NeedsWindow`) | Suivis tant qu'ils ont une fenêtre |
+| Tout autre programme qui montre une fenêtre | Suivi, sous le nom écrit dans le programme |
+| Rouages de Windows, installateurs, affichages par-dessus un jeu, RedTime | Jamais suivis |
 
 Chaque logiciel connu a un sujet (`AppTopic`), qui sert seulement à préparer les groupes suggérés.
 
@@ -231,7 +232,7 @@ Chaque logiciel connu a un sujet (`AppTopic`), qui sert seulement à préparer l
 1. Convertir la période locale en bornes UTC. Un jour de changement d'heure dure 23 ou 25 heures : passer par `TimeZoneInfo`, jamais par « + 24 h ».
 2. Charger les intervalles qui **chevauchent** la période, puis les couper à ses bornes.
 3. Couper aussi à chaque tranche du graphique. Une session de 23 h à 1 h donne une heure à chaque jour.
-4. Utiliser le temps ouvert ou actif selon le mode de chaque app.
+4. Additionner les plages actives (`CountingMode.Active`), ou les sessions entières pour le temps ouvert d'une fiche (`CountingMode.Open`).
 5. Ajouter les entrées manuelles : `exact` comme une session, `range` répartie également entre ses jours, `undated` seulement si la période est « Depuis toujours ».
 
 | Période | Tranches du graphique |
@@ -263,7 +264,7 @@ import = max(0, total Steam − sessions suivies par RedTime pour ce jeu hors é
 
 Le total affiché égale alors celui de Steam, même après plusieurs imports. Si le jeu a déjà une entrée `manual`, avertir l'utilisateur : il a peut-être déjà saisi ces heures.
 
-Un titre Steam rejoint l'app qui porte son numéro, sinon celle du même nom et du même type. Une app retirée ou qui a déjà du temps à la main n'est pas cochée d'office. L'import s'annule d'un clic.
+Un titre Steam rejoint l'app qui porte son numéro, sinon celle du même nom et du même type. Une app ignorée ou qui a déjà du temps à la main n'est pas cochée d'office. L'import s'annule d'un clic.
 
 **À confirmer par l'utilisateur** : `Playtime` est lu comme des minutes, ce que les valeurs de la machine cible rendent plausible. Comparer cinq jeux avec ce que Steam affiche.
 
@@ -275,13 +276,13 @@ Les graphiques sont dessinés par un élément WPF maison (`OnRender`) : des bar
 
 | Page | Contenu |
 |---|---|
-| **Accueil** | App en cours avec chrono, sélecteur de période, total, comparaison, graphique empilé jeux et logiciels, classement par app ou par groupe |
+| **Accueil** | App au premier plan et celles des 10 dernières minutes avec chrono, sélecteur de période, temps d'écran, comparaison, graphique empilé jeux et logiciels, classement par app ou par groupe |
 | **Bibliothèque** | Grille des apps avec icône et total, recherche, tri, filtre par type |
-| **Fiche d'une app** | Totaux, graphique, sessions, groupes, type, mode de comptage, image, temps ajouté, renommer, fusionner, effacer |
+| **Fiche d'une app** | Temps au premier plan et temps ouvert, graphique des deux, sessions, groupes, type, image, temps ajouté, renommer, fusionner, effacer |
 | **Groupes** | Récapitulatif de chaque groupe pour la période, suggestions prêtes à créer. La fiche d'un groupe a ses statistiques et la liste de ses apps |
 | **Journal** | Toutes les sessions, par jour; modifier, supprimer, annuler, ajouter du temps |
-| **À classer** | Nouvelles apps détectées, avec une pastille du nombre dans le menu |
-| **Réglages** | Façon de compter les logiciels (en général et par app), inactivité, démarrage, émulateurs, import Steam, raccourcis, langue, premier jour de la semaine, sauvegardes, export, mises à jour |
+| **Ignorées** | Apps qui ne comptent plus, avec leur temps gardé et « Compter de nouveau » |
+| **Réglages** | Pause sans clavier ni souris, démarrage, émulateurs, import Steam, raccourcis, langue, premier jour de la semaine, sauvegardes, export, mises à jour |
 
 **Langue.** Français ou anglais, d'après Windows, avec un réglage. Changer de langue reconstruit la fenêtre sur la même page. Une base créée avant ce choix reste en français.
 
@@ -345,7 +346,9 @@ Chaque phase finit par un commit, une app qui fonctionne et tous ses critères v
 - [x] Préréglages d'autres émulateurs : yuzu et Ryujinx
 - [ ] Confirmer leurs titres avec un vrai jeu lancé, et celui de Fritchii sans jeu
 - [x] Assistant « Ajouter un émulateur » : choisir une fenêtre ouverte, sélectionner le nom du jeu dans son titre, et l'app écrit la règle
-- [x] Apps inconnues et page À classer
+- [x] Apps inconnues, d'abord dans une page « À classer », puis comptées d'office depuis la version 0.1.1
+- [x] Plusieurs apps ouvertes en même temps sont toutes suivies, depuis la version 0.1.2
+- [x] Temps d'écran à l'accueil et deux temps dans chaque fiche, depuis la version 0.2.0. Le réglage « ouvert ou utilisé » n'a plus de raison d'être
 - [x] Demandes de l'utilisateur : réglage pour compter un logiciel même en arrière-plan, MATLAB, bouton d'alimentation
 
 **Tests obligatoires :** titres Fritchii avec versions et cartes graphiques différentes, nom de jeu contenant `:`, `-` ou des parenthèses, titre sans jeu, titre qui clignote pendant un chargement, deux copies du même émulateur.
@@ -377,7 +380,7 @@ Chaque phase finit par un commit, une app qui fonctionne et tous ses critères v
 - [x] Journal : modifier, supprimer, avec annulation
 - [x] Fusionner deux apps, par exemple un jeu joué sur Steam et sur émulateur
 - [x] Icônes extraites des exécutables, image personnalisée au choix
-- [x] Signaler les sessions de plus de 12 heures, souvent une app oubliée ouverte
+- [x] Signaler les sessions de plus de 12 heures, souvent un jeu oublié ouvert
 
 **Réussite :** corriger une session met à jour tous les totaux; une fusion conserve exactement la somme des deux temps.
 
@@ -389,7 +392,7 @@ Chaque phase finit par un commit, une app qui fonctionne et tous ses critères v
 - [x] Possibilité de créer sur place une app jamais détectée
 - [x] Lecteur VDF tolérant et import décrit en 1.7
 - [x] Marque visuelle distincte pour le temps ajouté, partout où il paraît : des rayures
-- [x] Raccourcis K et L pour garder ou retirer une app
+- [x] Bouton « Ignorer » sur chaque app, page « Ignorées », raccourcis K et L
 - [ ] Comparer cinq jeux importés avec Steam (essai de l'utilisateur)
 
 **Réussite :** cinq jeux importés affichent le même total que Steam; un second import ne change rien; le temps non daté est absent de la semaine, du mois et de l'année.
@@ -436,7 +439,7 @@ L'installateur ne sera pas signé, donc Windows affichera un avertissement Smart
 | Un émulateur change le format de son titre | Règles modifiables par l'utilisateur, repli sur le dossier, temps gardé sous « Menu » et réattribuable |
 | Un jeu protégé refuse l'accès à son chemin | Se contenter du nom d'exécutable, toujours lisible |
 | Steam change `localconfig.vdf` | Lecteur tolérant, message clair, saisie à la main toujours possible |
-| Une app oubliée ouverte gonfle les heures | Signalement après 12 heures, session modifiable |
+| Une app oubliée ouverte gonfle les heures | Signalement après 12 heures pour un jeu, session modifiable, et réglage pour ne compter un logiciel que lorsqu'il sert |
 | Perte de la base | WAL, sauvegardes quotidiennes, export |
 
 ## 4. Hors de la version 1.0

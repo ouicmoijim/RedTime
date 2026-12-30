@@ -14,7 +14,9 @@ public enum LibrarySort
 }
 
 /// <summary>Ce que montre une carte.</summary>
-public sealed record LibraryItem(TrackedApp App, TimeSpan Total, DateTimeOffset? LastUsed, TimeSpan Added, ImageSource? Image);
+/// <param name="Total">Temps au premier plan.</param>
+/// <param name="Open">Temps ouvert.</param>
+public sealed record LibraryItem(TrackedApp App, TimeSpan Total, TimeSpan Open, DateTimeOffset? LastUsed, TimeSpan Added, ImageSource? Image);
 
 /// <summary>Une app de la bibliothèque.</summary>
 public sealed class LibraryCard(LibraryItem item) : ObservableModel, IAppItem
@@ -33,7 +35,10 @@ public sealed class LibraryCard(LibraryItem item) : ObservableModel, IAppItem
 
     public string Time => DurationText.Compact(_item.Total);
 
-    public string Used => Format.Use(_item.LastUsed, _item.Added);
+    /// <summary>Une app jamais vue au premier plan, comme uTorrent Web, montre au moins son temps ouvert.</summary>
+    public string Used => _item.Total < TimeSpan.FromSeconds(1) && _item.Open > TimeSpan.Zero
+        ? Format.Capital(Format.Text(Strings.OpenFor, DurationText.Compact(_item.Open)))
+        : Format.Use(_item.LastUsed, _item.Added);
 
     /// <summary>Une part du total a été ajoutée ou importée : la marque rayée du graphique le dit.</summary>
     public bool HasAdded => _item.Added > TimeSpan.Zero;
@@ -74,7 +79,8 @@ public sealed class LibraryRow : ObservableModel
 /// <summary>Toutes les apps suivies.</summary>
 public sealed class LibraryPage(AppServices services) : Page(services)
 {
-    private const double CardWidth = 250;
+    // De quoi écrire « 1731 h 29 min » à côté de « Ignorer ».
+    private const double CardWidth = 285;
     private const long NoGroup = 0;
 
     private IReadOnlyList<LibraryItem> _items = [];
@@ -181,10 +187,18 @@ public sealed class LibraryPage(AppServices services) : Page(services)
     public override void Refresh()
     {
         var totals = Services.Compute(Services.AllTime()).Apps.ToDictionary(a => a.App.Id);
+        var opened = Services.Compute(Services.AllTime(), mode: CountingMode.Open).Apps.ToDictionary(a => a.App.Id);
         _items = [.. Services.Apps.List(AppStatus.Tracked).Select(app =>
         {
             var total = totals.GetValueOrDefault(app.Id);
-            return new LibraryItem(app, total?.Time ?? TimeSpan.Zero, total?.LastUsed, total?.Added ?? TimeSpan.Zero, Services.Icons.Get(app.Id));
+            var open = opened.GetValueOrDefault(app.Id);
+            return new LibraryItem(
+                app,
+                total?.Time ?? TimeSpan.Zero,
+                open?.Time ?? TimeSpan.Zero,
+                total?.LastUsed ?? open?.LastUsed,
+                total?.Added ?? TimeSpan.Zero,
+                Services.Icons.Get(app.Id));
         }).OrderBy(i => i.App.Name, StringComparer.Create(Format.Culture, ignoreCase: true))];
         _groups = Services.Groups.All();
         IReadOnlyList<Choice<long>> choices =
@@ -210,7 +224,7 @@ public sealed class LibraryPage(AppServices services) : Page(services)
             && Contains(c.App.Name, search));
         shown = _sort switch
         {
-            LibrarySort.Time => shown.OrderByDescending(c => c.Total),
+            LibrarySort.Time => shown.OrderByDescending(c => c.Total).ThenByDescending(c => c.Open),
             LibrarySort.Recent => shown.OrderByDescending(c => c.LastUsed ?? DateTimeOffset.MinValue),
             _ => shown,
         };

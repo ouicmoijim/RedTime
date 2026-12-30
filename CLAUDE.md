@@ -2,7 +2,7 @@
 
 Application Windows qui mesure le temps passé sur les jeux **et** les logiciels, y compris ce que Steam ne voit pas : jeux lancés dans un émulateur, Lightroom, Affinity, etc. Elle tourne en arrière-plan et s'ouvre pour montrer des statistiques.
 
-**État : tout est construit, étapes 0 à 7. Rien n'est encore publié.** L'installateur, les mises à jour et la désinstallation ont été essayés sur la machine de développement, jamais depuis une vraie version sur GitHub. Il reste à l'utilisateur à faire les essais réels de [docs/essais.md](docs/essais.md), et à publier la version 1.0. RedTime reconnaît d'office une trentaine d'émulateurs, les jeux des principales boutiques et plus de cent logiciels. Les autres apps attendent dans « À classer ». Le plan de réalisation est dans [docs/PLAN.md](docs/PLAN.md). Mettre cette ligne à jour à la fin de chaque phase.
+**État : tout est construit, étapes 0 à 7. Rien n'est encore publié.** L'installateur, les mises à jour et la désinstallation ont été essayés sur la machine de développement, jamais depuis une vraie version sur GitHub. Il reste à l'utilisateur à faire les essais réels de [docs/essais.md](docs/essais.md), et à publier la version 1.0. Tout ce qui a une fenêtre compte d'office : jeux, logiciels, boutiques, dossiers. « Ignorer » enlève une app. RedTime connaît par leur nom une trentaine d'émulateurs, les jeux des principales boutiques et plus de cent logiciels. Le plan de réalisation est dans [docs/PLAN.md](docs/PLAN.md). Mettre cette ligne à jour à la fin de chaque phase.
 
 ## Pourquoi ce projet existe
 
@@ -25,12 +25,12 @@ Le projet est né d'un besoin personnel, mais il est public : il doit servir à 
 | **App** | Tout ce qui est suivi. Son type est `game`, `software` ou `emulator`. |
 | **Émulateur** | Une app conteneur. Son temps est attribué au jeu détecté dedans. |
 | **Session** | Une période continue où une app est ouverte (début, fin). |
-| **Temps ouvert** | L'app tourne, peu importe la fenêtre au premier plan. C'est ce que Steam compte. |
-| **Temps actif** | La fenêtre est au premier plan. Pour un logiciel, il faut aussi une activité clavier/souris récente. |
+| **Temps ouvert** | L'app tourne, peu importe la fenêtre au premier plan. C'est ce que Steam compte. Montré dans la fiche de l'app. |
+| **Temps au premier plan** | La fenêtre est devant (`Active` dans le code). Pour un logiciel, il faut aussi un geste récent au clavier ou à la souris, ou une vidéo en cours. |
+| **Temps d'écran** | La somme des temps au premier plan de toutes les apps. C'est le total de l'accueil. |
 | **Entrée manuelle** | Temps ajouté par l'utilisateur ou importé de Steam. Datée, étalée sur une période, ou non datée. |
-| **À classer** | App détectée mais pas encore acceptée ni ignorée par l'utilisateur. Elle y arrive après une minute **au premier plan**. |
-| **Garder / retirer** | Touches **K** (Keep) et **L** (Loose) sur l'app pointée. Une app retirée n'est plus comptée, mais son temps est gardé et **K** le ramène. |
-| **Effacer** | Retirer une app et supprimer son temps pour de bon. Seulement depuis sa fiche, après confirmation. |
+| **Ignorer** | Bouton sur chaque app, ou touche **L** (Loose) sur l'app pointée. Elle n'est plus comptée, mais son temps est gardé. La page « Ignorées » ou la touche **K** (Keep) la ramène. |
+| **Effacer** | Ne plus compter une app et supprimer son temps pour de bon. Seulement depuis sa fiche, après confirmation. |
 | **Groupe** | Des apps rangées ensemble par l'utilisateur. Une app peut être dans plusieurs groupes. |
 | **Fusion** | Deux apps qui n'en font plus qu'une, avec la somme de leurs temps. Sans retour possible. |
 
@@ -38,15 +38,18 @@ Le projet est né d'un besoin personnel, mais il est public : il doit servir à 
 
 Ces règles définissent le produit. Ne pas les changer sans l'accord de l'utilisateur.
 
-- **Jeux : temps ouvert par défaut. Logiciels : temps actif par défaut.** Les deux mesures sont toujours enregistrées; le réglage choisit seulement laquelle afficher. Il se change pour tous les logiciels à la fois, ou app par app (jeux compris) dans sa fiche, et s'applique aussi au temps déjà enregistré.
+- **Tout compte d'office.** Une app inconnue entre dans la bibliothèque dès qu'elle montre une fenêtre, sans rien demander. L'utilisateur ignore ce qu'il ne veut pas. Ne sont pas des apps : RedTime, les installateurs, les rouages de Windows et ce qui s'affiche par-dessus un jeu.
+- **Explorateur, outils de Windows et navigateurs : ouverts seulement tant qu'ils ont une fenêtre.** Leur programme tourne souvent sans que l'utilisateur l'ait ouvert.
+- **L'accueil montre le temps au premier plan, la fiche d'une app montre les deux temps.** L'accueil dit sur quoi l'utilisateur travaille et donne ses heures d'écran; la fiche ajoute le temps où l'app est simplement ouverte. C'est le choix de l'utilisateur depuis la version 0.2.0. La bibliothèque, les groupes et le journal suivent l'accueil. Les deux temps sont enregistrés depuis le début : rien à régler, et le passé suit la même règle.
 - **Pas de détection d'inactivité pour les jeux.** `GetLastInputInfo` ignore les manettes : un joueur à la manette paraîtrait inactif.
-- **Logiciels : pause après 5 minutes** sans clavier ni souris (réglable).
+- **Un logiciel laissé au premier plan cesse de compter après 5 minutes** sans clavier ni souris (réglable), sauf pendant une vidéo ou un appel. Sans effet sur le temps ouvert.
+- **Une session de plus de 12 heures est signalée** : temps ouvert pour un jeu, temps au premier plan pour un logiciel. Laisser sa messagerie ouverte toute la journée est normal.
 - **Veille, hibernation ou session verrouillée : rien ne compte.**
 - **Le temps non daté n'apparaît que dans « Depuis toujours ».** Il ne doit jamais gonfler une semaine ou une année.
-- **Le total est la somme des apps.** Deux apps ouvertes en même temps comptent toutes les deux, comme sur Steam.
+- **Le temps d'écran ne dépasse jamais les heures écoulées** : une seule app est au premier plan à la fois. Les temps ouverts, eux, se chevauchent. Seul le temps ajouté à la main peut s'y superposer. Il compte dans les deux temps.
 - **Une app dans deux groupes compte dans les deux.** La somme des groupes peut donc dépasser le total.
 - **Un import Steam se remplace, il ne s'additionne pas.** Réimporter ne doit jamais doubler les heures.
-- **Une app retirée n'est ni comptée ni enregistrée** tant qu'elle l'est. Son temps d'avant revient avec elle.
+- **Une app ignorée n'est ni comptée ni enregistrée** tant qu'elle l'est. Son temps d'avant revient avec elle.
 - **Une pause demandée arrête tout** jusqu'à la reprise, ou jusqu'au prochain démarrage de RedTime : une pause oubliée ferait perdre des jours.
 - **Une session coupée par un plantage** se termine au dernier battement enregistré, jamais à l'heure du redémarrage.
 
@@ -76,7 +79,7 @@ RedTime reste ouverte pendant les jeux : consommer peu est une exigence du produ
 | Un seul programme WPF sans bibliothèque | 18 à 22 Mo |
 | **Agent natif séparé (retenu)** | **2,3 Mo**, 0 ms de processeur sur 25 s |
 
-Avec tout ce qui a été ajouté jusqu'à l'étape 7, l'agent occupe **3,1 Mo** au repos (4,9 Mo réservés auprès de Windows), 16 ms de processeur sur 20 s. Sous une charge extrême, 3,5 Mo (5,3 Mo réservés). Mesuré le 2026-12-29.
+Avec tout ce qui a été ajouté jusqu'à l'étape 7, l'agent occupe **3,1 Mo** au repos (4,9 Mo réservés auprès de Windows), 16 ms de processeur sur 20 s. Sous une charge extrême, 3,5 Mo (5,3 Mo réservés). Mesuré le 2026-12-29. Compter toute app dès sa fenêtre (0.1.1) n'a rien ajouté : 3,2 Mo pour les deux versions, mesurées côte à côte sur le vrai bureau. Version 0.2.0 : 3,3 Mo et 47 ms de processeur sur 63 s, avec de vraies apps ouvertes.
 
 Il y a deux façons de mesurer, à ne pas mélanger : la mémoire **occupée** (`WorkingSetPrivate`, celle du Gestionnaire des tâches), qui sert pour la limite, et la mémoire **réservée** (`PrivateBytes`), qui sert à voir si elle grimpe avec le temps.
 
@@ -117,7 +120,7 @@ tools/SampleData.cs                    Cinq ans de données inventées, pour le 
 
 Dépendances permises : `Agent → Platform → Core` et `App → Platform → Core`. `Agent` et `App` ne se référencent pas. `Core` ne dépend de rien, ce qui permet de tester tout le comptage avec une horloge simulée.
 
-**Échanges.** Chaque programme a une fenêtre invisible au nom connu, et l'autre lui poste un message (`InstanceSignal`). Les données passent par la base SQLite en mode WAL : l'agent écrit les sessions, la fenêtre écrit les réglages, le classement des apps, les groupes et le temps ajouté, puis le signale (`ConfigChanged`). La fenêtre peut aussi corriger une session, seulement si elle est terminée.
+**Échanges.** Chaque programme a une fenêtre invisible au nom connu, et l'autre lui poste un message (`InstanceSignal`). Les données passent par la base SQLite en mode WAL : l'agent écrit les sessions, la fenêtre écrit les réglages, le choix des apps, les groupes et le temps ajouté, puis le signale (`ConfigChanged`). La fenêtre peut aussi corriger une session, seulement si elle est terminée.
 
 - Lancer `RedTime.exe` une seconde fois ramène la fenêtre du premier.
 - Fermer la fenêtre ne quitte pas RedTime. « Éteindre », dans le menu de l'icône ou sous le bouton d'alimentation de la fenêtre, arrête les deux programmes.
@@ -149,6 +152,10 @@ Vérifiés sur la machine cible le 2026-12-28, sauf mention contraire.
 - **Le PID 0 veut dire deux choses** : aucune fenêtre au premier plan, et le processus inactif de Windows. Ne jamais l'associer à une app.
 - **Un PID est réutilisé par Windows.** `ProcessTable` garde un accès ouvert sur chaque processus suivi, ce qui réserve son numéro et donne son heure de fin exacte.
 - **Windows fait tourner ses propres programmes sous l'identité d'une app du Store** (`RuntimeBroker.exe`, `dllhost.exe`). Ils survivent 30 secondes à l'app, ou tournent sans elle pour un aperçu de fichier. `AppResolver` ignore l'identité de tout ce qui vient de `System32` ou `SysWOW64`.
+- **uTorrent Web n'a aucune fenêtre** : son écran s'ouvre dans le navigateur. Il n'a donc que du temps ouvert, visible dans la bibliothèque et dans sa fiche. Un programme inconnu du même genre, avec seulement une icône près de l'horloge, n'est pas détecté.
+- **Windows dit qu'une app garde l'écran allumé, sans dire laquelle** (`CallNtPowerInformation`, `SystemExecutionState`, bit `ES_DISPLAY_REQUIRED`). C'est ainsi que RedTime devine une vidéo ou un appel, sans droits administrateur. Un outil qui empêche l'écran de s'éteindre toute la journée supprime donc la pause.
+- **Une fenêtre sur un autre bureau virtuel est « cachée » par Windows** (`DWMWA_CLOAKED` = 2), comme une app du Store en veille. La première est ouverte, pas la seconde. Voir `OpenWindows`.
+- **La fenêtre de Steam appartient à `steamwebhelper.exe`**, pas à `steam.exe`.
 - **Steam vend aussi des logiciels** (Blender, Krita). Ils seraient comptés comme des jeux sans la liste de `KnownApps`.
 - **Les titres des émulateurs ajoutés d'office viennent de leur code source**, pas d'un vrai jeu lancé ici. RetroArch, melonDS, DeSmuME, xemu, bsnes, BlueStacks et LDPlayer n'affichent pas le nom du jeu.
 - **L'automatisation de Windows (UIA) attend 2 secondes à chaque clic simulé** sur un bureau séparé. Ne pas y voir une lenteur de RedTime : mesurer un affichage avec une touche postée et une capture.

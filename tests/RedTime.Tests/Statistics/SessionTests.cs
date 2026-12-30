@@ -16,8 +16,8 @@ public class SessionTests
         var midnight = after.Start;
         var session = Session(Simulation.Game, midnight.AddMinutes(-60), midnight.AddMinutes(25));
 
-        Assert.Equal(TimeSpan.FromMinutes(60), session.CountedWithin(before));
-        Assert.Equal(TimeSpan.FromMinutes(25), session.CountedWithin(after));
+        Assert.Equal(TimeSpan.FromMinutes(60), session.OpenWithin(before));
+        Assert.Equal(TimeSpan.FromMinutes(25), session.OpenWithin(after));
     }
 
     [Theory]
@@ -28,14 +28,28 @@ public class SessionTests
         Assert.Equal(TimeSpan.FromHours(hours), Interval.ForDay(new DateOnly(year, month, day), s_montreal).Duration);
 
     [Fact]
-    public void Un_jeu_compte_son_temps_ouvert_et_un_logiciel_son_temps_actif()
+    public void Une_session_garde_ses_deux_temps()
     {
         var start = Simulation.Origin;
-        var active = new Interval(start.AddMinutes(10), start.AddMinutes(25));
         var range = new Interval(start, start.AddDays(1));
+        var session = Session(Simulation.Game, start, start.AddHours(1), new Interval(start.AddMinutes(10), start.AddMinutes(25)));
 
-        Assert.Equal(TimeSpan.FromHours(1), Session(Simulation.Game, start, start.AddHours(1), active).CountedWithin(range));
-        Assert.Equal(TimeSpan.FromMinutes(15), Session(Simulation.Software, start, start.AddHours(1), active).CountedWithin(range));
+        Assert.Equal(TimeSpan.FromHours(1), session.OpenWithin(range));
+        Assert.Equal(TimeSpan.FromMinutes(15), session.ActiveWithin(range));
+    }
+
+    [Fact]
+    public void Un_logiciel_ouvert_toute_la_journee_n_est_signale_que_s_il_est_reste_devant()
+    {
+        var start = Simulation.Origin;
+        var end = start.AddHours(13);
+
+        Assert.True(IsSuspicious(Simulation.Game));
+        Assert.False(IsSuspicious(Simulation.Software));
+        Assert.True(IsSuspicious(Simulation.Software, new Interval(start, end)));
+
+        bool IsSuspicious(TrackedApp app, params Interval[] active) =>
+            Assert.Single(SessionGroup.From([Session(app, start, end, active)])).IsSuspicious;
     }
 
     [Fact]

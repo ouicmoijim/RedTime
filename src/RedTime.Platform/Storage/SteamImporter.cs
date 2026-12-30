@@ -78,7 +78,7 @@ public sealed class SteamImporter(SqliteConnection connection, AppEditor apps)
                 backup.Choices.Add(apps.ChoiceOf(id, transaction)!);
                 backup.Entries.Add((id, line.Imported > TimeSpan.Zero ? (long)line.Imported.TotalSeconds : null));
 
-                // Une app retirée du compteur revient : l'utilisateur vient de la cocher.
+                // Une app ignorée revient : l'utilisateur vient de la cocher.
                 Execute(
                     transaction,
                     "UPDATE apps SET status = 'tracked', removed_from = NULL, steam_appid = coalesce(steam_appid, $value) WHERE id = $id",

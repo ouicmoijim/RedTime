@@ -13,14 +13,14 @@ public enum AppTopic
     Code,
     Ai,
 
-    /// <summary>Navigateur, messagerie, lecteur : utile à compter pour certains, pas pour d'autres.</summary>
+    /// <summary>Navigateur, messagerie, lecteur, boutique de jeux, outil de Windows : aucun groupe suggéré.</summary>
     Everyday,
     Emulator,
 }
 
 /// <summary>
 /// Apps courantes et leurs programmes. Une étoile remplace la partie du nom qui change avec la version.
-/// Un oubli n'est pas grave : l'app passera par « À classer ».
+/// Un oubli n'est pas grave : l'app comptera quand même, sous le nom écrit dans son programme.
 /// </summary>
 internal static class KnownApps
 {
@@ -256,26 +256,78 @@ internal static class KnownApps
         Software(AppTopic.Ai, "Cursor", "Cursor.exe"),
         Software(AppTopic.Ai, "Windsurf", "Windsurf.exe"),
 
-        // Quotidien : le nom est connu, mais l'utilisateur décide s'il veut les compter.
-        Everyday("Google Chrome", "chrome.exe"),
-        Everyday("Microsoft Edge", "msedge.exe"),
-        Everyday("Firefox", "firefox.exe"),
-        Everyday("Opera", "opera.exe"),
-        Everyday("Brave", "brave.exe"),
-        Everyday("Vivaldi", "vivaldi.exe"),
-        Everyday("Zen Browser", "zen.exe"),
-        Everyday("Comet", "comet.exe"),
-        Everyday("Discord", "Discord.exe"),
-        Everyday("Slack", "slack.exe"),
-        Everyday("Microsoft Teams", "ms-teams.exe"),
-        Everyday("Zoom", "Zoom.exe"),
-        Everyday("Telegram", "Telegram.exe"),
-        Everyday("WhatsApp", "5319275A.WhatsAppDesktop_cv1g1gvanyjgm"),
-        Everyday("Signal", "Signal.exe"),
-        Everyday("Outlook", "OUTLOOK.EXE", "olk.exe"),
-        Everyday("Thunderbird", "thunderbird.exe"),
-        Everyday("Spotify", "SpotifyAB.SpotifyMusic_zpdnekdrzrea0", "Spotify.exe"),
-        Everyday("VLC", "vlc.exe"),
+        // Quotidien
+        Software(AppTopic.Everyday, "Discord", "Discord.exe"),
+        Software(AppTopic.Everyday, "Slack", "slack.exe"),
+        Software(AppTopic.Everyday, "Microsoft Teams", "ms-teams.exe"),
+        Software(AppTopic.Everyday, "Zoom", "Zoom.exe"),
+        Software(AppTopic.Everyday, "Telegram", "Telegram.exe"),
+        Software(AppTopic.Everyday, "WhatsApp", "5319275A.WhatsAppDesktop_cv1g1gvanyjgm"),
+        Software(AppTopic.Everyday, "Signal", "Signal.exe"),
+        Software(AppTopic.Everyday, "Outlook", "OUTLOOK.EXE", "olk.exe"),
+        Software(AppTopic.Everyday, "Thunderbird", "thunderbird.exe"),
+        Software(AppTopic.Everyday, "Spotify", "SpotifyAB.SpotifyMusic_zpdnekdrzrea0", "Spotify.exe"),
+        Software(AppTopic.Everyday, "VLC", "vlc.exe"),
+
+        // Leur écran s'ouvre dans le navigateur : sans fenêtre à eux, ils n'ont que du temps ouvert.
+        Software(AppTopic.Everyday, "uTorrent Web", "utweb.exe"),
+        Software(AppTopic.Everyday, "BitTorrent Web", "btweb.exe"),
+
+        // Boutiques et lanceurs. Les jeux qu'ils ouvrent ont leur propre fiche.
+        Software(AppTopic.Everyday, "Steam", "steam.exe", "steamwebhelper.exe"),
+        Software(AppTopic.Everyday, "Epic Games Launcher", "EpicGamesLauncher.exe", "EpicWebHelper.exe"),
+        Software(AppTopic.Everyday, "GOG Galaxy", "GalaxyClient.exe", "GalaxyClient Helper.exe"),
+        Software(AppTopic.Everyday, "EA", "EADesktop.exe"),
+        Software(AppTopic.Everyday, "Ubisoft Connect", "upc.exe", "UbisoftConnect.exe"),
+        Software(AppTopic.Everyday, "Battle.net", "Battle.net.exe"),
+        Software(AppTopic.Everyday, "Riot Client", "Riot Client.exe", "RiotClientServices.exe", "RiotClientUx.exe", "RiotClientUxRender.exe"),
+        Software(AppTopic.Everyday, "League of Legends (client)", "LeagueClient.exe", "LeagueClientUx.exe", "LeagueClientUxRender.exe"),
+        Software(AppTopic.Everyday, "Minecraft Launcher", "MinecraftLauncher.exe"),
+        Software(AppTopic.Everyday, "Modrinth App", "Modrinth App.exe"),
+        Software(AppTopic.Everyday, "Prism Launcher", "prismlauncher.exe"),
+        Software(AppTopic.Everyday, "CurseForge", "CurseForge.exe"),
+        Software(AppTopic.Everyday, "ATLauncher", "ATLauncher.exe"),
+        Software(AppTopic.Everyday, "Lunar Client", "Lunar Client.exe"),
+        Software(AppTopic.Everyday, "HoYoPlay", "HYP.exe"),
+        Software(AppTopic.Everyday, "itch", "itch.exe"),
+        Software(AppTopic.Everyday, "Heroic Games Launcher", "Heroic.exe"),
+        Software(AppTopic.Everyday, "Playnite", "Playnite.DesktopApp.exe", "Playnite.FullscreenApp.exe"),
+
+        // Un navigateur se garde souvent prêt en arrière-plan : seules ses fenêtres disent qu'il est ouvert.
+        Windowed("Google Chrome", null, "chrome.exe"),
+        Windowed("Microsoft Edge", null, "msedge.exe"),
+        Windowed("Firefox", null, "firefox.exe"),
+        Windowed("Opera", null, "opera.exe"),
+        Windowed("Brave", null, "brave.exe"),
+        Windowed("Vivaldi", null, "vivaldi.exe"),
+        Windowed("Zen Browser", null, "zen.exe"),
+        Windowed("Comet", null, "comet.exe"),
+
+        // Windows. L'Explorateur porte aussi le bureau et la barre des tâches : seuls ses dossiers comptent.
+        Windowed("Explorateur de fichiers", "File Explorer", "explorer.exe"),
+        Windowed("Paramètres de Windows", "Windows Settings", "SystemSettings.exe"),
+        Windowed("Gestionnaire des tâches", "Task Manager", "Taskmgr.exe"),
+        Windowed("Terminal", null, "Microsoft.WindowsTerminal_8wekyb3d8bbwe", "WindowsTerminal.exe"),
+        Windowed("Invite de commandes", "Command Prompt", "cmd.exe"),
+        Windowed("PowerShell", null, "powershell.exe", "pwsh.exe"),
+        Windowed("PowerShell ISE", null, "powershell_ise.exe"),
+        Windowed("Bloc-notes", "Notepad", "Microsoft.WindowsNotepad_8wekyb3d8bbwe", "notepad.exe"),
+        Windowed("Paint", null, "Microsoft.Paint_8wekyb3d8bbwe", "mspaint.exe"),
+        Windowed("Calculatrice", "Calculator", "Microsoft.WindowsCalculator_8wekyb3d8bbwe"),
+        Windowed("Photos", null, "Microsoft.Windows.Photos_8wekyb3d8bbwe"),
+        Windowed("Capture d'écran", "Snipping Tool", "Microsoft.ScreenSketch_8wekyb3d8bbwe", "SnippingTool.exe"),
+        Windowed("Lecteur multimédia", "Media Player", "Microsoft.ZuneMusic_8wekyb3d8bbwe"),
+        Windowed("Mobile connecté", "Phone Link", "Microsoft.YourPhone_8wekyb3d8bbwe"),
+        Windowed("Microsoft Store", null, "Microsoft.WindowsStore_8wekyb3d8bbwe"),
+        Windowed("Xbox", null, "Microsoft.GamingApp_8wekyb3d8bbwe", "XboxPcApp.exe"),
+        Windowed("Éditeur du Registre", "Registry Editor", "regedit.exe"),
+        Windowed("Outils d'administration", "Administrative Tools", "mmc.exe"),
+        Windowed("Moniteur de ressources", "Resource Monitor", "perfmon.exe", "resmon.exe"),
+        Windowed("Bureau à distance", "Remote Desktop", "mstsc.exe"),
+        Windowed("Table des caractères", "Character Map", "charmap.exe"),
+        Windowed("Informations système", "System Information", "msinfo32.exe"),
+        Windowed("Diagnostic DirectX", "DirectX Diagnostic Tool", "dxdiag.exe"),
+        Windowed("Nettoyage de disque", "Disk Cleanup", "cleanmgr.exe"),
     ];
 
     /// <summary>
@@ -344,8 +396,8 @@ internal static class KnownApps
     private static (AppTopic Topic, AppDefinition App) Software(AppTopic topic, string name, params string[] programs) =>
         (topic, new AppDefinition(AppKind.Software, name, null, Matchers(programs)));
 
-    private static (AppTopic Topic, AppDefinition App) Everyday(string name, params string[] programs) =>
-        (AppTopic.Everyday, new AppDefinition(AppKind.Software, name, null, Matchers(programs)) { Status = AppStatus.Pending });
+    private static (AppTopic Topic, AppDefinition App) Windowed(string name, string? englishName, params string[] programs) =>
+        (AppTopic.Everyday, new AppDefinition(AppKind.Software, name, null, Matchers(programs)) { NeedsWindow = true, EnglishName = englishName });
 
     // Tout ce qui n'est pas un nom de programme est un paquet du Store.
     private static AppMatcher[] Matchers(string[] programs) => Array.ConvertAll(programs, p => new AppMatcher(

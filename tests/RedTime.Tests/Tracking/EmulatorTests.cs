@@ -181,29 +181,93 @@ public sealed class EmulatorTests : IDisposable
     }
 
     [Fact]
-    public void Une_app_inconnue_est_proposee_apres_une_minute_devant()
+    public void Une_app_inconnue_compte_des_que_sa_fenetre_existe_meme_derriere_une_autre()
     {
         _windows.Descriptions["studio.exe"] = "Mon Studio";
         _windows.Start(20, "studio.exe", @"C:\studio.exe", at: Utc(0));
         Run(100);
         Assert.Empty(_catalog.Apps);
 
-        _foreground = 20;
+        Show(20, "Projet secret");
         Run(50);
-        _foreground = 0;
-        Run(200);
-        Assert.Empty(_catalog.Apps);
-
-        _foreground = 20;
-        Run(40);
         Kill(20);
 
-        Assert.Equal((AppStatus.Pending, "Mon Studio"), (App("Mon Studio").Status, App("Mon Studio").Name));
-        Assert.Equal(["Mon Studio 0-390"], Sessions());
+        Assert.Equal("Mon Studio", Assert.Single(_catalog.Apps).Name);
+        Assert.Equal(["Mon Studio 0-150"], Sessions());
     }
 
     [Fact]
-    public void Quand_aucune_fenetre_n_est_devant_rien_n_est_propose()
+    public void Une_fenetre_au_premier_plan_suffit_meme_absente_de_la_barre_des_taches()
+    {
+        _windows.Start(20, "studio.exe", @"C:\studio.exe", at: Utc(0));
+        _foreground = 20;
+        Run(10);
+
+        Assert.Equal(["studio"], _table.Running.Values.Select(r => r.App.Name));
+    }
+
+    [Theory]
+    [InlineData("studio.exe", AppKind.Software)]
+    [InlineData("aventure.exe", AppKind.Game)]
+    public void Un_jeu_inconnu_se_reconnait_a_ses_fichiers(string exe, AppKind kind)
+    {
+        _windows.Games.Add("aventure.exe");
+        _windows.Start(20, exe, @"C:\" + exe, at: Utc(0));
+        Show(20, "Sans titre");
+
+        Assert.Equal(kind, Assert.Single(_catalog.Apps).Kind);
+    }
+
+    [Fact]
+    public void L_Explorateur_compte_seulement_quand_un_dossier_est_ouvert()
+    {
+        _windows.Start(20, "explorer.exe", @"C:\Windows\explorer.exe", at: Utc(0));
+        Run(600);
+        Assert.Empty(_catalog.Apps);
+
+        Show(20, "Documents");
+        Run(100);
+        _windows.Windows[20] = [];
+        Observe();
+        Run(300);
+        Show(20, "Images");
+        Run(50);
+        Kill(20);
+
+        Assert.Equal(["Explorateur de fichiers 600-700", "Explorateur de fichiers 1000-1050"], Sessions());
+    }
+
+    [Fact]
+    public void Un_navigateur_garde_pret_en_arriere_plan_n_est_pas_ouvert()
+    {
+        _windows.Start(20, "msedge.exe", @"C:\Edge\msedge.exe", at: Utc(0));
+        _windows.Start(21, "msedge.exe", @"C:\Edge\msedge.exe", at: Utc(0));
+        Run(100);
+        Assert.Empty(_catalog.Apps);
+
+        Show(21, "Nouvel onglet");
+        Run(100);
+        Kill(21);
+
+        Assert.Equal(["Microsoft Edge 100-200"], Sessions());
+    }
+
+    [Theory]
+    [InlineData("Discord.exe", "Discord")]
+    [InlineData("Spotify.exe", "Spotify")]
+    [InlineData("steam.exe", "Steam")]
+    [InlineData("utweb.exe", "uTorrent Web")]
+    public void Une_app_connue_compte_meme_reduite_pres_de_l_horloge(string exe, string name)
+    {
+        _windows.Start(20, exe, @"C:\Apps\" + exe, at: Utc(0));
+        Run(100);
+        Kill(20);
+
+        Assert.Equal([$"{name} 0-100"], Sessions());
+    }
+
+    [Fact]
+    public void Quand_aucune_fenetre_n_est_devant_rien_n_est_ajoute()
     {
         _windows.Start(0, "[System Process]", at: null);
         Run(200);
@@ -212,15 +276,27 @@ public sealed class EmulatorTests : IDisposable
     }
 
     [Fact]
-    public void Une_app_a_ne_pas_proposer_n_est_examinee_qu_une_fois()
+    public void Un_programme_de_Windows_qui_n_est_pas_une_app_n_est_examine_qu_une_fois()
     {
-        _windows.Start(20, "explorer.exe", @"C:\Windows\explorer.exe", at: Utc(0));
+        _windows.Start(20, "SearchHost.exe", @"C:\Windows\SystemApps\SearchHost.exe", at: Utc(0));
+        _windows.Windows[20] = ["Recherche"];
         _foreground = 20;
         Run(600);
 
         Assert.Empty(_catalog.Apps);
         Assert.Equal(2, _windows.OpenCalls);
         Assert.Equal(0, _windows.OpenHandles);
+    }
+
+    [Fact]
+    public void Changer_le_type_d_une_app_ouverte_vaut_tout_de_suite()
+    {
+        _windows.Start(20, "studio.exe", @"C:\studio.exe", at: Utc(0));
+        Show(20, "Sans titre");
+
+        Change(App("studio") with { Kind = AppKind.Game });
+
+        Assert.Equal(AppKind.Game, Assert.Single(_table.Running).Value.App.Kind);
     }
 
     [Fact]
@@ -234,8 +310,13 @@ public sealed class EmulatorTests : IDisposable
         Run(100);
         Assert.Equal(["Studio 0-100"], Sessions());
 
+        // Sa fenêtre est toujours là : elle ne revient pas toute seule.
+        Show(20, "Sans titre");
+        Run(20);
+        Assert.Empty(_table.Running);
+
         Change(app);
-        Run(100);
+        Run(80);
         Kill(20);
         Assert.Equal(300, At(_events[^1]));
         Assert.Equal(0, _windows.OpenHandles);
@@ -247,13 +328,12 @@ public sealed class EmulatorTests : IDisposable
         _windows.Windows[10] = [Title("Tetris")];
         var app = _catalog.Add(new AppDefinition(AppKind.Software, "Nouveau", null, [new(MatcherType.Exe, "nouveau.exe")])
         {
-            Status = AppStatus.Pending,
             TitlePatterns = [@"\| (?<game>[^|]+) \(64-bit\) \|"],
         });
         _windows.Start(10, "nouveau.exe", at: Utc(0));
         Run(100);
 
-        Change(app with { Kind = AppKind.Emulator, Status = AppStatus.Tracked });
+        Change(app with { Kind = AppKind.Emulator });
         Run(100);
         Kill(10);
 
@@ -321,7 +401,7 @@ public sealed class EmulatorTests : IDisposable
         try
         {
             _table.Scan(clock);
-            _table.NoteForeground(_foreground, clock);
+            _table.Discover(_foreground, clock);
         }
         catch (InvalidOperationException) when (_catalog.Fails)
         {

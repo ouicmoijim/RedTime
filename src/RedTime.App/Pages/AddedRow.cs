@@ -11,6 +11,8 @@ public sealed record AddedRow(ManualEntry Entry, string? AppName, ImageSource? I
 {
     public long? AppId => AppName is null ? null : Entry.Time.AppId;
 
+    public string Name => AppName ?? string.Empty;
+
     public bool HasApp => AppName is not null;
 
     public string Title => AppName ?? When;

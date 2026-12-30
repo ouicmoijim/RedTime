@@ -44,11 +44,6 @@
             <DataTemplate>
               <DockPanel>
                 <TextBlock Style="{StaticResource Icon}" Text="{Binding Icon}" Margin="0,0,13,0" />
-                <Border DockPanel.Dock="Right" Background="{StaticResource RedMark}" CornerRadius="10" MinWidth="20" Height="20" Padding="6,0"
-                        VerticalAlignment="Center" Visibility="{Binding HasBadge, Converter={StaticResource ShowIf}}">
-                  <TextBlock Text="{Binding Badge}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Text}"
-                             HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Border>
                 <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
               </DockPanel>
             </DataTemplate>

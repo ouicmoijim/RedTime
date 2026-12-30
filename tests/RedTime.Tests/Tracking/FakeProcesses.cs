@@ -25,6 +25,12 @@ internal sealed class FakeProcesses : IProcessSource
 
     public IReadOnlyList<string> Titles(uint processId) => Windows.GetValueOrDefault(processId) ?? [];
 
+    public void ListWindows(HashSet<uint> processIds) =>
+        processIds.UnionWith(Windows.Where(w => w.Value.Length > 0 && _processes[w.Key].ExitedUtc is null).Select(w => w.Key));
+
+    /// <summary>Programmes posés à côté de fichiers de jeu.</summary>
+    public HashSet<string> Games { get; } = [];
+
     public void Kill(uint id, DateTimeOffset? at = null) => _processes[id].ExitedUtc = at ?? Simulation.Origin.AddMinutes(1);
 
     public void List(ProcessVisitor visitor)
@@ -64,6 +70,8 @@ internal sealed class FakeProcesses : IProcessSource
         public string? PackageFamilyName => package;
 
         public string? Description => owner.Descriptions.GetValueOrDefault(exe);
+
+        public bool LooksLikeGame => owner.Games.Contains(exe);
 
         public DateTimeOffset? StartedUtc => started;
 
@@ -111,7 +119,7 @@ internal sealed class FakeCatalog : IAppCatalog
             throw new InvalidOperationException("base occupée");
         }
 
-        var app = new TrackedApp(_apps.Count + 1, definition.Kind, definition.Name, definition.Status, definition.SteamAppId);
+        var app = new TrackedApp(_apps.Count + 1, definition.Kind, definition.Name, AppStatus.Tracked, definition.SteamAppId);
         _apps.Add((app, definition));
         return app;
     }

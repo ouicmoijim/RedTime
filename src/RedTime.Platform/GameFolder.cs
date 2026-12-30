@@ -10,7 +10,7 @@ public static class GameFolder
         "Galaxy64.dll", "GameAssembly.dll", "xinput1_3.dll", "xinput1_4.dll",
     ];
 
-    /// <summary>Une simple proposition : l'utilisateur a toujours le dernier mot.</summary>
+    /// <summary>Une supposition : l'utilisateur peut changer le type de l'app dans sa fiche.</summary>
     public static bool LooksLikeGame(string exePath)
     {
         // Nom que le moteur Unreal donne à tous ses jeux.

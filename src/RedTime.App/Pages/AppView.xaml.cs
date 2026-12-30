@@ -21,6 +21,8 @@ public partial class AppView : UserControl
 
     private void OnIgnore(object sender, RoutedEventArgs e) => Model.Ignore();
 
+    private void OnErase(object sender, RoutedEventArgs e) => Model.Erase();
+
     private void OnResetImage(object sender, RoutedEventArgs e) => Model.ResetImage();
 
     private void OnChooseImage(object sender, RoutedEventArgs e)

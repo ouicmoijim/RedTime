@@ -28,7 +28,7 @@
               <Button Click="OnConfirm" Content="{x:Static app:Strings.LongConfirm}" Style="{StaticResource QuietButton}" MinHeight="32" Padding="12,0" />
             </WrapPanel>
           </StackPanel>
-          <TextBlock Grid.Column="2" Text="{Binding Time}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="14,0,10,0" />
+          <TextBlock Grid.Column="2" Text="{Binding Time}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="14,0,10,0" ToolTip="{x:Static app:Strings.InFront}" />
           <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Visibility="{Binding CanEdit, Converter={StaticResource ShowIf}}">
             <Button Click="OnEdit" Style="{StaticResource IconButton}" Content="&#xE70F;" ToolTip="{x:Static app:Strings.Edit}" AutomationProperties.Name="{x:Static app:Strings.Edit}" />
             <Button Click="OnDelete" Style="{StaticResource IconButton}" Content="&#xE74D;" ToolTip="{x:Static app:Strings.Delete}" AutomationProperties.Name="{x:Static app:Strings.Delete}" />

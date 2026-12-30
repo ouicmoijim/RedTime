@@ -7,10 +7,17 @@ using RedTime.Platform.Storage;
 
 namespace RedTime.App.Pages;
 
-/// <summary>Ce qui tourne en ce moment, puis les statistiques de la période choisie.</summary>
+/// <summary>
+/// Sur quoi l'utilisateur travaille en ce moment, puis son temps d'écran pour la période choisie. Seul le temps
+/// au premier plan est montré ici : une seule app l'est à la fois.
+/// </summary>
 public sealed class HomePage : Page
 {
     private const int ShortRanking = 10;
+
+    // Au-delà, de grandes cartes repousseraient les statistiques hors de l'écran.
+    private const int LargeCards = 2;
+    private const int ShortNow = 6;
     private const long NoGroup = 0;
 
     private readonly DispatcherTimer _timer;
@@ -19,6 +26,7 @@ public sealed class HomePage : Page
     private long _groupId = NoGroup;
     private bool _showsGroups;
     private bool _showsAll;
+    private bool _showsAllNow;
 
     public HomePage(AppServices services)
         : base(services)
@@ -34,11 +42,19 @@ public sealed class HomePage : Page
 
     public StatsModel Stats { get; }
 
-    public ObservableCollection<NowRow> Now { get; } = [];
+    /// <summary>Une ou deux apps ouvertes : de grandes cartes.</summary>
+    public ObservableCollection<NowRow> LargeNow { get; } = [];
+
+    /// <summary>Plusieurs apps à la fois : de petites cartes. Une seule des deux listes est remplie.</summary>
+    public ObservableCollection<NowRow> SmallNow { get; } = [];
 
     public ObservableCollection<RankRow> Ranking { get; } = [];
 
-    public bool HasNow => Now.Count > 0;
+    public bool HasNow => LargeNow.Count + SmallNow.Count > 0;
+
+    public bool HasMoreNow { get; private set; }
+
+    public string MoreNowText { get; private set; } = string.Empty;
 
     /// <summary>Rien n'a encore jamais été enregistré.</summary>
     public bool IsFirstRun { get; private set; }
@@ -51,10 +67,6 @@ public sealed class HomePage : Page
     public bool IsPeriodEmpty => HasHistory && Stats.IsEmpty;
 
     public bool HasStats => HasHistory && Stats.HasData;
-
-    public string CountingNote => Services.Settings.GetCountingRules().Software == CountingMode.Active
-        ? Strings.CountingNoteActive
-        : Strings.CountingNoteOpen;
 
     public Choice<int>[] Kinds { get; } =
     [
@@ -116,6 +128,13 @@ public sealed class HomePage : Page
         RefreshStats();
     }
 
+    public void ShowAllNow()
+    {
+        _showsAllNow = true;
+        RefreshNow();
+        NotifyAll();
+    }
+
     public override void Refresh()
     {
         RefreshNow();
@@ -150,17 +169,26 @@ public sealed class HomePage : Page
     {
         var now = DateTimeOffset.UtcNow;
         var today = Interval.ForDay(Format.Today, TimeZoneInfo.Local);
-        var groups = SessionGroup.From(Services.Sessions.Load(today, now, Services.Settings.GetCountingRules()))
+        var groups = SessionGroup.From(Services.Sessions.Load(today, now))
             .Where(g => NowRow.IsNow(g, now))
             .DistinctBy(g => g.App.Id)
+            .OrderByDescending(g => NowRow.LastInFront(g, now))
             .ToList();
-        Now.Sync(
+        var hidden = _showsAllNow ? 0 : Math.Max(0, groups.Count - ShortNow);
+        HasMoreNow = hidden > 0;
+        MoreNowText = Format.Text(Strings.RankingMore, hidden);
+        var isLarge = groups.Count <= LargeCards;
+        Fill(LargeNow, isLarge ? groups : []);
+        Fill(SmallNow, isLarge ? [] : groups[..(groups.Count - hidden)]);
+    }
+
+    private void Fill(ObservableCollection<NowRow> rows, List<SessionGroup> groups) =>
+        rows.Sync(
             groups,
             r => r.AppId!.Value,
             g => g.App.Id,
             g => new NowRow(g.App.Id, () => Services.Navigator.OpenApp(g.App.Id)),
-            (row, g) => row.Update(g, Services.Icons.Get(g.App.Id)));
-    }
+            (row, g) => row.Update(g, DateTimeOffset.UtcNow, Services.Icons.Get(g.App.Id)));
 
     private void RefreshStats()
     {

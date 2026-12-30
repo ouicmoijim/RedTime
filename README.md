@@ -4,7 +4,7 @@
 
 RedTime is a time tracker for Windows. It measures how long you spend in your games and your software, wherever they come from. It runs quietly in the background and opens when you want to look at your numbers.
 
-![The home page: what is running now, the total for the month and a chart by day](docs/images/home.png)
+![The home page: the app in front now, the screen time for the month and a chart by day](docs/images/home.png)
 
 > **Work in progress.** RedTime works today, but there is no installer yet. For now, you can [build it from source](#build-from-source).
 
@@ -13,13 +13,14 @@ RedTime is a time tracker for Windows. It measures how long you spend in your ga
 - **Automatic tracking.** Open a game or an app and the clock starts. Close it and the clock stops.
 - **The right game, even in an emulator.** When one emulator runs several games, each game gets its own time. If an emulator isn't recognized, you can teach RedTime how to read its window title.
 - **Ready out of the box.** Popular games, emulators, creative tools and AI apps are recognized by name.
-- **You decide what gets tracked.** After you have used an unknown app for a minute, it waits in an inbox. Mark it as a game, software or an emulator, rename it, or remove it.
-- **Two keys to sort your apps.** Point at an app and press `K` to keep it or `L` to stop counting it. A removed app keeps its time, so you can bring it back.
+- **Everything counts from the start.** Games, software, launchers, browsers, even the folders you open: whatever shows a window is tracked, with nothing to set up.
+- **Ignore what you don't care about.** Every app has an Ignore button, or point at it and press `L`. An ignored app keeps its time, so you can bring it back.
 - **Time from before.** Add hours by hand, on a day, over a period or with no date. You can also import the playtime your game library already recorded, without counting anything twice.
-- **Two ways to count.** Count an app for as long as it is open, or only while you are actually using it.
+- **Your real screen time.** The home page adds up the time each app spent in front of you, so apps open at the same time are never counted twice.
+- **Two times for every app.** Open an app's page to see how long it was in front, and how long it was simply open.
 - **Statistics.** By day, week, month, year, all time, or any date range, with a chart, a ranking and a comparison with the previous period. You choose the first day of the week.
 - **Groups.** Sort your apps into groups such as Photography, Gaming or School, and see how much time goes to each one. An app can be in several groups.
-- **A page for each app.** Its totals, its sessions and its own settings. Rename it, change its picture, or merge it with another one.
+- **A page for each app.** Its two times, its sessions and its own settings. Rename it, change its picture, or merge it with another one.
 - **A journal you can correct.** Edit or delete a session, and undo it if you change your mind. Unusually long sessions are flagged.
 - **English and French.** RedTime follows the language of Windows, and you can change it in the settings.
 - **Keyboard and screen readers.** Every page works without a mouse, and at display scales from 100 to 200%.
@@ -29,7 +30,7 @@ RedTime is a time tracker for Windows. It measures how long you spend in your ga
 
 | Groups | A page for each app |
 |---|---|
-| ![The time spent in each group this month](docs/images/groups.png) | ![The totals, the chart and the sessions of one game](docs/images/app.png) |
+| ![The time spent in each group this month](docs/images/groups.png) | ![The time one app spent in front and the time it was open, with a chart and its sessions](docs/images/app.png) |
 
 *Screenshots with sample data.*
 
@@ -40,13 +41,16 @@ RedTime is a time tracker for Windows. It measures how long you spend in your ga
 
 ## How time is counted
 
-| | Counted by default |
-|---|---|
-| **Games** | The whole time the game is open |
-| **Games in an emulator** | The same, credited to the game instead of the emulator |
-| **Software** | Only while its window is in front and you are active |
+RedTime measures two times for every app:
 
-You can change this for all software at once, or for any single game or app. RedTime always records both open time and active time, so the change also applies to your past sessions.
+| | What it means | Where you see it |
+|---|---|---|
+| **In front** | Its window is the one you are using | Everywhere. Added together, it is your screen time |
+| **Open** | It is running, even behind another window | On the page of the app |
+
+Editing photos while music plays? The photo editor gets the time in front, and the page of the music player still shows how long it was open. A game in an emulator gets both times instead of the emulator.
+
+Software left in front stops counting after 5 minutes without keyboard or mouse, unless a video or a call keeps the screen on. You can change this delay. Games never pause this way, because Windows cannot see controllers.
 
 Nothing is counted while the computer is asleep or locked.
 

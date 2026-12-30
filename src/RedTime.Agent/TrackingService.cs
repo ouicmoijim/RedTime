@@ -101,7 +101,7 @@ internal sealed class TrackingService : IDisposable
         return isLoading;
     }
 
-    /// <summary>L'utilisateur a changé un réglage ou classé une app.</summary>
+    /// <summary>L'utilisateur a changé un réglage ou une app.</summary>
     public void ReloadConfig()
     {
         if (_stopped)
@@ -178,7 +178,8 @@ internal sealed class TrackingService : IDisposable
             _processes.Running,
             _processes.Exits,
             _processes.AppOf(foregroundProcessId)?.Id,
-            UserActivity.GetIdleTime())));
+            UserActivity.GetIdleTime(),
+            UserActivity.IsDisplayRequired())));
         _processes.ClearExits();
     }
 
@@ -195,8 +196,11 @@ internal sealed class TrackingService : IDisposable
                 _processes.Refresh(clock);
             }
 
-            // Pendant une pause, une app inconnue n'a pas à se faire proposer.
-            _processes.NoteForeground(_engine.Paused == PauseReasons.None ? foregroundProcessId : 0, clock);
+            if (_engine.Paused == PauseReasons.None)
+            {
+                _processes.Discover(foregroundProcessId, clock);
+            }
+
             _scanFailed = false;
         }
         catch (Exception e)

@@ -3,7 +3,7 @@ namespace RedTime.Core.Apps;
 /// <summary>Trouve à quelle app appartient un processus.</summary>
 public sealed class AppResolver(IAppCatalog catalog, ISteamLibrary steam)
 {
-    /// <returns><c>null</c> si l'app est inconnue ou ignorée. Une app à classer est déjà suivie.</returns>
+    /// <returns><c>null</c> si l'app est inconnue ou ignorée.</returns>
     public TrackedApp? Resolve(ProcessDetails process)
     {
         if (IsWindowsHost(process.Path))
@@ -14,34 +14,27 @@ public sealed class AppResolver(IAppCatalog catalog, ISteamLibrary steam)
         return Identify(process) is { Status: not AppStatus.Ignored } app ? app : null;
     }
 
-    /// <summary>L'utilisateur se sert d'une app inconnue : l'ajouter à celles qu'il devra classer.</summary>
+    /// <summary>Une app inconnue montre une fenêtre : elle compte tout de suite, sans rien demander.</summary>
     /// <param name="description">Nom lisible, tel qu'écrit dans le programme.</param>
-    /// <returns><c>null</c> s'il ne faut pas la proposer.</returns>
-    public TrackedApp? Propose(ProcessDetails process, string? description)
+    /// <param name="looksLikeGame">Les fichiers posés à côté du programme sont ceux d'un jeu.</param>
+    /// <returns><c>null</c> pour une app ignorée, ou un programme qui n'est pas une app.</returns>
+    public TrackedApp? Discover(ProcessDetails process, string? description, bool looksLikeGame = false)
     {
-        if (process.Path?.Contains(@":\Windows\", StringComparison.OrdinalIgnoreCase) == true
-            || Presets.IsNeverProposed(process.ExeName)
+        var preset = Presets.Find(process);
+        if ((preset is null && Presets.IsPartOfWindows(process.Path))
+            || Presets.IsNeverTracked(process.ExeName)
             || Identify(process) is not null
             || (process.Path is { } path && steam.FindByExecutable(path) is { } game && Presets.IsIgnoredOnSteam(game.AppId)))
         {
             return null;
         }
 
-        // Un navigateur ou une messagerie : le nom est connu, le choix de les compter revient à l'utilisateur.
-        if (Presets.Find(process) is { } preset)
-        {
-            return catalog.Add(preset);
-        }
-
         var name = AppName.Clean(description ?? string.Empty);
-        return catalog.Add(new AppDefinition(
-            AppKind.Software,
+        return catalog.Add(preset ?? new AppDefinition(
+            looksLikeGame ? AppKind.Game : AppKind.Software,
             name.Length > 0 ? name : Path.GetFileNameWithoutExtension(process.ExeName),
             null,
-            [MatcherFor(process)])
-        {
-            Status = AppStatus.Pending,
-        });
+            [MatcherFor(process)]));
     }
 
     /// <summary>Façon la plus sûre de reconnaître ce programme la prochaine fois.</summary>
@@ -77,7 +70,7 @@ public sealed class AppResolver(IAppCatalog catalog, ISteamLibrary steam)
         ?? (Presets.PatternOf(process.ExeName) is { } pattern ? catalog.Find(MatcherType.Exe, pattern) : null);
 
     private TrackedApp? FindPreset(ProcessDetails process, AppKind kind) =>
-        Presets.Find(process) is { Status: AppStatus.Tracked } preset && preset.Kind == kind ? catalog.Add(preset) : null;
+        Presets.Find(process) is { NeedsWindow: false } preset && preset.Kind == kind ? catalog.Add(preset) : null;
 
     private TrackedApp? FindSteam(ProcessDetails process)
     {

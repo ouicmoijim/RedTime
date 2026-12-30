@@ -22,6 +22,14 @@ public sealed record ChartBar(string Label, string Title, TimeSpan Games, TimeSp
     public TimeSpan AddedSoftware { get; init; }
 
     public TimeSpan Added => AddedGames + AddedSoftware;
+
+    /// <summary>Temps ouvert, premier plan compris, ou <c>null</c> si seul le premier plan est montré.</summary>
+    public TimeSpan? WhileOpen { get; init; }
+
+    /// <summary>Couleur du temps ouvert.</summary>
+    public bool IsSoftware { get; init; }
+
+    public TimeSpan Height => WhileOpen > Total ? WhileOpen.Value : Total;
 }
 
 /// <summary>
@@ -183,8 +191,10 @@ public sealed class BarChart : FrameworkElement
     }
 
     private static string Describe(ChartBar bar) =>
-        $"{bar.Title} : {DurationText.Compact(bar.Total)}, {Strings.Games} {DurationText.Compact(bar.Games)}, "
-        + $"{Strings.Software} {DurationText.Compact(bar.Software)}"
+        (bar.WhileOpen is { } open
+            ? $"{bar.Title} : {Strings.InFront} {DurationText.Compact(bar.Total)}, {Strings.WhileOpen} {DurationText.Compact(open)}"
+            : $"{bar.Title} : {DurationText.Compact(bar.Total)}, {Strings.Games} {DurationText.Compact(bar.Games)}, "
+                + $"{Strings.Software} {DurationText.Compact(bar.Software)}")
         + (bar.Added > TimeSpan.Zero ? $", {Format.Text(Strings.AddedPart, DurationText.Compact(bar.Added))}" : string.Empty);
 
     private void OnBarsChanged()
@@ -218,7 +228,7 @@ public sealed class BarChart : FrameworkElement
     /// <summary>Zone des barres et échelle verticale.</summary>
     private (double Left, double Width, double Height) Plot(out int step, out int top)
     {
-        var max = Math.Max(1, Bars!.Max(b => b.Total.TotalSeconds));
+        var max = Math.Max(1, Bars!.Max(b => b.Height.TotalSeconds));
         step = Array.Find(s_steps, s => max / s <= 5);
         step = step == 0 ? s_steps[^1] : step;
         top = (int)Math.Ceiling(max / step) * step;
@@ -237,6 +247,15 @@ public sealed class BarChart : FrameworkElement
     private void DrawBar(DrawingContext context, ChartBar bar, double x, double width, double height, int top)
     {
         var bottom = TopSpace + height;
+        if (bar.WhileOpen is { } open && open > bar.Total)
+        {
+            // Derrière la barre pleine, une barre cernée : la partie qui dépasse est le temps passé derrière une autre app.
+            var outline = new Pen((Brush)FindResource(bar.IsSoftware ? "BlueMark" : "RedMark"), 1);
+            outline.Freeze();
+            context.DrawGeometry(
+                (Brush)FindResource(bar.IsSoftware ? "BlueBehind" : "RedBehind"), outline, Shape(bottom, Scale(open), isTop: true));
+        }
+
         var games = Scale(bar.Games);
         var software = Scale(bar.Software);
         if (games > 0)
@@ -273,11 +292,11 @@ public sealed class BarChart : FrameworkElement
             using (var path = geometry.Open())
             {
                 path.BeginFigure(new Point(x, from), isFilled: true, isClosed: true);
-                path.LineTo(new Point(x, from - size + radius), false, false);
-                path.ArcTo(new Point(x + radius, from - size), new Size(radius, radius), 0, false, SweepDirection.Clockwise, false, false);
-                path.LineTo(new Point(x + width - radius, from - size), false, false);
-                path.ArcTo(new Point(x + width, from - size + radius), new Size(radius, radius), 0, false, SweepDirection.Clockwise, false, false);
-                path.LineTo(new Point(x + width, from), false, false);
+                path.LineTo(new Point(x, from - size + radius), true, false);
+                path.ArcTo(new Point(x + radius, from - size), new Size(radius, radius), 0, false, SweepDirection.Clockwise, true, false);
+                path.LineTo(new Point(x + width - radius, from - size), true, false);
+                path.ArcTo(new Point(x + width, from - size + radius), new Size(radius, radius), 0, false, SweepDirection.Clockwise, true, false);
+                path.LineTo(new Point(x + width, from), true, false);
             }
 
             geometry.Freeze();
@@ -292,8 +311,17 @@ public sealed class BarChart : FrameworkElement
         var lines = new List<(string? Mark, FormattedText Name, FormattedText? Value)>
         {
             (null, Text(bar.Title, "TextSoft"), null),
-            (null, Text(DurationText.Compact(bar.Total), "Text", 17, bold: true), null),
         };
+        if (bar.WhileOpen is { } open)
+        {
+            lines.Add((bar.IsSoftware ? "BlueMark" : "RedMark", Text(Strings.InFront, "Text"), Text(DurationText.Compact(bar.Total), "Text")));
+            lines.Add((bar.IsSoftware ? "BlueBehind" : "RedBehind", Text(Strings.WhileOpen, "Text"), Text(DurationText.Compact(open), "Text")));
+        }
+        else
+        {
+            lines.Add((null, Text(DurationText.Compact(bar.Total), "Text", 17, bold: true), null));
+        }
+
         if (bar.Games > TimeSpan.Zero && bar.Software > TimeSpan.Zero)
         {
             lines.Add(("RedMark", Text(Strings.Games, "Text"), Text(DurationText.Compact(bar.Games), "Text")));

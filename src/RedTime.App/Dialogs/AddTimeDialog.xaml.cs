@@ -170,8 +170,8 @@ public partial class AddTimeDialog : DialogWindow
 
         var start = DateTimeOffset.FromUnixTimeSeconds(time.Start);
         var range = new Interval(start, start.AddSeconds(time.Seconds));
-        var known = _services.Sessions.Load(range, DateTimeOffset.UtcNow, _services.Settings.GetCountingRules(), time.AppId)
-            .Sum(s => s.CountedWithin(range).TotalSeconds);
+        var known = _services.Sessions.Load(range, DateTimeOffset.UtcNow, time.AppId)
+            .Sum(s => s.OpenWithin(range).TotalSeconds);
         return known >= 60 ? Format.Text(Strings.AddTimeOverlap, DurationText.Compact(TimeSpan.FromSeconds(known))) : string.Empty;
     }
 

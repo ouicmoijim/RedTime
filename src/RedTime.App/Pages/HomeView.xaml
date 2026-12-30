@@ -13,6 +13,7 @@
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition />
             <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
           <c:AppIcon Image="{Binding Image}" AppName="{Binding Name}" IsSoftware="{Binding IsSoftware}" Width="44" Height="44" Margin="0,0,16,0" />
           <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -24,7 +25,7 @@
                     <Setter Property="Margin" Value="0" />
                     <Setter Property="Background" Value="{StaticResource Line}" />
                     <Style.Triggers>
-                      <DataTrigger Binding="{Binding IsCounting}" Value="True">
+                      <DataTrigger Binding="{Binding IsInFront}" Value="True">
                         <Setter Property="Background" Value="{StaticResource Green}" />
                       </DataTrigger>
                     </Style.Triggers>
@@ -37,9 +38,46 @@
           </StackPanel>
           <TextBlock Grid.Column="2" Text="{Binding Stopwatch}" FontFamily="{StaticResource TitleFont}" FontSize="32" FontWeight="SemiBold"
                      Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" Margin="20,0,0,0" />
+          <c:IgnoreButton Grid.Column="3" Margin="20,0,0,0" />
         </Grid>
       </Button>
     </DataTemplate>
+
+    <DataTemplate x:Key="SmallNowCard">
+      <Button Click="OnOpenNow" Style="{StaticResource CardButton}" Padding="14,11" Margin="0,0,10,10" AutomationProperties.Name="{Binding Spoken}" ToolTip="{Binding Spoken}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <c:AppIcon Image="{Binding Image}" AppName="{Binding Name}" IsSoftware="{Binding IsSoftware}" Width="40" Height="40" Margin="0,0,14,0" />
+          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+            <StackPanel Orientation="Horizontal">
+              <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center">
+                <Ellipse.Style>
+                  <Style TargetType="Ellipse">
+                    <Setter Property="Fill" Value="{StaticResource Line}" />
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding IsInFront}" Value="True">
+                        <Setter Property="Fill" Value="{StaticResource Green}" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </Ellipse.Style>
+              </Ellipse>
+              <TextBlock Text="{Binding Stopwatch}" FontFamily="{StaticResource TitleFont}" FontSize="19" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" />
+            </StackPanel>
+          </StackPanel>
+          <c:IgnoreButton Grid.Column="2" Margin="10,0,0,0" />
+        </Grid>
+      </Button>
+    </DataTemplate>
+
+    <ItemsPanelTemplate x:Key="SmallNowPanel">
+      <c:CardGrid />
+    </ItemsPanelTemplate>
   </UserControl.Resources>
 
   <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
@@ -47,7 +85,15 @@
       <StackPanel MaxWidth="900" Margin="40,34" VerticalAlignment="Top" Visibility="{Binding HasHistory, Converter={StaticResource ShowIf}}">
         <StackPanel Visibility="{Binding HasNow, Converter={StaticResource ShowIf}}" Margin="0,0,0,28">
           <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static app:Strings.NowTitle}" Margin="0,0,0,12" />
-          <ItemsControl ItemsSource="{Binding Now}" ItemTemplate="{StaticResource NowCard}" Focusable="False" />
+
+          <!-- Deux listes plutôt qu'une qui change de forme : les lecteurs d'écran perdraient ses boutons. -->
+          <ItemsControl ItemsSource="{Binding LargeNow}" ItemTemplate="{StaticResource NowCard}" Focusable="False" />
+
+          <!-- La marge droite de la dernière carte sort du cadre, pour rester aligné avec le reste. -->
+          <ItemsControl ItemsSource="{Binding SmallNow}" ItemTemplate="{StaticResource SmallNowCard}" ItemsPanel="{StaticResource SmallNowPanel}"
+                        Focusable="False" Margin="0,0,-10,0" />
+          <Button Content="{Binding MoreNowText}" Click="OnShowAllNow" Style="{StaticResource QuietButton}" HorizontalAlignment="Left"
+                  Visibility="{Binding HasMoreNow, Converter={StaticResource ShowIf}}" />
         </StackPanel>
 
         <c:PeriodBar DataContext="{Binding Stats.Period}" />
@@ -73,7 +119,7 @@
                   Visibility="{Binding HasMore, Converter={StaticResource ShowIf}}" />
           <TextBlock Style="{StaticResource Soft}" FontSize="13" Text="{x:Static app:Strings.GroupsOverlap}" Margin="0,16,0,0"
                      Visibility="{Binding ShowsGroups, Converter={StaticResource ShowIf}}" />
-          <TextBlock Style="{StaticResource Soft}" FontSize="13" Text="{Binding CountingNote}" Margin="0,16,0,0" />
+          <TextBlock Style="{StaticResource Soft}" FontSize="13" Text="{x:Static app:Strings.CountingNote}" Margin="0,16,0,0" />
         </StackPanel>
 
         <StackPanel Margin="0,70,0,40" MaxWidth="460" Visibility="{Binding IsPeriodEmpty, Converter={StaticResource ShowIf}}">

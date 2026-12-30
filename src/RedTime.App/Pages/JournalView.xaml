@@ -15,7 +15,10 @@
       </Border>
 
       <DockPanel>
-        <TextBlock DockPanel.Dock="Right" Style="{StaticResource PageTitle}" Text="{Binding Total}" VerticalAlignment="Center" Margin="16,0,0,0" Visibility="{Binding HasTime, Converter={StaticResource ShowIf}}" />
+        <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Visibility="{Binding HasTime, Converter={StaticResource ShowIf}}">
+          <TextBlock Text="{x:Static app:Strings.ScreenTime}" Foreground="{StaticResource TextSoft}" FontSize="13" HorizontalAlignment="Right" />
+          <TextBlock Style="{StaticResource PageTitle}" Text="{Binding Total}" HorizontalAlignment="Right" />
+        </StackPanel>
         <WrapPanel>
           <Button Click="OnPrevious" Style="{StaticResource IconButton}" Content="&#xE76B;" Margin="-10,0,2,0" ToolTip="{x:Static app:Strings.PreviousDay}" AutomationProperties.Name="{x:Static app:Strings.PreviousDay}" />
           <TextBlock Style="{StaticResource PageTitle}" Text="{Binding Title}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />

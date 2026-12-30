@@ -170,56 +170,67 @@ public sealed class RecordingTests : IDisposable
     }
 
     [Fact]
-    public void Le_reglage_general_change_le_temps_des_logiciels_deja_enregistre()
+    public void Les_deux_temps_sont_enregistres_pour_un_jeu_comme_pour_un_logiciel()
+    {
+        Save(new Simulation().Open(Simulation.Game).Run(60).Open(Simulation.Software).Run(100).Stop());
+
+        var sessions = Load(200).ToDictionary(s => s.App.Id, s => (s.OpenWithin(s_day).TotalSeconds, s.ActiveWithin(s_day).TotalSeconds));
+        Assert.Equal((160, 60), sessions[Simulation.Game.Id]);
+        Assert.Equal((100, 100), sessions[Simulation.Software.Id]);
+    }
+
+    [Fact]
+    public void Un_ancien_reglage_de_comptage_ne_change_plus_rien()
     {
         Save(new Simulation().Open(Simulation.Software).Run(60).Focus(null).Run(100).Stop());
         var settings = new SettingsStore(_db);
-        Assert.Equal(60, Counted());
+        settings.Set("software_counting", "open");
+        using (var old = _db.CreateCommand())
+        {
+            old.CommandText = "UPDATE apps SET counting_mode = 'open'";
+            old.ExecuteNonQuery();
+        }
 
-        settings.SetCountingRules(new CountingRules(CountingMode.Open));
-        Assert.Equal(160, Counted());
+        Assert.Equal((160, 60), (Total(CountingMode.Open), Total(CountingMode.Active)));
 
-        // Le choix fait pour une app l'emporte.
-        var editor = new AppEditor(_db);
-        editor.SetCounting(Simulation.Software.Id, CountingMode.Active);
-        Assert.Equal(60, Counted());
-
-        editor.SetCounting(Simulation.Software.Id, null);
-        Assert.Equal(160, Counted());
-
-        double Counted() => Assert.Single(new SessionReader(_db).Load(s_day, s_start.AddDays(1), settings.GetCountingRules()))
-            .CountedWithin(s_day).TotalSeconds;
+        double Total(CountingMode mode) =>
+            StatsService.Total(new StatsReader(_db).Load(s_day, s_start.AddDays(1), mode), s_day, TimeZoneInfo.Utc);
     }
 
     [Fact]
-    public void Un_jeu_compte_toujours_son_temps_ouvert()
+    public void Changer_le_type_d_une_app_garde_son_temps()
     {
-        Save(new Simulation().Open(Simulation.Game).Run(60).Focus(null).Run(100).Stop());
-
-        Assert.All(Enum.GetValues<CountingMode>(), mode => Assert.Equal(
-            160,
-            Assert.Single(new SessionReader(_db).Load(s_day, s_start.AddDays(1), new CountingRules(mode))).CountedWithin(s_day).TotalSeconds));
-    }
-
-    [Fact]
-    public void Classer_une_app_garde_son_temps_et_l_affiche()
-    {
-        var editor = AddPending(out var app);
-        Assert.Empty(Load(200));
-        Assert.Equal(new PendingApp(app.Id, "Studio", AppKind.Software, "studio.exe", TimeSpan.FromSeconds(100), TimeSpan.FromSeconds(40)), Assert.Single(editor.Pending()));
+        var editor = AddStudio(out var app);
+        Assert.Equal(100, Assert.Single(Load(200)).OpenWithin(s_day).TotalSeconds);
 
         editor.Classify(app.Id, AppKind.Game, "Mon jeu");
 
-        Assert.Empty(editor.Pending());
         var session = Assert.Single(Load(200));
-        Assert.Equal(("Mon jeu", AppKind.Game, 100), (session.App.Name, session.App.Kind, session.CountedWithin(s_day).TotalSeconds));
+        Assert.Equal(("Mon jeu", AppKind.Game, 100), (session.App.Name, session.App.Kind, session.OpenWithin(s_day).TotalSeconds));
     }
 
     [Fact]
-    public void Ignorer_une_app_efface_son_temps_provisoire_et_seulement_le_sien()
+    public void Une_app_ignoree_garde_son_temps_et_revient_avec_lui()
+    {
+        var editor = AddStudio(out var app);
+
+        editor.Ignore(app.Id);
+        _recorder.ApplyChoices();
+
+        Assert.Empty(Load(200));
+        var kept = Assert.Single(editor.Ignored());
+        Assert.Equal((40, 100), (kept.Active.TotalSeconds, kept.Open.TotalSeconds));
+
+        editor.BringBack(app.Id);
+        Assert.Empty(editor.Ignored());
+        Assert.Equal(100, Assert.Single(Load(200)).OpenWithin(s_day).TotalSeconds);
+    }
+
+    [Fact]
+    public void Effacer_une_app_efface_son_temps_et_seulement_le_sien()
     {
         Save(new Simulation().Open(Simulation.Game).Run(100).Stop());
-        var editor = AddPending(out var app);
+        var editor = AddStudio(out var app);
 
         editor.Erase(app.Id);
         _recorder.ApplyChoices();
@@ -229,7 +240,8 @@ public sealed class RecordingTests : IDisposable
         Assert.Equal(AppStatus.Ignored, new AppCatalog(_db).Find(MatcherType.Exe, "studio.exe")!.Status);
 
         editor.BringBack(app.Id);
-        Assert.Equal(TimeSpan.Zero, Assert.Single(editor.Pending()).Open);
+        Assert.Equal(AppStatus.Tracked, editor.ChoiceOf(app.Id)!.Status);
+        Assert.Equal(1L, Scalar("SELECT count(*) FROM sessions"));
     }
 
     [Fact]
@@ -288,12 +300,9 @@ public sealed class RecordingTests : IDisposable
         Assert.Equal("MATLAB", new AppCatalog(_db).Find(MatcherType.Exe, "MATLAB.exe")!.Name);
     }
 
-    private AppEditor AddPending(out TrackedApp app)
+    private AppEditor AddStudio(out TrackedApp app)
     {
-        app = new AppCatalog(_db).Add(new AppDefinition(AppKind.Software, "Studio", null, [new(MatcherType.Exe, "studio.exe")])
-        {
-            Status = AppStatus.Pending,
-        });
+        app = new AppCatalog(_db).Add(new AppDefinition(AppKind.Software, "Studio", null, [new(MatcherType.Exe, "studio.exe")]));
         Save(new Simulation().Open(app).Run(40).Focus(null).Run(60).Stop());
         return new AppEditor(_db);
     }

@@ -66,17 +66,17 @@ public sealed class EditingTests : IDisposable
         _groups.SetAddsGames(gaming, true);
 
         var found = _catalog.Add(new AppDefinition(AppKind.Game, "Nouveau", null, []));
-        var pending = _catalog.Add(new AppDefinition(AppKind.Software, "Inconnu", null, []) { Status = AppStatus.Pending });
+        var unknown = _catalog.Add(new AppDefinition(AppKind.Software, "Inconnu", null, []));
         Assert.Equal([_game.Id, found.Id], Members());
 
-        _editor.Classify(pending.Id, AppKind.Game, "Inconnu");
-        Assert.Equal([_game.Id, found.Id, pending.Id], Members());
+        _editor.Classify(unknown.Id, AppKind.Game, "Inconnu");
+        Assert.Equal([_game.Id, found.Id, unknown.Id], Members());
 
         // Retiré à la main, il n'y revient pas quand on le renomme.
         _groups.Set(gaming, found.Id, isMember: false);
         _editor.Rename(found.Id, "Autre nom");
         _editor.Classify(found.Id, AppKind.Game, "Encore un nom");
-        Assert.Equal([_game.Id, pending.Id], Members());
+        Assert.Equal([_game.Id, unknown.Id], Members());
         Assert.Empty(_groups.All()[0].AppIds);
 
         IEnumerable<long> Members() => _groups.All().Single(g => g.AddsGames).AppIds.Order();
@@ -97,7 +97,7 @@ public sealed class EditingTests : IDisposable
     [Fact]
     public void Supprimer_un_groupe_garde_ses_apps_et_leur_temps()
     {
-        AddSession(_game, 0, 600);
+        AddSession(_game, 0, 600, (0, 600));
         var id = _groups.Create("Gaming", [_game.Id])!.Value;
 
         _groups.Delete(id);
@@ -161,7 +161,7 @@ public sealed class EditingTests : IDisposable
         _editor.Merge(_game.Id, other);
 
         // L'agent n'avait pas encore relu ses réglages.
-        AddSession(other, 0, 300);
+        AddSession(other, 0, 300, (0, 300));
         new SessionRecorder(_db).ApplyChoices();
 
         Assert.Equal(300, Seconds(_game));
@@ -182,7 +182,7 @@ public sealed class EditingTests : IDisposable
         Assert.Equal(Range(600, 4200), session.Open);
         Assert.Equal([Range(600, 1200), Range(3000, 3600), Range(3600, 4200)], session.Active);
         Assert.Equal(1800, Seconds(_software));
-        Assert.Equal(3600, Seconds(_software, new CountingRules(CountingMode.Open)));
+        Assert.Equal(3600, Seconds(_software, CountingMode.Open));
 
         _sessions.Restore(backup);
         session = Assert.Single(Load());
@@ -248,30 +248,34 @@ public sealed class EditingTests : IDisposable
         var reader = new SessionReader(_db);
         Assert.Equal(2, reader.LongSessions().Count);
 
-        // Le logiciel n'a compté qu'une minute : rien à signaler.
+        // Le logiciel n'a été devant qu'une minute : on laisse sa musique ou sa messagerie ouverte toute la journée.
         var suspicious = Assert.Single(SessionGroup.From(Load()), g => g.IsSuspicious);
         Assert.Equal(_game.Id, suspicious.App.Id);
 
         _sessions.Confirm(suspicious.Sessions);
         Assert.DoesNotContain(SessionGroup.From(Load()), g => g.IsSuspicious);
-        Assert.Equal(13 * 3600, Seconds(_game));
+        Assert.Equal(13 * 3600, Seconds(_game, CountingMode.Open));
     }
 
     [Fact]
     public void Les_statistiques_relisent_exactement_les_sessions()
     {
-        AddSession(_game, 0, 3600);
+        AddSession(_game, 0, 3600, (900, 1000));
         AddSession(_software, 0, 3600, (0, 600), (700, 800));
-        _catalog.Add(new AppDefinition(AppKind.Software, "Inconnu", null, []) { Status = AppStatus.Pending });
-        AddSession(new TrackedApp(3, AppKind.Software, "Inconnu", AppStatus.Pending, null), 0, 900, (0, 900));
+        var ignored = _catalog.Add(new AppDefinition(AppKind.Software, "Ignorée", null, []));
+        AddSession(ignored, 0, 900, (0, 900));
+        _editor.Ignore(ignored.Id);
         AddManual(_game, "manual", 100);
 
         var reader = new StatsReader(_db);
-        var data = reader.Load(s_range, s_start.AddDays(1), CountingRules.Default);
+        var data = reader.Load(s_range, s_start.AddDays(1), CountingMode.Active);
 
         Assert.Equal([_game.Id, _software.Id], data.Apps.Keys.Order());
-        Assert.Equal(700, data.Active.Sum(a => a.End - a.Start));
-        Assert.Equal((3600 + 700), StatsService.Total(data, s_range, s_montreal));
+        Assert.Equal(800, data.Active.Sum(a => a.End - a.Start));
+        Assert.Equal(800, StatsService.Total(data, s_range, s_montreal));
+        var open = reader.Load(s_range, s_start.AddDays(1), CountingMode.Open);
+        Assert.Empty(open.Active);
+        Assert.Equal(7200, StatsService.Total(open, s_range, s_montreal));
         Assert.Equal(DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(s_start, s_montreal).DateTime), reader.FirstDay(s_montreal));
     }
 
@@ -280,10 +284,10 @@ public sealed class EditingTests : IDisposable
     {
         AddSession(_game, 0, null);
 
-        Assert.Equal(20, StatsService.Total(new StatsReader(_db).Load(s_range, s_start.AddSeconds(20), CountingRules.Default), s_range, s_montreal));
+        Assert.Equal(20, StatsService.Total(new StatsReader(_db).Load(s_range, s_start.AddSeconds(20), CountingMode.Open), s_range, s_montreal));
 
         // L'agent ne donne plus signe de vie : le temps s'arrête à son dernier battement.
-        Assert.Equal(0, StatsService.Total(new StatsReader(_db).Load(s_range, s_start.AddDays(1), CountingRules.Default), s_range, s_montreal));
+        Assert.Equal(0, StatsService.Total(new StatsReader(_db).Load(s_range, s_start.AddDays(1), CountingMode.Open), s_range, s_montreal));
     }
 
     [Fact]
@@ -303,10 +307,10 @@ public sealed class EditingTests : IDisposable
         var now = DateTimeOffset.FromUnixTimeSeconds(1640000000 + (10_000 * 15800));
         var year = Period.Containing(PeriodKind.Year, new DateOnly(2026, 6, 1));
         var reader = new StatsReader(_db);
-        StatsService.Compute(reader.Load(year.ToLoad(s_montreal), now, CountingRules.Default), year, now, s_montreal);
+        StatsService.Compute(reader.Load(year.ToLoad(s_montreal), now, CountingMode.Active), year, now, s_montreal);
 
         var watch = Stopwatch.StartNew();
-        var result = StatsService.Compute(reader.Load(year.ToLoad(s_montreal), now, CountingRules.Default), year, now, s_montreal);
+        var result = StatsService.Compute(reader.Load(year.ToLoad(s_montreal), now, CountingMode.Active), year, now, s_montreal);
 
         Assert.True(result.Total > TimeSpan.Zero);
 
@@ -316,7 +320,7 @@ public sealed class EditingTests : IDisposable
 
         var all = new Period(PeriodKind.All, reader.FirstDay(s_montreal)!.Value, new DateOnly(2026, 12, 24));
         watch.Restart();
-        StatsService.Compute(reader.Load(all.ToLoad(s_montreal), now, CountingRules.Default), all, now, s_montreal);
+        StatsService.Compute(reader.Load(all.ToLoad(s_montreal), now, CountingMode.Active), all, now, s_montreal);
         TestContext.Current.TestOutputHelper?.WriteLine($"Depuis toujours : {watch.ElapsedMilliseconds} ms");
     }
 
@@ -349,8 +353,8 @@ public sealed class EditingTests : IDisposable
 
     private IReadOnlyList<SessionRecord> Load() => new SessionReader(_db).Load(s_range, s_start);
 
-    private double Seconds(TrackedApp app, CountingRules? rules = null) => StatsService.Total(
-        new StatsReader(_db).Load(s_range, s_start, rules ?? CountingRules.Default),
+    private double Seconds(TrackedApp app, CountingMode mode = CountingMode.Active) => StatsService.Total(
+        new StatsReader(_db).Load(s_range, s_start, mode),
         s_range,
         s_montreal,
         new StatsFilter(new HashSet<long> { app.Id }));

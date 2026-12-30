@@ -12,9 +12,8 @@ public sealed class SessionReader(SqliteConnection connection)
 
     /// <summary>Sessions des apps suivies qui touchent <paramref name="range"/>, de la plus ancienne à la plus récente.</summary>
     /// <param name="appId">Seulement cette app, ou <c>null</c> pour toutes.</param>
-    public IReadOnlyList<SessionRecord> Load(Interval range, DateTimeOffset now, CountingRules? rules = null, long? appId = null)
+    public IReadOnlyList<SessionRecord> Load(Interval range, DateTimeOffset now, long? appId = null)
     {
-        rules ??= CountingRules.Default;
         var rows = new List<Row>();
         using (var command = connection.CreateCommand())
         {
@@ -51,7 +50,6 @@ public sealed class SessionReader(SqliteConnection connection)
                 Id = row.SessionId,
                 IsChecked = row.IsChecked,
                 HostName = row.HostName,
-                Counting = rules.ModeOf(row.App),
             };
         });
     }

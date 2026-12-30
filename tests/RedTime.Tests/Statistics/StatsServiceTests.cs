@@ -99,12 +99,38 @@ public class StatsServiceTests
     }
 
     [Fact]
-    public void Le_reglage_de_comptage_change_le_total_sans_rien_perdre()
+    public void Une_app_a_deux_temps_au_premier_plan_et_ouverte()
     {
         Session(s_photo, "2026-12-29T09:00", "2026-12-29T17:00", ("2026-12-29T09:00", "2026-12-29T10:00"));
 
         Assert.Equal(1, Compute(PeriodKind.Week).Total.TotalHours);
-        Assert.Equal(8, Compute(PeriodKind.Week, rules: new CountingRules(CountingMode.Open)).Total.TotalHours);
+        Assert.Equal(8, Compute(PeriodKind.Week, mode: CountingMode.Open).Total.TotalHours);
+    }
+
+    [Fact]
+    public void Le_temps_d_ecran_ne_depasse_jamais_les_heures_ecoulees()
+    {
+        // Retoucher des photos puis jouer, avec l'autre app et un émulateur ouverts derrière.
+        Session(s_photo, "2026-12-29T09:00", "2026-12-29T12:00", ("2026-12-29T09:00", "2026-12-29T10:30"), ("2026-12-29T11:30", "2026-12-29T12:00"));
+        Session(s_celeste, "2026-12-29T10:00", "2026-12-29T12:00", ("2026-12-29T10:30", "2026-12-29T11:30"));
+        _sessions.Add(new SessionTime(99, s_menu.Id, Utc("2026-12-29T09:00").ToUnixTimeSeconds(), Utc("2026-12-29T12:00").ToUnixTimeSeconds()));
+
+        var screen = Compute(PeriodKind.Day, "2026-12-29");
+        Assert.Equal(3, screen.Total.TotalHours);
+        Assert.Equal([("Photo", 2.0), ("Celeste", 1)], screen.Apps.Select(a => (a.App.Name, a.Time.TotalHours)));
+        Assert.Equal((30, 30), (screen.Buckets[10].Software.TotalMinutes, screen.Buckets[10].Games.TotalMinutes));
+        Assert.All(screen.Buckets, b => Assert.InRange(b.Total.TotalMinutes, 0, 60));
+
+        // Ouvertes en même temps, les trois comptent chacune.
+        Assert.Equal(8, Compute(PeriodKind.Day, "2026-12-29", CountingMode.Open).Total.TotalHours);
+    }
+
+    [Fact]
+    public void Le_temps_ajoute_compte_dans_les_deux_temps()
+    {
+        _manual.Add(new ManualTime(s_celeste.Id, ManualDating.Undated, 3600));
+
+        Assert.All(Enum.GetValues<CountingMode>(), mode => Assert.Equal(1, Compute(new Period(PeriodKind.All, Date("2026-12-01"), Date("2026-12-30")), mode).Total.TotalHours));
     }
 
     [Fact]
@@ -114,7 +140,7 @@ public class StatsServiceTests
         _sessions.Add(new SessionTime(99, 1, Utc("2026-12-29T11:00").ToUnixTimeSeconds() + 59, Utc("2026-12-29T12:00").ToUnixTimeSeconds()));
         Session(s_celeste, "2026-12-29T12:01", "2026-12-29T12:30");
 
-        var week = Compute(PeriodKind.Week);
+        var week = Compute(PeriodKind.Week, mode: CountingMode.Open);
 
         Assert.Equal(2, week.Sessions);
         Assert.Equal((3600 * 2) - 59, week.Longest!.Time.TotalSeconds);
@@ -219,19 +245,21 @@ public class StatsServiceTests
         Assert.Equal(["Celeste", "Photo"], groups[0].Apps.Select(a => a.App.Name));
     }
 
-    private StatsResult Compute(PeriodKind kind, string? day = null, CountingRules? rules = null, StatsFilter? filter = null) =>
-        Compute(Period.Containing(kind, Date(day ?? "2026-12-30")), rules, filter);
+    private StatsResult Compute(PeriodKind kind, string? day = null, CountingMode mode = CountingMode.Active, StatsFilter? filter = null) =>
+        Compute(Period.Containing(kind, Date(day ?? "2026-12-30")), mode, filter);
 
     private StatsResult Compute(
-        Period period, CountingRules? rules = null, StatsFilter? filter = null, DayOfWeek weekStart = DayOfWeek.Monday)
+        Period period, CountingMode mode = CountingMode.Active, StatsFilter? filter = null, DayOfWeek weekStart = DayOfWeek.Monday)
     {
         var apps = new[] { s_celeste, s_photo, s_menu }.ToDictionary(a => a.Id);
-        var data = new StatsData(apps, rules ?? CountingRules.Default, [.. _sessions.OrderBy(s => s.AppId).ThenBy(s => s.Start)], _active, _manual);
+        var data = new StatsData(apps, mode, [.. _sessions.OrderBy(s => s.AppId).ThenBy(s => s.Start)], _active, _manual);
         return StatsService.Compute(data, period, _now, s_montreal, filter, weekStart);
     }
 
+    /// <summary>Un jeu est au premier plan tant qu'il est ouvert, sauf si ses plages sont données.</summary>
     private void Session(TrackedApp app, string start, string end, params (string Start, string End)[] active)
     {
+        active = active is [] && app.Kind != AppKind.Software ? [(start, end)] : active;
         var id = _sessions.Count + 1;
         _sessions.Add(new SessionTime(id, app.Id, Utc(start).ToUnixTimeSeconds(), Utc(end).ToUnixTimeSeconds()));
         _active.AddRange(active.Select(a => new ActiveTime(id, Utc(a.Start).ToUnixTimeSeconds(), Utc(a.End).ToUnixTimeSeconds())));

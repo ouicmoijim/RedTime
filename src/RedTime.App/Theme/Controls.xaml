@@ -181,6 +181,20 @@
     </Style.Triggers>
   </Style>
 
+  <!-- Dans une ligne ou une carte : visible, sans prendre le dessus sur le nom et le temps. -->
+  <Style x:Key="SmallButton" TargetType="Button" BasedOn="{StaticResource QuietButton}">
+    <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="Padding" Value="10,0" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Style.Triggers>
+      <Trigger Property="IsMouseOver" Value="True">
+        <Setter Property="Background" Value="{StaticResource Line}" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
+
   <!-- Une seule icône : toujours avec un nom pour les lecteurs d'écran et une infobulle. -->
   <Style x:Key="IconButton" TargetType="Button" BasedOn="{StaticResource QuietButton}">
     <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
