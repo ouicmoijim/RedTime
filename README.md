@@ -144,3 +144,7 @@ The design documents and code comments are in French: [detailed plan](docs/PLAN.
 [MIT](LICENSE). Use it, change it and share it, even in a commercial product. Just keep the license text with it. The components RedTime relies on are listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
 
 The "ocmj" logo and name are the author's brand and are not covered by the MIT license. If you publish your own version, remove or replace them: [TRADEMARKS.md](TRADEMARKS.md) says where they are.
+
+## About the author
+
+RedTime is made by ocmj. See my other projects on [my website](https://jimtrepaniermartel.ocmj.workers.dev) (in French).

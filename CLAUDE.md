@@ -182,7 +182,7 @@ Vérifiés sur la machine cible le 2026-12-28, sauf mention contraire.
 - **Ne jamais écrire dans les fichiers de Steam.**
 - **Ne jamais enregistrer le titre des fenêtres** hors émulateurs : il peut contenir un nom de document ou de contact. Pour un émulateur, garder seulement le nom du jeu extrait.
 - **Aucune donnée ne quitte l'ordinateur** sans une action explicite de l'utilisateur. Chercher une mise à jour se fait sur un clic, ou à l'ouverture de la fenêtre si l'utilisateur l'a demandé dans les réglages.
-- **Ne jamais commiter** de base de données, de journal ou de donnée personnelle : le dépôt est public. Cela comprend le vrai nom, le courriel et les dossiers de l'utilisateur, et la liste de ses jeux. Les commits portent son pseudonyme et son adresse anonyme GitHub. Une version `Release` ne contient pas le chemin du code source (`PathMap`).
+- **Ne jamais commiter** de base de données, de journal ou de donnée personnelle : le dépôt est public. Cela comprend le vrai nom, le courriel et les dossiers de l'utilisateur, et la liste de ses jeux. Seule exception, voulue par l'utilisateur : le lien vers son site au bas du README, dont l'adresse contient son nom. Les commits portent son pseudonyme et son adresse anonyme GitHub. Une version `Release` ne contient pas le chemin du code source (`PathMap`).
 
 ## Conventions
 
