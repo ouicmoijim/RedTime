@@ -3,6 +3,7 @@
 **See where your time goes, in every game and every app.**
 
 RedTime is a time tracker for Windows. It measures how long you spend in your games and your software, wherever they come from. It runs quietly in the background and opens when you want to look at your numbers.
+This app is AI made, human tested. This is why all the code is shared and I encourage you to modify it. 
 
 ![The home page: the app in front now, the screen time for the month and a chart by day](docs/images/home.png)
 
