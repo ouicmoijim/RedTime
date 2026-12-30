@@ -197,7 +197,8 @@ public static class Strings
     public static string StartupTrial => Pick("Indisponible ici : cette fenêtre se sert d'un dossier de données d'essai.", "Not available here: this window uses a trial data folder.");
     public static string StartupNotChanged => Pick("Windows a refusé ce changement.", "Windows refused this change.");
     public static string IdleTitle => Pick("Pause sans clavier ni souris", "Stop counting when idle");
-    public static string IdleHelp => Pick("Un logiciel laissé au premier plan cesse de compter après ce délai, sauf pendant une vidéo ou un appel. Les jeux ne sont pas touchés, car Windows ne voit pas les manettes. Le changement vaut pour la suite.", "Software left in front stops counting after this long, except during a video or a call. Games are not affected, because Windows cannot see controllers. The change applies from now on.");
+    public static string IdleHelp => Pick("Un logiciel laissé au premier plan cesse de compter après ce délai, sauf pendant une vidéo ou un appel. Avec « Jamais », il compte tant qu'il est devant et que l'ordinateur n'est ni en veille ni verrouillé. Les jeux ne sont pas touchés, car Windows ne voit pas les manettes. Le changement vaut pour la suite.", "Software left in front stops counting after this long, except during a video or a call. With “Never”, it counts as long as it is in front and the computer is not asleep or locked. Games are not affected, because Windows cannot see controllers. The change applies from now on.");
+    public static string IdleNever => Pick("Jamais", "Never");
     public static string BackupTitle => Pick("Sauvegardes", "Backups");
     public static string BackupHelp => Pick("RedTime garde une copie par jour, pour les 14 derniers jours d'utilisation.", "RedTime keeps one copy a day, for the last 14 days of use.");
     public static string BackupLast => Pick("Dernière copie : {0}.", "Last copy: {0}.");

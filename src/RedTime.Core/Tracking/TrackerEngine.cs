@@ -71,8 +71,11 @@ public sealed class TrackerEngine
     private long? _lastWatchedMs;
     private long _suspendedAtMs;
 
-    /// <summary>Un logiciel laissé sans clavier, ni souris, ni vidéo plus longtemps que cela n'est plus actif.</summary>
-    public required TimeSpan IdleThreshold { get; set; }
+    /// <summary>
+    /// Un logiciel laissé sans clavier, ni souris, ni vidéo plus longtemps que cela n'est plus actif.
+    /// <c>null</c> : il reste actif tant qu'il est devant.
+    /// </summary>
+    public required TimeSpan? IdleThreshold { get; set; }
 
     public PauseReasons Paused { get; private set; }
 
@@ -227,7 +230,7 @@ public sealed class TrackerEngine
             var inForeground = now.ForegroundAppId == appId;
 
             // Jamais d'inactivité pour un jeu : Windows ne voit pas les manettes.
-            var idle = now.Running[appId].App.Kind == AppKind.Software && unused >= IdleThreshold;
+            var idle = now.Running[appId].App.Kind == AppKind.Software && IdleThreshold is { } threshold && unused >= threshold;
 
             if (inForeground && !idle)
             {

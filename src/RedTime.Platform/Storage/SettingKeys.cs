@@ -25,20 +25,26 @@ public static class SettingKeys
     private const string Paused = "paused";
     private const string RestoreFrom = "restore_from";
     private const string IdleThreshold = "idle_threshold_seconds";
+    private const string Never = "never";
     private const string WeekStart = "week_start";
     private const string ChecksUpdates = "checks_updates";
     private const string LastUpdateCheck = "last_update_check_utc";
     private const string LanguageKey = "language";
     private const string Animations = "animations";
 
-    public static TimeSpan GetIdleThreshold(this SettingsStore settings) =>
-        int.TryParse(settings.Get(IdleThreshold), NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) && seconds > 0
-            ? TimeSpan.FromSeconds(seconds)
-            : TimeSpan.FromMinutes(5);
+    /// <summary>Délai sans clavier ni souris après lequel un logiciel cesse de compter, ou <c>null</c> pour jamais.</summary>
+    public static TimeSpan? GetIdleThreshold(this SettingsStore settings) =>
+        settings.Get(IdleThreshold) switch
+        {
+            Never => null,
+            var text when int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) && seconds > 0
+                => TimeSpan.FromSeconds(seconds),
+            _ => TimeSpan.FromMinutes(5),
+        };
 
     /// <summary>Ne vaut que pour la suite : le temps déjà enregistré ne change pas.</summary>
-    public static void SetIdleThreshold(this SettingsStore settings, TimeSpan threshold) =>
-        settings.Set(IdleThreshold, ((int)threshold.TotalSeconds).ToString(CultureInfo.InvariantCulture));
+    public static void SetIdleThreshold(this SettingsStore settings, TimeSpan? threshold) =>
+        settings.Set(IdleThreshold, threshold is { } delay ? ((int)delay.TotalSeconds).ToString(CultureInfo.InvariantCulture) : Never);
 
     /// <summary>L'utilisateur a suspendu le suivi. Oublié au redémarrage de RedTime, pour ne pas perdre des jours.</summary>
     public static bool IsPaused(this SettingsStore settings) => settings.Get(Paused) == "1";
