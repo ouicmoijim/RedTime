@@ -9,7 +9,7 @@ public partial class SettingsView : UserControl
     public SettingsView() => InitializeComponent();
 
     private void OnAddEmulator(object sender, RoutedEventArgs e) =>
-        ((MainWindow)Window.GetWindow(this)).AddEmulator(null, string.Empty);
+        ((SettingsPage)DataContext).AddEmulator();
 
     private void OnImportSteam(object sender, RoutedEventArgs e) => ((SettingsPage)DataContext).ImportSteam();
 

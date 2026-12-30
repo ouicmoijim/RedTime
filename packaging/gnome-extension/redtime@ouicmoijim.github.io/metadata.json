@@ -1,0 +1,8 @@
+{
+  "uuid": "redtime@ouicmoijim.github.io",
+  "name": "RedTime",
+  "description": "Tells RedTime which app is in front, so it can count your time. Window titles are only shared for game emulators. Nothing leaves your computer.",
+  "shell-version": ["45", "46", "47", "48", "49", "50", "51"],
+  "url": "https://github.com/ouicmoijim/RedTime",
+  "version-name": "1"
+}

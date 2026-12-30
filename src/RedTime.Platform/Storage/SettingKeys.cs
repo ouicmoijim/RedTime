@@ -17,6 +17,18 @@ public enum AnimationLevel
     None,
 }
 
+/// <summary>Sous Linux, chaque bureau a sa propre façon de dire quelle fenêtre est devant.</summary>
+public enum WindowFeedState
+{
+    Ready,
+
+    /// <summary>GNOME : l'utilisateur doit encore activer l'extension de RedTime.</summary>
+    NeedsExtension,
+
+    /// <summary>Bureau inconnu : seul le temps ouvert peut être compté.</summary>
+    Unsupported,
+}
+
 /// <summary>Réglages lus par les deux programmes, avec leur valeur par défaut.</summary>
 public static class SettingKeys
 {
@@ -29,6 +41,7 @@ public static class SettingKeys
     private const string ChecksUpdates = "checks_updates";
     private const string LastUpdateCheck = "last_update_check_utc";
     private const string LanguageKey = "language";
+    private const string WindowFeed = "window_feed";
     private const string Animations = "animations";
 
     public static TimeSpan GetIdleThreshold(this SettingsStore settings) =>
@@ -97,7 +110,24 @@ public static class SettingKeys
     public static void SetLastUpdateCheck(this SettingsStore settings, DateTimeOffset date) =>
         settings.Set(LastUpdateCheck, date.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture));
 
-    /// <summary>Langue choisie, « fr » ou « en », ou <c>null</c> pour suivre celle de Windows.</summary>
+    /// <summary>Sous Linux : ce que l'agent sait des fenêtres. Il l'écrit, la fenêtre le lit.</summary>
+    public static WindowFeedState GetWindowFeedState(this SettingsStore settings) =>
+        settings.Get(WindowFeed) switch
+        {
+            "extension" => WindowFeedState.NeedsExtension,
+            "unsupported" => WindowFeedState.Unsupported,
+            _ => WindowFeedState.Ready,
+        };
+
+    public static void SetWindowFeedState(this SettingsStore settings, WindowFeedState state) =>
+        settings.Set(WindowFeed, state switch
+        {
+            WindowFeedState.NeedsExtension => "extension",
+            WindowFeedState.Unsupported => "unsupported",
+            _ => "ready",
+        });
+
+    /// <summary>Langue choisie, « fr » ou « en », ou <c>null</c> pour suivre celle du système.</summary>
     public static string? GetLanguage(this SettingsStore settings) =>
         settings.Get(LanguageKey) is "fr" or "en" ? settings.Get(LanguageKey) : null;
 
@@ -106,5 +136,5 @@ public static class SettingKeys
 
     /// <summary>Applique la langue choisie aux textes de ce programme.</summary>
     public static void ApplyLanguage(this SettingsStore settings) =>
-        Language.IsFrench = settings.GetLanguage() is { } language ? language == "fr" : WindowsLanguage.IsFrench;
+        Language.IsFrench = settings.GetLanguage() is { } language ? language == "fr" : SystemLanguage.IsFrench;
 }

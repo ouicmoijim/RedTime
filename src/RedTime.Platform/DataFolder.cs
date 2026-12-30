@@ -12,8 +12,13 @@ public sealed class DataFolder
     /// </summary>
     public const string PathVariable = "REDTIME_DATA_DIR";
 
+    // Sous Linux, un nom de dossier s'écrit en minuscules, et « A » et « a » sont deux dossiers différents.
     private static readonly string DefaultPath = System.IO.Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RedTime");
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify),
+        OperatingSystem.IsWindows() ? "RedTime" : "redtime");
+
+    private static readonly StringComparison PathComparison =
+        OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
     private DataFolder(string path)
     {
@@ -24,7 +29,7 @@ public sealed class DataFolder
     public string Path { get; }
 
     /// <summary>Celui de l'utilisateur, et non un dossier d'essai choisi avec <c>--data-dir</c>.</summary>
-    public bool IsDefault => string.Equals(Path, DefaultPath, StringComparison.OrdinalIgnoreCase);
+    public bool IsDefault => string.Equals(Path, DefaultPath, PathComparison);
 
     /// <summary>
     /// Identifie l'instance liée à ce dossier. Une version de développement et la version installée
@@ -48,7 +53,7 @@ public sealed class DataFolder
             : System.IO.Path.GetFullPath(requested);
 
         path = System.IO.Path.TrimEndingDirectorySeparator(path);
-        Directory.CreateDirectory(path);
+        CreatePrivate(path);
         return new DataFolder(path);
     }
 
@@ -78,11 +83,24 @@ public sealed class DataFolder
         }
     }
 
+    // Les heures de chacun ne regardent que lui. Sous Windows, le dossier de l'utilisateur est déjà protégé.
+    internal static void CreatePrivate(string path)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Directory.CreateDirectory(path);
+        }
+        else
+        {
+            Directory.CreateDirectory(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+    }
+
     // FNV-1a : stable d'un lancement à l'autre, contrairement à string.GetHashCode.
     private static string ComputeInstanceId(string path)
     {
         var hash = 14695981039346656037UL;
-        foreach (var c in path.ToUpperInvariant())
+        foreach (var c in OperatingSystem.IsWindows() ? path.ToUpperInvariant() : path)
         {
             hash = (hash ^ c) * 1099511628211UL;
         }

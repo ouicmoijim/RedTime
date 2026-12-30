@@ -1,0 +1,52 @@
+<UserControl x:Class="RedTime.App.Pages.GroupView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:RedTime.App"
+             xmlns:c="using:RedTime.App.Controls"
+             xmlns:pages="using:RedTime.App.Pages"
+             x:DataType="pages:GroupPage" Focusable="False">
+  <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+    <StackPanel MaxWidth="900" Margin="40,22,40,40" VerticalAlignment="Top">
+      <DockPanel Margin="0,0,0,24">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+          <Button Click="OnRename" Classes="IconButton" Content="&#xE8AC;" ToolTip.Tip="{x:Static app:Strings.Rename}" AutomationProperties.Name="{x:Static app:Strings.Rename}" />
+          <Button Click="OnDelete" Classes="IconButton" Content="&#xE74D;" ToolTip.Tip="{x:Static app:Strings.Delete}" AutomationProperties.Name="{x:Static app:Strings.Delete}" />
+        </StackPanel>
+        <TextBlock Classes="PageTitle" Text="{Binding Name}" VerticalAlignment="Center" />
+      </DockPanel>
+
+      <c:PeriodBar DataContext="{Binding Stats.Period}" />
+      <StackPanel IsVisible="{Binding HasData}">
+        <pages:StatsPanel DataContext="{Binding Stats}" Margin="0,16,0,0" />
+        <TextBlock Classes="SectionTitle" Text="{x:Static app:Strings.RankingTitle}" Margin="0,34,0,8" />
+        <pages:RankList ItemsSource="{Binding Ranking}" />
+      </StackPanel>
+      <TextBlock Classes="Soft" Text="{Binding EmptyText}" Margin="0,24,0,0" IsVisible="{Binding HasNoData}" />
+
+      <TextBlock Classes="SectionTitle" Text="{x:Static app:Strings.GroupApps}" Margin="0,38,0,0" />
+      <TextBlock Classes="Soft" Text="{x:Static app:Strings.GroupAppsHelp}" Margin="0,4,0,12" />
+      <Border Classes="Card" Padding="22,14" Margin="0,0,0,14">
+        <CheckBox Classes="Switch" IsChecked="{Binding AddsGames}" AutomationProperties.Name="{x:Static app:Strings.GroupAddsGames}">
+          <StackPanel>
+            <TextBlock Text="{x:Static app:Strings.GroupAddsGames}" TextWrapping="Wrap" />
+            <TextBlock Text="{x:Static app:Strings.GroupAddsGamesHelp}" Classes="Hint" />
+          </StackPanel>
+        </CheckBox>
+      </Border>
+      <TextBox Text="{Binding Search}" PlaceholderText="{x:Static app:Strings.Search}" MaxWidth="300" HorizontalAlignment="Left" Width="300" Margin="0,0,0,10"
+               AutomationProperties.Name="{x:Static app:Strings.Search}" />
+      <ItemsControl ItemsSource="{Binding Members}" Focusable="False">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <CheckBox Classes="Check" IsChecked="{Binding IsMember}" AutomationProperties.Name="{Binding Name}">
+              <StackPanel Orientation="Horizontal">
+                <c:AppIcon Image="{Binding Image}" AppName="{Binding Name}" IsSoftware="{Binding IsSoftware}" Width="26" Height="26" Margin="0,0,12,0" />
+                <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+              </StackPanel>
+            </CheckBox>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

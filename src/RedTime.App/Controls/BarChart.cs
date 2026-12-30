@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
@@ -7,30 +6,6 @@ using System.Windows.Media;
 using RedTime.Core.Statistics;
 
 namespace RedTime.App.Controls;
-
-/// <summary>Une barre : les jeux en bas, les logiciels au-dessus.</summary>
-/// <param name="Label">Sous la barre.</param>
-/// <param name="Title">Dans l'infobulle.</param>
-/// <param name="Open">Ouvre cette période, ou <c>null</c> s'il n'y a rien de plus précis à montrer.</param>
-public sealed record ChartBar(string Label, string Title, TimeSpan Games, TimeSpan Software, Action? Open)
-{
-    public TimeSpan Total => Games + Software;
-
-    /// <summary>Parts ajoutées à la main ou importées, comprises dans les deux durées. Elles sont rayées.</summary>
-    public TimeSpan AddedGames { get; init; }
-
-    public TimeSpan AddedSoftware { get; init; }
-
-    public TimeSpan Added => AddedGames + AddedSoftware;
-
-    /// <summary>Temps ouvert, premier plan compris, ou <c>null</c> si seul le premier plan est montré.</summary>
-    public TimeSpan? WhileOpen { get; init; }
-
-    /// <summary>Couleur du temps ouvert.</summary>
-    public bool IsSoftware { get; init; }
-
-    public TimeSpan Height => WhileOpen > Total ? WhileOpen.Value : Total;
-}
 
 /// <summary>
 /// Graphique à barres empilées, dessiné à la main, sans bibliothèque. Les barres montent de zéro quand la page
@@ -56,18 +31,11 @@ public sealed class BarChart : FrameworkElement
     // Part de l'animation entre le départ de la première barre et celui de la dernière : elles montent en vague.
     private const double Wave = 0.45;
 
-    // Du plus fin au plus large, pour que l'axe ait toujours de 2 à 5 pas à des valeurs rondes.
-    private static readonly int[] s_steps =
-    [
-        60, 120, 300, 600, 900, 1800, 3600, 7200, 10_800, 14_400, 21_600, 43_200, 72_000,
-        36_000 * 5, 36_000 * 10, 36_000 * 20, 36_000 * 50, 36_000 * 100, 36_000 * 200, 36_000 * 500,
-    ];
-
     private int _hovered = -1;
 
     // D'où partent les barres, en part de la hauteur. Rien : elles partent de zéro.
-    private Heights[]? _from;
-    private Heights[] _shown = [];
+    private BarHeights[]? _from;
+    private BarHeights[] _shown = [];
 
     public BarChart()
     {
@@ -138,7 +106,7 @@ public sealed class BarChart : FrameworkElement
                 Hovered = _hovered < 0
                     ? (e.Key == Key.Left ? bars.Count - 1 : 0)
                     : Math.Clamp(_hovered + (e.Key == Key.Left ? -1 : 1), 0, bars.Count - 1);
-                (UIElementAutomationPeer.FromElement(this) as Peer)?.Announce(Describe(bars[_hovered]));
+                (UIElementAutomationPeer.FromElement(this) as Peer)?.Announce(bars[_hovered].Describe());
                 e.Handled = true;
                 break;
             case Key.Enter or Key.Space when _hovered >= 0:
@@ -180,7 +148,7 @@ public sealed class BarChart : FrameworkElement
         var every = Math.Max(1, (int)Math.Ceiling((labels.Max(l => l.Width) + 8) / slot));
         if (_shown.Length != bars.Count)
         {
-            _shown = new Heights[bars.Count];
+            _shown = new BarHeights[bars.Count];
         }
 
         var progress = (double)GetValue(s_progressProperty);
@@ -194,7 +162,7 @@ public sealed class BarChart : FrameworkElement
             }
 
             var start = bars.Count > 1 ? Wave * i / (bars.Count - 1) : 0;
-            _shown[i] = Heights.Between(_from?[i] ?? default, Heights.Of(bars[i], top), Motion.Ease((progress - start) / (1 - Wave)));
+            _shown[i] = BarHeights.Between(_from?[i] ?? default, BarHeights.Of(bars[i], top), Motion.Ease((progress - start) / (1 - Wave)));
             DrawBar(drawingContext, bars[i], _shown[i], x + ((slot - barWidth) / 2), barWidth, height);
             if (i % every == 0)
             {
@@ -207,13 +175,6 @@ public sealed class BarChart : FrameworkElement
             DrawTooltip(drawingContext, bars[_hovered], left + ((_hovered + 0.5) * slot), barWidth);
         }
     }
-
-    private static string Describe(ChartBar bar) =>
-        (bar.WhileOpen is { } open
-            ? $"{bar.Title} : {Strings.InFront} {DurationText.Compact(bar.Total)}, {Strings.WhileOpen} {DurationText.Compact(open)}"
-            : $"{bar.Title} : {DurationText.Compact(bar.Total)}, {Strings.Games} {DurationText.Compact(bar.Games)}, "
-                + $"{Strings.Software} {DurationText.Compact(bar.Software)}")
-        + (bar.Added > TimeSpan.Zero ? $", {Format.Text(Strings.AddedPart, DurationText.Compact(bar.Added))}" : string.Empty);
 
     private void OnBarsChanged(IReadOnlyList<ChartBar>? old)
     {
@@ -238,13 +199,13 @@ public sealed class BarChart : FrameworkElement
         // Des barres déjà en mouvement gardent leur élan et visent les nouvelles valeurs.
         Plot(out _, out var top);
         if ((double)GetValue(s_progressProperty) == 1 && _shown.Length == bars.Count
-            && bars.Where((b, i) => Heights.Of(b, top).IsFarFrom(_shown[i])).Any())
+            && bars.Where((b, i) => BarHeights.Of(b, top).IsFarFrom(_shown[i])).Any())
         {
             Grow([.. _shown]);
         }
     }
 
-    private void Grow(Heights[]? from)
+    private void Grow(BarHeights[]? from)
     {
         _from = from;
         if (Motion.IsOn)
@@ -276,10 +237,7 @@ public sealed class BarChart : FrameworkElement
     /// <summary>Zone des barres et échelle verticale.</summary>
     private (double Left, double Width, double Height) Plot(out int step, out int top)
     {
-        var max = Math.Max(1, Bars!.Max(b => b.Height.TotalSeconds));
-        step = Array.Find(s_steps, s => max / s <= 5);
-        step = step == 0 ? s_steps[^1] : step;
-        top = (int)Math.Ceiling(max / step) * step;
+        (step, top) = ChartBar.Scale(Bars!);
 
         // Le plus long n'est pas toujours celui du haut : « 1 h 30 » sous « 2 h ».
         var widest = 0.0;
@@ -292,7 +250,7 @@ public sealed class BarChart : FrameworkElement
         return (left, Math.Max(1, ActualWidth - left), Math.Max(1, ActualHeight - LabelHeight - TopSpace));
     }
 
-    private void DrawBar(DrawingContext context, ChartBar bar, Heights shown, double x, double width, double height)
+    private void DrawBar(DrawingContext context, ChartBar bar, BarHeights shown, double x, double width, double height)
     {
         var bottom = TopSpace + height;
         if (bar.WhileOpen > bar.Total && shown.Open > 0)
@@ -384,24 +342,6 @@ public sealed class BarChart : FrameworkElement
     private FormattedText Text(string text, string brush, double size = ChartDrawing.FontSize, bool bold = false) =>
         ChartDrawing.Text(this, text, brush, size, bold);
 
-    /// <summary>Hauteurs d'une barre, en part de celle du graphique.</summary>
-    private readonly record struct Heights(double Games, double Software, double Open)
-    {
-        public static Heights Of(ChartBar bar, int top) =>
-            new(bar.Games.TotalSeconds / top, bar.Software.TotalSeconds / top, (bar.WhileOpen?.TotalSeconds ?? 0) / top);
-
-        public static Heights Between(Heights from, Heights to, double progress) => progress >= 1 ? to : new(
-            from.Games + ((to.Games - from.Games) * progress),
-            from.Software + ((to.Software - from.Software) * progress),
-            from.Open + ((to.Open - from.Open) * progress));
-
-        public bool IsFarFrom(Heights other)
-        {
-            const double Visible = 0.015;
-            return Math.Abs(Games - other.Games) > Visible || Math.Abs(Software - other.Software) > Visible || Math.Abs(Open - other.Open) > Visible;
-        }
-    }
-
     /// <summary>Un lecteur d'écran lit toutes les barres, ou celle choisie avec les flèches.</summary>
     private sealed class Peer(BarChart chart) : FrameworkElementAutomationPeer(chart)
     {
@@ -415,7 +355,7 @@ public sealed class BarChart : FrameworkElement
         protected override string GetNameCore()
         {
             var bars = chart.Bars ?? [];
-            return $"{Strings.ChartLabel}. " + string.Join("; ", bars.Where(b => b.Total > TimeSpan.Zero).Select(Describe));
+            return $"{Strings.ChartLabel}. " + string.Join("; ", bars.Where(b => b.Total > TimeSpan.Zero).Select(b => b.Describe()));
         }
 
         protected override string GetHelpTextCore() => Strings.ChartHelp;

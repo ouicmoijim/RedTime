@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- Même dessin que redtime.ico (build/make_icon.py), pour Linux. -->
+  <rect width="256" height="256" rx="56.3" fill="#801616"/>
+  <path d="M128 54.4A73.6 73.6 0 1 1 58.84 102.83" fill="none" stroke="#fff" stroke-width="21.8" stroke-linecap="round"/>
+  <path d="M108.8 89.6V166.4L171 128Z" fill="#fff"/>
+</svg>

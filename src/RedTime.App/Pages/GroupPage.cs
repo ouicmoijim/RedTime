@@ -1,6 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Windows;
-using System.Windows.Media;
 using RedTime.App.Dialogs;
 using RedTime.Core.Apps;
 using RedTime.Core.Statistics;

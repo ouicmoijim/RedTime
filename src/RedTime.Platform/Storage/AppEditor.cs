@@ -120,6 +120,15 @@ public sealed class AppEditor(SqliteConnection connection)
         return result;
     }
 
+    /// <summary>Identifiant du paquet d'une app : une app du Store, ou une app Flatpak ou Snap sous Linux.</summary>
+    public string? PackageOf(long appId)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT value FROM app_matchers WHERE app_id = $id AND type = 'package' ORDER BY id LIMIT 1";
+        command.Parameters.AddWithValue("$id", appId);
+        return command.ExecuteScalar() as string;
+    }
+
     /// <summary>Sujet de chaque app que RedTime connaissait d'avance.</summary>
     public IReadOnlyDictionary<long, AppTopic> Topics()
     {

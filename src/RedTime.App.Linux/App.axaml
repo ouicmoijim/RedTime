@@ -1,0 +1,25 @@
+<Application x:Class="RedTime.App.App"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Name="RedTime" RequestedThemeVariant="Dark">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="/Theme/Palette.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <!-- Theme/Controls.axaml dessine ces contrôles de A à Z. Sans ces thèmes vides, celui d'Avalonia garderait
+           le dessus dès qu'un état change : survol, sélection. -->
+      <ControlTheme x:Key="{x:Type Button}" TargetType="Button" />
+      <ControlTheme x:Key="{x:Type ToggleButton}" TargetType="ToggleButton" />
+      <ControlTheme x:Key="{x:Type CheckBox}" TargetType="CheckBox" />
+      <ControlTheme x:Key="{x:Type ListBoxItem}" TargetType="ListBoxItem" />
+      <ControlTheme x:Key="{x:Type ComboBox}" TargetType="ComboBox" />
+      <ControlTheme x:Key="{x:Type ComboBoxItem}" TargetType="ComboBoxItem" />
+      <ControlTheme x:Key="{x:Type ScrollBar}" TargetType="ScrollBar" />
+    </ResourceDictionary>
+  </Application.Resources>
+  <Application.Styles>
+    <SimpleTheme />
+    <StyleInclude Source="/Theme/Controls.axaml" />
+  </Application.Styles>
+</Application>

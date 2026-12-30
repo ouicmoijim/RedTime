@@ -8,13 +8,16 @@ public static class GameFolder
     [
         "UnityPlayer.dll", "steam_api64.dll", "steam_api.dll", "steam_appid.txt", "data.win", "EOSSDK-Win64-Shipping.dll",
         "Galaxy64.dll", "GameAssembly.dll", "xinput1_3.dll", "xinput1_4.dll",
+        "UnityPlayer.so", "GameAssembly.so", "libsteam_api.so",
     ];
 
     /// <summary>Une supposition : l'utilisateur peut changer le type de l'app dans sa fiche.</summary>
     public static bool LooksLikeGame(string exePath)
     {
-        // Nom que le moteur Unreal donne à tous ses jeux.
-        if (exePath.EndsWith("-Shipping.exe", StringComparison.OrdinalIgnoreCase))
+        // Noms que les moteurs Unreal, puis Unity sous Linux, donnent à tous leurs jeux.
+        if (exePath.EndsWith("-Shipping.exe", StringComparison.OrdinalIgnoreCase)
+            || exePath.EndsWith("-Linux-Shipping", StringComparison.OrdinalIgnoreCase)
+            || exePath.EndsWith(".x86_64", StringComparison.OrdinalIgnoreCase))
         {
             return true;
         }

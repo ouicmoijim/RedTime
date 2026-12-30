@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Windows;
 using RedTime.App.Dialogs;
 using RedTime.Core.Apps;
 using RedTime.Core.Statistics;

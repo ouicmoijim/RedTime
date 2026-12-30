@@ -23,7 +23,7 @@ internal static class Program
             var options = LaunchOptions.Parse(args);
             var folder = DataFolder.Open(options.DataDir);
             log = new ErrorLog(folder.LogDirectory, "fenetre");
-            Language.IsFrench = WindowsLanguage.IsFrench;
+            Language.IsFrench = SystemLanguage.IsFrench;
             Run(folder);
             return 0;
         }

@@ -1,0 +1,76 @@
+<UserControl x:Class="RedTime.App.Pages.GroupsView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pages="using:RedTime.App.Pages"
+             xmlns:app="using:RedTime.App"
+             xmlns:c="using:RedTime.App.Controls"
+             x:DataType="pages:GroupsPage" Focusable="False">
+  <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+    <StackPanel MaxWidth="900" Margin="40,34" VerticalAlignment="Top">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Click="OnNew" Content="{x:Static app:Strings.GroupNew}" VerticalAlignment="Center" Margin="16,0,0,0" />
+        <TextBlock Classes="PageTitle" Text="{x:Static app:Strings.NavGroups}" VerticalAlignment="Center" />
+      </DockPanel>
+      <TextBlock Classes="Soft" Text="{x:Static app:Strings.GroupsHelp}" Margin="0,8,0,24" />
+
+      <StackPanel IsVisible="{Binding HasGroups}">
+        <c:PeriodBar DataContext="{Binding Period}" Margin="0,0,0,20" />
+        <ItemsControl ItemsSource="{Binding Groups}" Focusable="False">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Button Click="OnOpen" Classes="CardButton" Margin="0,0,0,12" AutomationProperties.Name="{Binding Spoken}">
+                <StackPanel>
+                  <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding Time}" FontFamily="{StaticResource TitleFont}" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center" Margin="16,0,0,0" />
+                    <StackPanel>
+                      <TextBlock Text="{Binding Name}" Classes="SectionTitle" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Details}" Foreground="{StaticResource TextSoft}" FontSize="13" Margin="0,2,0,0" />
+                    </StackPanel>
+                  </DockPanel>
+                  <c:ShareBar Games="{Binding Games}" Software="{Binding Software}" Height="8" Margin="0,12,0,12" />
+                  <ItemsControl ItemsSource="{Binding Top}" Focusable="False">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <WrapPanel />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <TextBlock Text="{Binding Mode=OneTime}" FontSize="13" Foreground="{StaticResource TextSoft}" Margin="0,0,26,0" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <TextBlock Text="{Binding Note}" FontSize="13" Foreground="{StaticResource TextSoft}" IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Classes="Soft" FontSize="13" Text="{x:Static app:Strings.GroupsOverlap}" Margin="0,6,0,0" />
+      </StackPanel>
+
+      <StackPanel IsVisible="{Binding HasSuggestions}" Margin="0,30,0,0">
+        <TextBlock Classes="SectionTitle" Text="{x:Static app:Strings.GroupsSuggestions}" />
+        <TextBlock Classes="Soft" Text="{x:Static app:Strings.GroupsSuggestionsHelp}" Margin="0,4,0,14" />
+        <ItemsControl ItemsSource="{Binding Suggestions}" Focusable="False">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Button Click="OnAccept" Classes="OutlineButton" Margin="0,0,10,10" AutomationProperties.Name="{Binding Spoken}">
+                <StackPanel Orientation="Horizontal">
+                  <c:Icon FontSize="13" Glyph="&#xE710;" Margin="0,0,10,0" />
+                  <TextBlock Text="{Binding Name}" />
+                  <TextBlock Text="{Binding Details}" Foreground="{StaticResource TextSoft}" Margin="10,0,0,0" />
+                </StackPanel>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

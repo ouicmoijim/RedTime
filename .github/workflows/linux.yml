@@ -1,0 +1,146 @@
+name: Linux
+
+# La machine de développement est sous Windows : c'est ici que la version Linux tourne pour vrai.
+on:
+  push:
+    branches: [main, linux]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  archive:
+    # La plus vieille version proposée : le programme marche ensuite partout où la glibc est au moins aussi récente.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Installer les outils
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq clang zlib1g-dev dbus dbus-x11 xvfb imagemagick libfontconfig1 desktop-file-utils
+      - name: Tester
+        run: dotnet test tests/RedTime.Tests -c Release
+      - name: Fabriquer l'archive
+        run: bash build/publish-linux.sh
+      - name: Essayer le programme
+        run: bash tests/linux/smoke.sh "$(echo "$PWD"/artifacts/linux/redtime-*-linux-x64)/lib/redtime" "$PWD/artifacts/linux/fenetre.png"
+      - name: Essayer le script d'installation
+        run: |
+          folder=$(echo "$PWD"/artifacts/linux/redtime-*-linux-x64)
+          sh "$folder/install.sh"
+          test -x "$HOME/.local/bin/redtime"
+          desktop-file-validate "$HOME/.local/share/applications/io.github.ouicmoijim.RedTime.desktop"
+          sh "$folder/install.sh" --remove
+          test ! -e "$HOME/.local/lib/redtime"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: linux
+          path: |
+            artifacts/linux/*.tar.gz
+            artifacts/linux/PKGBUILD
+            artifacts/linux/redtime.spec
+            artifacts/linux/fenetre.png
+
+  fedora:
+    needs: archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: fedora:latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v6
+        with:
+          name: linux
+          path: linux
+      - name: Fabriquer le paquet
+        run: |
+          dnf install -yq rpm-build desktop-file-utils libappstream-glib dbus-daemon xorg-x11-server-Xvfb ImageMagick
+          top=$(rpm --eval '%{_topdir}')
+          mkdir -p "$top/SOURCES"
+          cp linux/redtime-*.tar.gz "$top/SOURCES/"
+          rpmbuild -bb linux/redtime.spec
+          cp "$top"/RPMS/x86_64/redtime-*.rpm linux/
+      - name: Installer, essayer, désinstaller
+        run: |
+          dnf install -y ./linux/redtime-*.rpm
+          bash tests/linux/smoke.sh /usr/lib/redtime "$PWD/linux/fedora.png"
+          dnf remove -y redtime
+          test ! -e /usr/lib/redtime
+      - uses: actions/upload-artifact@v5
+        with:
+          name: fedora
+          path: |
+            linux/*.rpm
+            linux/fedora.png
+
+  arch:
+    # CachyOS se sert des mêmes paquets qu'Arch.
+    needs: archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: archlinux:latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v6
+        with:
+          name: linux
+          path: linux
+      - name: Fabriquer le paquet
+        run: |
+          pacman -Syu --noconfirm --needed base-devel dbus xorg-server-xvfb xorg-xauth imagemagick
+          useradd -m fabricant
+          chown -R fabricant linux
+          cd linux
+          runuser -u fabricant -- makepkg --nodeps --noconfirm
+      - name: Installer, essayer, désinstaller
+        run: |
+          pacman -U --noconfirm linux/redtime-bin-*.pkg.tar.zst
+          bash tests/linux/smoke.sh /usr/lib/redtime "$PWD/linux/arch.png"
+          pacman -R --noconfirm redtime-bin
+          test ! -e /usr/lib/redtime
+      - uses: actions/upload-artifact@v5
+        with:
+          name: arch
+          path: |
+            linux/*.pkg.tar.zst
+            linux/arch.png
+
+  bureaux:
+    # De vrais bureaux, sans écran : RedTime doit voir passer deux fenêtres, l'une après l'autre.
+    needs: archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: fedora:latest
+    strategy:
+      fail-fast: false
+      matrix:
+        bureau: [sway, plasma, gnome]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v6
+        with:
+          name: linux
+          path: linux
+      - name: Installer le bureau
+        env:
+          BUREAU: ${{ matrix.bureau }}
+        run: |
+          case $BUREAU in
+            sway) shell=sway ;;
+            plasma) shell=kwin ;;
+            gnome) shell=gnome-shell ;;
+          esac
+          dnf install -yq "$shell" foot dbus-daemon sqlite libicu fontconfig mesa-dri-drivers
+          mkdir programme
+          tar -xzf linux/redtime-*.tar.gz -C programme --strip-components=1
+      - name: Changer de fenêtre
+        run: bash tests/linux/desktop.sh ${{ matrix.bureau }} "$PWD/programme"

@@ -9,7 +9,7 @@ public class PlatformTests
     public void Le_dossier_de_donnees_est_cree()
     {
         using var temp = new TempFolder();
-        var path = temp.File(@"un\deux");
+        var path = temp.File(Path.Combine("un", "deux"));
 
         Assert.Equal(path, DataFolder.Open(path).Path);
         Assert.True(Directory.Exists(path));
@@ -64,8 +64,12 @@ public class PlatformTests
         using var temp = new TempFolder();
         var id = DataFolder.Open(temp.Path).InstanceId;
 
-        Assert.Equal(id, DataFolder.Open(temp.Path + @"\").InstanceId);
-        Assert.Equal(id, DataFolder.Open(temp.Path.ToUpperInvariant()).InstanceId);
+        Assert.Equal(id, DataFolder.Open(temp.Path + Path.DirectorySeparatorChar).InstanceId);
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Equal(id, DataFolder.Open(temp.Path.ToUpperInvariant()).InstanceId);
+        }
+
         Assert.NotEqual(id, DataFolder.Open(temp.File("autre")).InstanceId);
     }
 
@@ -93,25 +97,6 @@ public class PlatformTests
 
         Assert.False(InstanceSignal.IsRunning(InstanceRole.Agent, id));
         Assert.False(InstanceSignal.Send(InstanceRole.Agent, id, InstanceCommand.Show));
-    }
-
-    [Theory]
-    [InlineData(InstanceCommand.Show)]
-    [InlineData(InstanceCommand.UiClosed)]
-    [InlineData(InstanceCommand.Quit)]
-    [InlineData(InstanceCommand.DataChanged)]
-    [InlineData(InstanceCommand.ConfigChanged)]
-    public void Chaque_commande_survit_a_l_aller_retour(InstanceCommand command)
-    {
-        Assert.True(InstanceSignal.TryParse(InstanceSignal.ToMessage(command), out var parsed));
-        Assert.Equal(command, parsed);
-    }
-
-    [Fact]
-    public void Un_message_de_Windows_n_est_pas_une_commande()
-    {
-        Assert.False(InstanceSignal.TryParse(0x0010, out _));
-        Assert.False(InstanceSignal.TryParse(0x8000 + 100, out _));
     }
 
     [Fact]

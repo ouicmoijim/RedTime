@@ -1,0 +1,149 @@
+<UserControl x:Class="RedTime.App.Pages.SettingsView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pages="using:RedTime.App.Pages"
+             xmlns:app="using:RedTime.App"
+             xmlns:c="using:RedTime.App.Controls"
+             x:DataType="pages:SettingsPage" Focusable="False">
+  <UserControl.Styles>
+    <Style Selector="Path.LogoLine">
+      <Setter Property="Stroke" Value="{StaticResource Red}" />
+      <Setter Property="StrokeThickness" Value="3.4" />
+      <Setter Property="StrokeLineCap" Value="Round" />
+      <Setter Property="StrokeJoin" Value="Round" />
+    </Style>
+  </UserControl.Styles>
+  <UserControl.Resources>
+    <DataTemplate x:Key="EmulatorRow" x:DataType="pages:EmulatorRow">
+      <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="0,12">
+        <CheckBox Classes="Switch" IsChecked="{Binding UsesFolderName}" AutomationProperties.Name="{Binding Name}">
+          <StackPanel>
+            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{x:Static app:Strings.EmulatorFolderName}" Classes="Soft" FontSize="13" LineHeight="18" Margin="0,2,0,0" />
+          </StackPanel>
+        </CheckBox>
+      </Border>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+    <StackPanel Margin="40,34" MaxWidth="900" HorizontalAlignment="Stretch">
+      <TextBlock Classes="PageTitle" Text="{x:Static app:Strings.NavSettings}" Margin="0,0,0,28" />
+
+      <TextBlock Classes="SectionTitle" Text="{x:Static app:Strings.ScreenTime}" Margin="0,0,0,12" />
+      <Border Classes="Card">
+        <c:SideBySide>
+          <StackPanel>
+            <TextBlock Text="{x:Static app:Strings.IdleTitle}" TextWrapping="Wrap" />
+            <TextBlock Text="{x:Static app:Strings.IdleHelp}" Classes="Soft" FontSize="13" LineHeight="19" Margin="0,4,0,0" />
+          </StackPanel>
+          <ComboBox ItemsSource="{Binding IdleDelays}" SelectedValueBinding="{ReflectionBinding Value}" SelectedValue="{Binding IdleDelay}" MinWidth="110"
+                    VerticalAlignment="Center" AutomationProperties.Name="{x:Static app:Strings.IdleTitle}" />
+        </c:SideBySide>
+      </Border>
+
+      <TextBlock Classes="SectionTitle" Text="{x:Static app:Strings.StartupTitle}" Margin="0,34,0,12" />
+      <Border Classes="Card">
+        <StackPanel>
+          <CheckBox Classes="Switch" IsChecked="{Binding Startup.IsEnabled}" IsEnabled="{Binding Startup.IsAvailable}" AutomationProperties.Name="{x:Static app:Strings.StartupSwitch}">
+            <StackPanel>
+              <TextBlock Text="{x:Static app:Strings.StartupSwitch}" TextWrapping="Wrap" />
+              <TextBlock Text="{x:Static app:Strings.StartupHelp}" Classes="Soft" FontSize="13" LineHeight="19" Margin="0,4,0,0" />
+            </StackPanel>
+          </CheckBox>
+          <TextBlock Text="{x:Static app:Strings.StartupTrial}" Classes="Hint" Margin="0,10,0,0" IsVisible="{Binding Startup.IsUnavailable}" />
+        </StackPanel>
+      </Border>
+
+      <TextBlock Classes="SectionTitle" Text="{x:Static app:Strings.EmulatorsTitle}" Margin="0,34,0,6" />
+      <TextBlock Classes="Soft" Text="{x:Static app:Strings.EmulatorsHelp}" Margin="0,0,0,12" />
+      <ItemsControl ItemsSource="{Binding Emulators}" ItemTemplate="{StaticResource EmulatorRow}" Focusable="False" />
+
+      <TextBlock Classes="SectionTitle" Text="Steam" Margin="0,34,0,6" />
+      <TextBlock Classes="Soft" Text="{x:Static app:Strings.SteamSettings}" Margin="0,0,0,12" />
+      <Button Content="{x:Static app:Strings.SteamButton}" Click="OnImportSteam" Classes="OutlineButton" HorizontalAlignment="Left" />
+
+      <TextBlock Classes="SectionTitle" Text="{x:Static app:Strings.KeysTitle}" Margin="0,34,0,12" />
+      <StackPanel Orientation="Horizontal">
+        <Border Classes="KeyCap" Margin="0,0,14,0" MinWidth="24"><TextBlock Text="K" HorizontalAlignment="Center" /></Border>
+        <TextBlock Text="{x:Static app:Strings.KeyKeep}" TextWrapping="Wrap" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+        <Border Classes="KeyCap" Margin="0,0,14,0" MinWidth="24"><TextBlock Text="L" HorizontalAlignment="Center" /></Border>
+        <TextBlock Text="{x:Static app:Strings.KeyIgnore}" TextWrapping="Wrap" />
+      </StackPanel>
+      <TextBlock Classes="Hint" Text="{x:Static app:Strings.KeysHelp}" Margin="0,10,0,0" />
+
+      <TextBlock Classes="SectionTitle" Text="{x:Static app:Strings.LanguageTitle}" Margin="0,34,0,12" />
+      <ListBox Classes="Segments" ItemsSource="{Binding Languages}" SelectedValueBinding="{ReflectionBinding Value}" SelectedValue="{Binding Language}"
+               AutomationProperties.Name="{x:Static app:Strings.LanguageTitle}" HorizontalAlignment="Left" />
+
+      <TextBlock Classes="SectionTitle" Text="{x:Static app:Strings.WeekStartTitle}" Margin="0,34,0,12" />
+      <ListBox Classes="Segments" ItemsSource="{Binding WeekStarts}" SelectedValueBinding="{ReflectionBinding Value}" SelectedValue="{Binding WeekStart}"
+               AutomationProperties.Name="{x:Static app:Strings.WeekStartTitle}" HorizontalAlignment="Left" />
+
+      <TextBlock Classes="SectionTitle" Text="{x:Static app:Strings.AnimationsTitle}" Margin="0,34,0,12" />
+      <ListBox Classes="Segments" ItemsSource="{Binding AnimationLevels}" SelectedValueBinding="{ReflectionBinding Value}" SelectedValue="{Binding Animations}"
+               AutomationProperties.Name="{x:Static app:Strings.AnimationsTitle}" HorizontalAlignment="Left" />
+      <TextBlock Classes="Hint" Text="{x:Static app:Strings.AnimationsHelp}" Margin="0,10,0,0" />
+
+      <TextBlock Classes="SectionTitle" Text="{x:Static app:Strings.SettingsData}" Margin="0,34,0,0" />
+      <TextBlock Classes="Soft" Text="{x:Static app:Strings.SettingsDataText}" Margin="0,6,0,14" />
+      <Border Classes="Card" Padding="14,11">
+        <TextBlock Text="{Binding DataFolder}" TextWrapping="Wrap" />
+      </Border>
+      <Button Content="{x:Static app:Strings.SettingsOpenFolder}" Click="OnOpenDataFolder" Classes="OutlineButton" HorizontalAlignment="Left" Margin="0,14,0,0" />
+      <Border Classes="Card" Margin="0,20,0,0">
+        <StackPanel>
+          <c:SideBySide>
+            <StackPanel>
+              <TextBlock Text="{x:Static app:Strings.BackupTitle}" />
+              <TextBlock Text="{x:Static app:Strings.BackupHelp}" Classes="Soft" FontSize="13" LineHeight="19" Margin="0,4,0,0" />
+              <TextBlock Text="{Binding LastBackup}" Classes="Soft" FontSize="13" LineHeight="19" />
+            </StackPanel>
+            <Button Content="{x:Static app:Strings.BackupRestore}" Click="OnRestore" Classes="OutlineButton" VerticalAlignment="Center" />
+          </c:SideBySide>
+          <c:SideBySide Margin="0,20,0,0">
+            <StackPanel>
+              <TextBlock Text="{x:Static app:Strings.ExportTitle}" />
+              <TextBlock Text="{x:Static app:Strings.ExportHelp}" Classes="Soft" FontSize="13" LineHeight="19" Margin="0,4,0,0" />
+            </StackPanel>
+            <Button Content="{x:Static app:Strings.ExportButton}" Click="OnExport" Classes="OutlineButton" VerticalAlignment="Center" />
+          </c:SideBySide>
+        </StackPanel>
+      </Border>
+
+      <TextBlock Classes="SectionTitle" Text="{x:Static app:Strings.SettingsAbout}" Margin="0,34,0,12" />
+      <Border Classes="Card">
+        <StackPanel>
+          <TextBlock Text="{Binding Version}" />
+          <TextBlock Text="{x:Static app:Strings.UpdateWithSystem}" Classes="Hint" />
+        </StackPanel>
+      </Border>
+
+      <!-- Logo ocmj : mêmes tracés que assets/ocmj.svg. De temps en temps, ses yeux font un tour.
+           Exclu de la licence MIT : voir TRADEMARKS.md. -->
+      <Viewbox x:Name="MakerLogo" Width="60" HorizontalAlignment="Center" Margin="0,40,0,0">
+        <Canvas Width="117" Height="95">
+          <Canvas.RenderTransform>
+            <TranslateTransform Y="-3" />
+          </Canvas.RenderTransform>
+          <Path Classes="LogoLine" Data="M96.2,21.6 C102.4,16.1 108.5,15.9 113.6,7.6 114.4,16.1 113,25.1 113.4,34.1" />
+          <Path Classes="LogoLine" Data="M2.8,29.6 C4.5,24.5 8.1,18.5 9.2,13.6 9.7,11.5 9.9,8.5 10.3,6.2 11.9,7.6 13.5,8.7 15.1,10 17.4,12 19.3,14.2 21.6,16.2" />
+          <Path Classes="LogoLine" Data="M23.7,40.9 C19.8,41.6 19.1,43.9 17.8,47.3 16.8,49.9 15.8,54.4 16.7,57.1 17.5,59.2 18.8,60.4 20.3,62 31,72.7 50.5,69.2 54.4,53.7 55.8,47.9 54.4,40.6 48.9,37.3 47.2,36.2 45,36.3 42.9,36.2 39.9,36.2 35.7,36.4 33.2,38.2 28.3,41.8 23.6,52.9 28.5,58.1 31.9,61.8 39.6,61 42.6,57.4 44.8,54.8 45,47.8 41.4,46.1 35.7,43.4 30.4,52.6 38.6,53.9" c:Motion.Turns="True">
+            <Path.RenderTransform>
+              <RotateTransform CenterX="36" CenterY="51.5" />
+            </Path.RenderTransform>
+          </Path>
+          <Path Classes="LogoLine" Data="M84.7,52.6 C91,50.2 82.2,43.5 78.6,49.6 78.2,50.4 78.3,51.9 78.3,52.7 78.5,57.7 81.2,58.7 85.7,58 86.7,57.8 88.3,57.6 89.2,57 95.2,52.8 95,36.2 79.8,40 77.3,40.7 75.7,41.1 73.9,43 72,45 71.6,46.7 71.2,49.3 70.9,51.5 70.9,55.4 72,57.3 75.3,63.1 87.7,68.7 93.4,62.4" c:Motion.Turns="True">
+            <Path.RenderTransform>
+              <RotateTransform CenterX="82.8" CenterY="51" />
+            </Path.RenderTransform>
+          </Path>
+          <Path Classes="LogoLine" Data="M44.7,79.1 C40.3,81.6 41,88.4 44,91.5 46.8,94.4 52.5,94.8 55.7,92.4 57,91.4 57.7,90.2 57.7,88.6 57.7,87 57.6,85.5 57.7,84.1 57.8,83 59.1,83 59.2,84.1 59.3,85.5 59.1,87 59.1,88.6 59.2,90.2 60.5,91.2 61.9,92.1 72.9,99 88.3,89.3 74.6,77.3" />
+        </Canvas>
+      </Viewbox>
+      <TextBlock Text="{x:Static app:Strings.MadeBy}" Classes="Soft" FontSize="13" HorizontalAlignment="Center" Margin="0,8,0,0" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

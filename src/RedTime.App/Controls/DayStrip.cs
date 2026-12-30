@@ -7,20 +7,6 @@ using RedTime.Core.Statistics;
 
 namespace RedTime.App.Controls;
 
-/// <summary>Un moment de la journée passé sur une app.</summary>
-/// <param name="From">Début, de 0 (minuit) à 1 (minuit suivant).</param>
-/// <param name="Hours">« 20 h 10 – 22 h 24 ».</param>
-/// <param name="Time">Temps de l'app.</param>
-/// <param name="Others">Temps d'autres apps au même moment, trop court pour avoir son propre bloc.</param>
-public sealed record StripBlock(
-    string Name, ImageSource? Image, bool IsSoftware, bool IsAdded, double From, double To, string Hours, TimeSpan Time, TimeSpan Others, Action Open);
-
-/// <summary>Une heure écrite sous la frise.</summary>
-public sealed record StripHour(double At, int Hour, string Label);
-
-/// <param name="Elapsed">Part de la journée déjà passée.</param>
-public sealed record StripDay(DateOnly Date, IReadOnlyList<StripBlock> Blocks, IReadOnlyList<StripHour> Hours, double Elapsed);
-
 /// <summary>
 /// La journée de minuit à minuit, avec l'app au premier plan à chaque moment. Dessinée à la main, comme
 /// <see cref="BarChart"/>. Elle se déroule de minuit à minuit quand on l'ouvre. L'infobulle dépasse sous la frise,
@@ -119,7 +105,7 @@ public sealed class DayStrip : FrameworkElement
                 Hovered = _hovered < 0
                     ? (e.Key == Key.Left ? blocks.Count - 1 : 0)
                     : Math.Clamp(_hovered + (e.Key == Key.Left ? -1 : 1), 0, blocks.Count - 1);
-                (UIElementAutomationPeer.FromElement(this) as Peer)?.Announce(Describe(blocks[_hovered]));
+                (UIElementAutomationPeer.FromElement(this) as Peer)?.Announce(blocks[_hovered].Describe());
                 e.Handled = true;
                 break;
             case Key.Enter or Key.Space when _hovered >= 0:
@@ -165,11 +151,6 @@ public sealed class DayStrip : FrameworkElement
             DrawTooltip(drawingContext, day.Blocks[_hovered], area);
         }
     }
-
-    private static string Describe(StripBlock block) =>
-        $"{block.Name}, {block.Hours}, {DurationText.Compact(block.Time)}"
-        + (block.Others >= TimeSpan.FromMinutes(1) ? $", {Strings.StripOthers} {DurationText.Compact(block.Others)}" : string.Empty)
-        + (block.IsAdded ? $", {Strings.AddedTag}" : string.Empty);
 
     private void OnDayChanged(StripDay? old)
     {

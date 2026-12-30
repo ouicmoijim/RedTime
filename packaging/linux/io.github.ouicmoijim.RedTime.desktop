@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=RedTime
+GenericName=Screen Time
+GenericName[fr]=Temps d'écran
+Comment=See how long you spend on your games and apps
+Comment[fr]=Vois combien de temps tu passes sur tes jeux et tes logiciels
+Exec=redtime
+Icon=io.github.ouicmoijim.RedTime
+Terminal=false
+Categories=Utility;
+Keywords=time;tracker;playtime;games;screen time;
+Keywords[fr]=temps;suivi;heures de jeu;jeux;temps d'écran;
+StartupNotify=true
+StartupWMClass=io.github.ouicmoijim.RedTime

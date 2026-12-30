@@ -1,0 +1,31 @@
+<UserControl x:Class="RedTime.App.Controls.PeriodBar"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:RedTime.App"
+             xmlns:c="using:RedTime.App.Controls"
+             xmlns:pages="using:RedTime.App.Pages"
+             x:DataType="pages:PeriodModel" Focusable="False">
+  <StackPanel>
+    <ListBox Classes="Segments" ItemsSource="{x:Static pages:PeriodModel.Kinds}" SelectedValueBinding="{ReflectionBinding Value}" SelectedValue="{Binding Kind}"
+             AutomationProperties.Name="{x:Static app:Strings.PeriodLabel}" HorizontalAlignment="Left" />
+
+    <WrapPanel Margin="0,14,0,0">
+      <Button Click="OnPrevious" Classes="IconButton" Content="&#xE76B;" IsEnabled="{Binding CanGoPrevious}" Margin="-10,0,2,0"
+              IsVisible="{Binding CanMove}"
+              ToolTip.Tip="{x:Static app:Strings.PeriodPrevious}" AutomationProperties.Name="{x:Static app:Strings.PeriodPrevious}" />
+      <TextBlock Classes="PageTitle" FontSize="24" Text="{Binding Title}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+      <Button Click="OnNext" Classes="IconButton" Content="&#xE76C;" IsEnabled="{Binding CanGoNext}" Margin="2,0,8,0"
+              IsVisible="{Binding CanMove}"
+              ToolTip.Tip="{x:Static app:Strings.PeriodNext}" AutomationProperties.Name="{x:Static app:Strings.PeriodNext}" />
+      <Button Click="OnToday" Classes="QuietButton" Content="{x:Static app:Strings.Today}"
+              IsVisible="{Binding CanGoToday}" />
+    </WrapPanel>
+
+    <WrapPanel Margin="0,10,0,0" IsVisible="{Binding IsCustom}">
+      <TextBlock Text="{x:Static app:Strings.DateFrom}" VerticalAlignment="Center" Margin="0,0,10,0" />
+      <c:DateField Value="{Binding From}" AutomationProperties.Name="{x:Static app:Strings.DateFrom}" Margin="0,0,16,6" />
+      <TextBlock Text="{x:Static app:Strings.DateTo}" VerticalAlignment="Center" Margin="0,0,10,0" />
+      <c:DateField Value="{Binding To}" AutomationProperties.Name="{x:Static app:Strings.DateTo}" Margin="0,0,0,6" />
+    </WrapPanel>
+  </StackPanel>
+</UserControl>

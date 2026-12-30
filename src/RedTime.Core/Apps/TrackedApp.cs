@@ -57,7 +57,15 @@ public sealed record AppDefinition(AppKind Kind, string Name, int? SteamAppId, I
 }
 
 /// <summary>Ce qu'on sait d'un processus sans droits particuliers. Un jeu protégé ne donne que son nom.</summary>
-public sealed record ProcessDetails(string ExeName, string? Path, string? PackageFamilyName);
+/// <param name="ExeName">Avec son extension sous Windows, sans extension pour un programme Linux.</param>
+/// <param name="PackageFamilyName">
+/// Identité donnée par le système : paquet du Store sous Windows; Flatpak, Snap ou app du bureau sous Linux.
+/// </param>
+public sealed record ProcessDetails(string ExeName, string? Path, string? PackageFamilyName)
+{
+    /// <summary>Numéro du jeu, quand c'est Steam qui l'a lancé et que le système permet de le savoir.</summary>
+    public int? SteamAppId { get; init; }
+}
 
 public interface IAppCatalog
 {
@@ -82,4 +90,7 @@ public interface ISteamLibrary
 {
     /// <returns><c>null</c> si l'exécutable n'appartient pas à un jeu Steam.</returns>
     SteamGame? FindByExecutable(string path);
+
+    /// <returns><c>null</c> si ce jeu n'est pas installé.</returns>
+    SteamGame? FindById(int steamAppId) => null;
 }

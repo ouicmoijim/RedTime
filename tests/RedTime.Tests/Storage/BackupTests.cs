@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
-using Microsoft.Win32;
 using RedTime.Core.Apps;
 using RedTime.Core.Statistics;
 using RedTime.Platform;
@@ -10,7 +9,7 @@ using RedTime.Platform.Storage;
 
 namespace RedTime.Tests.Storage;
 
-/// <summary>Sauvegardes, restauration, export et démarrage avec Windows.</summary>
+/// <summary>Sauvegardes, restauration et export.</summary>
 public sealed class BackupTests : IDisposable
 {
     private static readonly DateOnly s_day = new(2026, 12, 28);
@@ -177,50 +176,6 @@ public sealed class BackupTests : IDisposable
         Assert.Equal(3, entries.Count);
         var session = entries.Single(e => e.GetProperty("source").GetString() == "measured");
         Assert.Equal(("Console", 5400, 900), (session.GetProperty("emulator").GetString(), session.GetProperty("openSeconds").GetInt32(), session.GetProperty("activeSeconds").GetInt32()));
-    }
-
-    [Fact]
-    public void Le_demarrage_avec_windows_se_regle_dans_le_registre()
-    {
-        // Une clé à part : le vrai démarrage de l'ordinateur n'est jamais touché par un test.
-        var root = $@"Software\RedTime.Tests\{Guid.NewGuid():N}";
-        try
-        {
-            var entry = new StartupEntry(@"C:\Mes jeux\RedTime.exe", root);
-            Assert.False(entry.IsEnabled);
-
-            entry.Set(true);
-            Assert.True(entry.IsEnabled);
-            Assert.False(new StartupEntry(@"D:\Autre\RedTime.exe", root).IsEnabled);
-            using (var run = Registry.CurrentUser.OpenSubKey($@"{root}\Run")!)
-            {
-                Assert.Equal("\"C:\\Mes jeux\\RedTime.exe\" --background", run.GetValue("RedTime"));
-            }
-
-            // L'utilisateur l'a désactivé dans les paramètres de Windows.
-            using (var approved = Registry.CurrentUser.CreateSubKey($@"{root}\Explorer\StartupApproved\Run"))
-            {
-                approved.SetValue("RedTime", new byte[] { 3, 0, 0, 0 });
-            }
-
-            Assert.False(entry.IsEnabled);
-            entry.Set(true);
-            Assert.True(entry.IsEnabled);
-            entry.Set(false);
-            Assert.False(entry.IsEnabled);
-
-            // Désinstaller une copie ne touche pas au démarrage d'une autre.
-            entry.Set(true);
-            new StartupEntry(@"D:\Autre\RedTime.exe", root).Forget();
-            Assert.True(entry.IsEnabled);
-            entry.Forget();
-            Assert.False(entry.IsEnabled);
-            entry.Forget();
-        }
-        finally
-        {
-            Registry.CurrentUser.DeleteSubKeyTree(root, throwOnMissingSubKey: false);
-        }
     }
 
     [Fact]

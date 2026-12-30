@@ -1,5 +1,3 @@
-using System.Windows;
-
 namespace RedTime.App.Pages;
 
 /// <summary>Une ligne ou une carte qui montre une app : K et L agissent sur elle quand on la pointe.</summary>

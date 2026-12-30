@@ -23,10 +23,21 @@ public sealed class AppResolver(IAppCatalog catalog, ISteamLibrary steam)
         var preset = Presets.Find(process);
         if ((preset is null && Presets.IsPartOfWindows(process.Path))
             || Presets.IsNeverTracked(process.ExeName)
-            || Identify(process) is not null
-            || (process.Path is { } path && steam.FindByExecutable(path) is { } game && Presets.IsIgnoredOnSteam(game.AppId)))
+            || Presets.IsAnonymous(process)
+            || (FindOnSteam(process) is { } game && Presets.IsIgnoredOnSteam(game.AppId)))
         {
             return null;
+        }
+
+        // Sous Linux, la fenêtre peut apprendre de quelle app il s'agit : elle est alors peut-être déjà connue.
+        if (Identify(process) is { } known)
+        {
+            return known.Status == AppStatus.Ignored || IsWindowsHost(process.Path) ? null : known;
+        }
+
+        if (preset is not null && FindSibling(preset) is { } sibling)
+        {
+            return sibling.Status == AppStatus.Ignored ? null : sibling;
         }
 
         var name = AppName.Clean(description ?? string.Empty);
@@ -70,13 +81,28 @@ public sealed class AppResolver(IAppCatalog catalog, ISteamLibrary steam)
         ?? (Presets.PatternOf(process.ExeName) is { } pattern ? catalog.Find(MatcherType.Exe, pattern) : null);
 
     private TrackedApp? FindPreset(ProcessDetails process, AppKind kind) =>
-        Presets.Find(process) is { NeedsWindow: false } preset && preset.Kind == kind ? catalog.Add(preset) : null;
+        Presets.Find(process) is { NeedsWindow: false } preset && preset.Kind == kind ? FindSibling(preset) ?? catalog.Add(preset) : null;
+
+    /// <summary>
+    /// La même app, déjà connue sous un autre de ses noms : base venue de l'autre système, ou nom ajouté depuis par une
+    /// nouvelle version de RedTime.
+    /// </summary>
+    private TrackedApp? FindSibling(AppDefinition preset)
+    {
+        foreach (var matcher in preset.Matchers)
+        {
+            if (catalog.Find(matcher.Type, matcher.Value) is { } app)
+            {
+                return app;
+            }
+        }
+
+        return null;
+    }
 
     private TrackedApp? FindSteam(ProcessDetails process)
     {
-        if (process.Path is null
-            || steam.FindByExecutable(process.Path) is not { } game
-            || Presets.IsIgnoredOnSteam(game.AppId))
+        if (FindOnSteam(process) is not { } game || Presets.IsIgnoredOnSteam(game.AppId))
         {
             return null;
         }
@@ -84,4 +110,8 @@ public sealed class AppResolver(IAppCatalog catalog, ISteamLibrary steam)
         return catalog.FindSteam(game.AppId)
             ?? catalog.Add(new AppDefinition(Presets.SteamKind(game.AppId, process), AppName.Clean(game.Name), game.AppId, []));
     }
+
+    private SteamGame? FindOnSteam(ProcessDetails process) =>
+        (process.SteamAppId is { } id ? steam.FindById(id) : null)
+        ?? (process.Path is { } path ? steam.FindByExecutable(path) : null);
 }

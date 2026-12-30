@@ -152,6 +152,7 @@ public class TitleTests
     public void Le_dossier_donne_le_nom_du_jeu_seulement_si_l_option_est_active(string? path, string? game)
     {
         string[] titles = ["yuzu 1734"];
+        path = path?.Replace('\\', Path.DirectorySeparatorChar);
 
         Assert.Equal(new EmulatorContent(game), new TitleParser(Emulator("yuzu") with { UsesFolderName = true }, []).Read(titles, path));
         Assert.Equal(new EmulatorContent(null), new TitleParser(Emulator("yuzu"), []).Read(titles, path));

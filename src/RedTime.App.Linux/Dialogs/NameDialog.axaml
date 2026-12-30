@@ -1,0 +1,15 @@
+<d:DialogWindow x:Class="RedTime.App.Dialogs.NameDialog"
+                xmlns="https://github.com/avaloniaui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:app="using:RedTime.App"
+                xmlns:d="using:RedTime.App.Dialogs">
+  <StackPanel Margin="28,24">
+    <TextBlock x:Name="Label" Margin="0,0,0,8" />
+    <TextBox x:Name="Value" MaxLength="80" TextChanged="OnChanged" />
+    <TextBlock x:Name="Problem" TextWrapping="Wrap" Margin="0,8,0,0" AutomationProperties.LiveSetting="Assertive" />
+    <WrapPanel HorizontalAlignment="Right" Margin="0,16,0,0">
+      <Button Content="{x:Static app:Strings.Cancel}" IsCancel="True" Click="OnCancel" Classes="QuietButton" Margin="0,0,10,0" />
+      <Button x:Name="Ok" IsDefault="True" Click="OnOk" />
+    </WrapPanel>
+  </StackPanel>
+</d:DialogWindow>

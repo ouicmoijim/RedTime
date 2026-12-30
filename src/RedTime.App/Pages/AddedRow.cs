@@ -1,4 +1,3 @@
-using System.Windows.Media;
 using RedTime.Core.Statistics;
 using RedTime.Platform.Storage;
 

@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>redtime</AssemblyName>
+    <AssemblyTitle>RedTime</AssemblyTitle>
+    <RootNamespace>RedTime.Agent</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <!-- Mêmes réglages que l'agent de Windows, pour les mêmes raisons. -->
+  <PropertyGroup>
+    <PublishAot>true</PublishAot>
+    <OptimizationPreference>Size</OptimizationPreference>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
+    <EventSourceSupport>false</EventSourceSupport>
+    <StripSymbols>true</StripSymbols>
+    <ILCompilerVersion>10.0.16</ILCompilerVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <KnownILCompilerPack Update="Microsoft.DotNet.ILCompiler" ILCompilerPackVersion="$(ILCompilerVersion)" />
+    <RuntimeHostConfigurationOption Include="System.GC.Gen0MaxBudget" Value="262144" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RedTime.Core\RedTime.Core.csproj" />
+    <ProjectReference Include="..\RedTime.Platform\RedTime.Platform.csproj" />
+    <PackageReference Include="Tmds.DBus.Protocol" />
+    <Compile Include="..\RedTime.Agent\Strings.cs;..\RedTime.Agent\UiProcess.cs" LinkBase="Shared" />
+    <EmbeddedResource Include="Windows\kwin.js" LogicalName="kwin.js" />
+    <InternalsVisibleTo Include="RedTime.Tests" />
+  </ItemGroup>
+</Project>

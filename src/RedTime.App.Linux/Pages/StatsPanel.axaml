@@ -1,0 +1,60 @@
+<UserControl x:Class="RedTime.App.Pages.StatsPanel"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pages="using:RedTime.App.Pages"
+             xmlns:app="using:RedTime.App"
+             xmlns:c="using:RedTime.App.Controls"
+             x:DataType="pages:StatsModel" Focusable="False">
+  <UserControl.Styles>
+    <Style Selector="Rectangle.Front">
+      <Setter Property="Fill" Value="{StaticResource RedMark}" />
+    </Style>
+    <Style Selector="Rectangle.Front.Software">
+      <Setter Property="Fill" Value="{StaticResource BlueMark}" />
+    </Style>
+    <Style Selector="Rectangle.Behind">
+      <Setter Property="Stroke" Value="{StaticResource RedMark}" />
+      <Setter Property="Fill" Value="{StaticResource RedBehind}" />
+    </Style>
+    <Style Selector="Rectangle.Behind.Software">
+      <Setter Property="Stroke" Value="{StaticResource BlueMark}" />
+      <Setter Property="Fill" Value="{StaticResource BlueBehind}" />
+    </Style>
+  </UserControl.Styles>
+  <StackPanel>
+    <WrapPanel>
+      <StackPanel Margin="0,0,44,0">
+        <TextBlock Text="{Binding TotalLabel}" Classes="Soft" />
+        <c:RollingTime Time="{Binding Total}" FontFamily="{StaticResource TitleFont}" FontSize="50" FontWeight="SemiBold" LineHeight="54" />
+      </StackPanel>
+      <StackPanel IsVisible="{Binding ShowsBoth}">
+        <TextBlock Text="{x:Static app:Strings.WhileOpen}" Classes="Soft" />
+        <c:RollingTime Time="{Binding OpenTotal}" FontFamily="{StaticResource TitleFont}" FontSize="50" FontWeight="SemiBold" LineHeight="54"
+                   Foreground="{StaticResource TextSoft}" />
+      </StackPanel>
+    </WrapPanel>
+    <TextBlock Text="{Binding Comparison}" Classes="Soft" Margin="0,2,0,0" IsVisible="{Binding Comparison, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+    <ItemsControl ItemsSource="{Binding Tiles}" Classes="Tiles" Margin="0,20,0,0" />
+
+    <StackPanel Orientation="Horizontal" Margin="0,12,0,8" IsVisible="{Binding HasAnyLegend}">
+     <StackPanel Orientation="Horizontal" IsVisible="{Binding HasBothLegend}">
+      <Rectangle Classes="Front" Classes.Software="{Binding IsSoftware}" Width="11" Height="11" RadiusX="2" RadiusY="2" />
+      <TextBlock Text="{x:Static app:Strings.InFront}" FontSize="13" Margin="7,0,20,0" />
+      <Rectangle Classes="Behind" Classes.Software="{Binding IsSoftware}" Width="11" Height="11" RadiusX="2" RadiusY="2" />
+      <TextBlock Text="{x:Static app:Strings.WhileOpen}" FontSize="13" Margin="7,0,20,0" />
+     </StackPanel>
+     <StackPanel Orientation="Horizontal" IsVisible="{Binding HasLegend}">
+      <Rectangle Width="11" Height="11" RadiusX="2" RadiusY="2" Fill="{StaticResource RedMark}" />
+      <TextBlock Text="{x:Static app:Strings.Games}" FontSize="13" Margin="7,0,20,0" />
+      <Rectangle Width="11" Height="11" RadiusX="2" RadiusY="2" Fill="{StaticResource BlueMark}" />
+      <TextBlock Text="{x:Static app:Strings.Software}" FontSize="13" Margin="7,0,20,0" />
+     </StackPanel>
+     <StackPanel Orientation="Horizontal" IsVisible="{Binding HasAdded}">
+      <Border Classes="AddedMark" />
+      <TextBlock Text="{x:Static app:Strings.AddedTile}" FontSize="13" Margin="7,0,0,0" />
+     </StackPanel>
+    </StackPanel>
+    <c:BarChart Bars="{Binding Bars}" Height="248" Margin="0,4,0,0" />
+  </StackPanel>
+</UserControl>

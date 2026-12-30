@@ -1,6 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Windows;
-using System.Windows.Media;
 using RedTime.App.Dialogs;
 using RedTime.Core.Apps;
 using RedTime.Core.Statistics;
@@ -102,9 +100,9 @@ public sealed class AppPage : Page
             if (value == AppKind.Emulator)
             {
                 // L'assistant doit d'abord savoir lire le titre de sa fenêtre.
-                Application.Current.Dispatcher.BeginInvoke(() =>
+                Shell.Later(() =>
                 {
-                    ((MainWindow)Application.Current.MainWindow).AddEmulator(app.Id, app.Name);
+                    Services.Navigator.AddEmulator(app.Id, app.Name);
                     Refresh();
                 });
                 return;

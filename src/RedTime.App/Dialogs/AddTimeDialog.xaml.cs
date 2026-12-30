@@ -47,7 +47,7 @@ public partial class AddTimeDialog : DialogWindow
         When.SelectedValue = time?.Dating ?? (day is null ? ManualDating.Undated : ManualDating.Exact);
         Duration.Text = time is null ? string.Empty : DurationText.Compact(TimeSpan.FromSeconds(time.Seconds));
         Day.Value = start is { } s ? Format.DayOf(s) : day ?? Format.Today;
-        Start.Text = start is { } t ? SessionDialog.Input(t) : string.Empty;
+        Start.Text = start is { } t ? TimeInput.Show(t) : string.Empty;
         First.Value = time is { Dating: ManualDating.Range } ? time.From : Format.Today.AddMonths(-1);
         Last.Value = time is { Dating: ManualDating.Range } ? time.To : Format.Today;
 
@@ -122,7 +122,7 @@ public partial class AddTimeDialog : DialogWindow
         switch (dating)
         {
             case ManualDating.Exact:
-                if (SessionDialog.ParseTime(Start.Text) is not { } hour)
+                if (TimeInput.Parse(Start.Text) is not { } hour)
                 {
                     return (null, Strings.AddTimeNoStart);
                 }

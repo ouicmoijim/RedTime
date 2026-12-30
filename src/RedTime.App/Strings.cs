@@ -7,7 +7,7 @@ namespace RedTime.App;
 /// Tous les textes affichés par la fenêtre, en français et en anglais. Ce sont des propriétés : elles
 /// suivent la langue dès qu'elle change.
 /// </summary>
-public static class Strings
+public static partial class Strings
 {
     public static string AppName => "RedTime";
 
@@ -192,12 +192,16 @@ public static class Strings
 
     // Démarrage, inactivité, sauvegardes et export
     public static string StartupTitle => Pick("Démarrage", "Startup");
-    public static string StartupSwitch => Pick("Démarrer RedTime avec Windows", "Start RedTime with Windows");
+    public static string StartupSwitch => Shell.IsLinux
+        ? Pick("Démarrer RedTime avec l'ordinateur", "Start RedTime with the computer")
+        : Pick("Démarrer RedTime avec Windows", "Start RedTime with Windows");
     public static string StartupHelp => Pick("Il se lance en arrière-plan, sans fenêtre, pour ne rien manquer.", "It starts in the background, with no window, so nothing is missed.");
     public static string StartupTrial => Pick("Indisponible ici : cette fenêtre se sert d'un dossier de données d'essai.", "Not available here: this window uses a trial data folder.");
-    public static string StartupNotChanged => Pick("Windows a refusé ce changement.", "Windows refused this change.");
+    public static string StartupNotChanged => Shell.IsLinux
+        ? Pick("Le système a refusé ce changement.", "The system refused this change.")
+        : Pick("Windows a refusé ce changement.", "Windows refused this change.");
     public static string IdleTitle => Pick("Pause sans clavier ni souris", "Stop counting when idle");
-    public static string IdleHelp => Pick("Un logiciel laissé au premier plan cesse de compter après ce délai, sauf pendant une vidéo ou un appel. Les jeux ne sont pas touchés, car Windows ne voit pas les manettes. Le changement vaut pour la suite.", "Software left in front stops counting after this long, except during a video or a call. Games are not affected, because Windows cannot see controllers. The change applies from now on.");
+    public static string IdleHelp => Pick("Un logiciel laissé au premier plan cesse de compter après ce délai, sauf pendant une vidéo ou un appel. Les jeux ne sont pas touchés, car RedTime ne voit pas les manettes. Le changement vaut pour la suite.", "Software left in front stops counting after this long, except during a video or a call. Games are not affected, because RedTime cannot see controllers. The change applies from now on.");
     public static string BackupTitle => Pick("Sauvegardes", "Backups");
     public static string BackupHelp => Pick("RedTime garde une copie par jour, pour les 14 derniers jours d'utilisation.", "RedTime keeps one copy a day, for the last 14 days of use.");
     public static string BackupLast => Pick("Dernière copie : {0}.", "Last copy: {0}.");
@@ -362,12 +366,14 @@ public static class Strings
     public static string AnimationsHelp => Pick("« Toutes » ajoute de petits mouvements permanents. Ils s'arrêtent dès qu'une autre fenêtre est devant.", "“All” adds small, endless movements. They stop as soon as another window is in front.");
     public static string WeekStartTitle => Pick("Premier jour de la semaine", "First day of the week");
     public static string LanguageTitle => Pick("Langue", "Language");
-    public static string LanguageAuto => Pick("Comme Windows", "Same as Windows");
+    public static string LanguageAuto => Shell.IsLinux ? Pick("Comme le système", "Same as the system") : Pick("Comme Windows", "Same as Windows");
     public static string LanguageFrench => "Français";
     public static string LanguageEnglish => "English";
 
     public static string EmulatorsTitle => Pick("Émulateurs", "Emulators");
-    public static string EmulatorsHelp => Pick("Leur temps va au jeu lancé dedans. Les plus connus sont reconnus dès leur première ouverture. Pour un autre, ajoute-le ici.", "Their time goes to the game running inside. Popular ones are recognized the first time you open them. Add any other one here.");
+    public static string EmulatorsHelp => Shell.IsLinux
+        ? Pick("Leur temps va au jeu lancé dedans. Les plus connus sont reconnus dès leur première ouverture.", "Their time goes to the game running inside. Popular ones are recognized the first time you open them.")
+        : Pick("Leur temps va au jeu lancé dedans. Les plus connus sont reconnus dès leur première ouverture. Pour un autre, ajoute-le ici.", "Their time goes to the game running inside. Popular ones are recognized the first time you open them. Add any other one here.");
     public static string EmulatorAdd => Pick("Ajouter un émulateur", "Add an emulator");
     public static string EmulatorFolderName => Pick("Si le titre ne donne pas le jeu, utiliser le nom du dossier", "If the title does not name the game, use the folder name");
     public static string EmulatorStep1 => Pick("1. Montre la fenêtre de l'émulateur", "1. Point to the emulator window");

@@ -1,0 +1,38 @@
+<ItemsControl x:Class="RedTime.App.Pages.AddedList"
+              xmlns="https://github.com/avaloniaui"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:pages="using:RedTime.App.Pages"
+             xmlns:app="using:RedTime.App"
+              xmlns:c="using:RedTime.App.Controls"
+              Focusable="False">
+  <ItemsControl.ItemTemplate>
+    <DataTemplate x:DataType="pages:AddedRow">
+      <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="0,10" Background="Transparent">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" MinWidth="84" />
+          </Grid.ColumnDefinitions>
+          <c:AppIcon Image="{Binding Image}" AppName="{Binding Title}" IsSoftware="{Binding IsSoftware}" Width="34" Height="34" Margin="0,0,14,0"
+                     IsVisible="{Binding HasApp}" />
+          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+            <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding Details}" Foreground="{StaticResource TextSoft}" FontSize="13" Margin="0,2,0,0" TextWrapping="Wrap" IsVisible="{Binding HasDetails}" />
+          </StackPanel>
+          <Border Grid.Column="2" Classes="Tag" BorderBrush="{StaticResource TextSoft}" BorderThickness="1" VerticalAlignment="Center" Margin="14,0,0,0">
+            <TextBlock Text="{Binding Source}" FontSize="13" />
+          </Border>
+          <TextBlock Grid.Column="3" Text="{Binding Time}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="14,0,10,0" />
+          <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
+            <Button Click="OnEdit" Classes="IconButton" Content="&#xE70F;" ToolTip.Tip="{x:Static app:Strings.Edit}" AutomationProperties.Name="{x:Static app:Strings.Edit}"
+                    IsVisible="{Binding CanEdit}" />
+            <Button Click="OnDelete" Classes="IconButton" Content="&#xE74D;" ToolTip.Tip="{x:Static app:Strings.Delete}" AutomationProperties.Name="{x:Static app:Strings.Delete}" />
+          </StackPanel>
+        </Grid>
+      </Border>
+    </DataTemplate>
+  </ItemsControl.ItemTemplate>
+</ItemsControl>

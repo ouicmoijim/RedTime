@@ -8,7 +8,8 @@ namespace RedTime.Agent;
 /// <summary>Ouvre et ferme la fenêtre, qui est un programme séparé.</summary>
 internal sealed class UiProcess(DataFolder folder, ErrorLog log)
 {
-    private static readonly string ExecutablePath = Path.Combine(AppContext.BaseDirectory, "ui", "RedTime.UI.exe");
+    private static readonly string ExecutablePath =
+        Path.Combine(AppContext.BaseDirectory, "ui", OperatingSystem.IsWindows() ? "RedTime.UI.exe" : "redtime-ui");
 
     /// <summary>Affiche la fenêtre existante, ou en lance une.</summary>
     public void Show()

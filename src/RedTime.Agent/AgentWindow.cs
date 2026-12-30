@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using RedTime.Core.Tracking;
 using RedTime.Platform;
+using RedTime.Platform.Observation;
 using RedTime.Platform.Storage;
 using Windows.Win32;
 using Windows.Win32.Foundation;

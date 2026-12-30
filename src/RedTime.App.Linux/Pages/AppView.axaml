@@ -1,0 +1,105 @@
+<UserControl x:Class="RedTime.App.Pages.AppView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:RedTime.App"
+             xmlns:c="using:RedTime.App.Controls"
+             xmlns:pages="using:RedTime.App.Pages"
+             x:DataType="pages:AppPage" Focusable="False">
+  <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+    <StackPanel MaxWidth="900" Margin="40,22,40,40" VerticalAlignment="Top">
+      <Grid Margin="0,0,0,28">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition />
+        </Grid.ColumnDefinitions>
+        <c:AppIcon Image="{Binding Image}" AppName="{Binding Name}" IsSoftware="{Binding IsSoftware}" Width="72" Height="72" Margin="0,0,20,0" VerticalAlignment="Top" />
+        <c:SideBySide Grid.Column="1" VerticalAlignment="Center">
+          <StackPanel>
+            <TextBlock Classes="PageTitle" Text="{Binding Name}" />
+            <TextBlock Classes="Soft" Margin="0,3,0,0">
+              <Run Text="{Binding KindName}" /><Run Text=", " /><Run Text="{Binding AllTime}" Foreground="{StaticResource Text}" /><Run Text=". " /><Run Text="{Binding LastUsed}" /><Run Text="." />
+            </TextBlock>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Top">
+            <Button Click="OnIgnore" Classes="OutlineButton" Content="{x:Static app:Strings.Ignore}" ToolTip.Tip="{x:Static app:Strings.IgnoreTip}" />
+            <Button Click="OnRename" Classes="IconButton" Content="&#xE8AC;" Margin="4,0,0,0"
+                    ToolTip.Tip="{x:Static app:Strings.Rename}" AutomationProperties.Name="{x:Static app:Strings.Rename}" />
+          </StackPanel>
+        </c:SideBySide>
+      </Grid>
+
+      <c:PeriodBar DataContext="{Binding Stats.Period}" />
+      <pages:StatsPanel DataContext="{Binding Stats}" Margin="0,16,0,0" />
+
+      <TextBlock Classes="SectionTitle" Text="{x:Static app:Strings.SessionsOfPeriod}" Margin="0,34,0,12" />
+      <TextBlock Classes="Soft" Text="{x:Static app:Strings.NoSession}" IsVisible="{Binding HasNoSession}" />
+      <pages:SessionList ItemsSource="{Binding Sessions}" />
+      <TextBlock Classes="Soft" FontSize="13" Text="{Binding LimitNote}" Margin="0,8,0,0" IsVisible="{Binding LimitNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+      <StackPanel IsVisible="{Binding CanCount}" Margin="0,34,0,0">
+        <TextBlock Classes="SectionTitle" Text="{x:Static app:Strings.AddedTitle}" />
+        <TextBlock Classes="Hint" Text="{x:Static app:Strings.AddedHelp}" Margin="0,4,0,12" />
+        <pages:AddedList ItemsSource="{Binding Added}" />
+        <Button Click="OnAddTime" Content="{x:Static app:Strings.AddTime}" Classes="OutlineButton" HorizontalAlignment="Left" Margin="0,4,0,0" />
+      </StackPanel>
+
+      <TextBlock Classes="SectionTitle" Text="{x:Static app:Strings.NavGroups}" Margin="0,38,0,10" />
+      <WrapPanel>
+        <ItemsControl ItemsSource="{Binding Groups}" Focusable="False">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <ToggleButton Classes="Chip" IsChecked="{Binding IsMember}" Content="{Binding Name}" Margin="0,0,8,8" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Button Click="OnNewGroup" Content="{x:Static app:Strings.GroupNew}" Classes="QuietButton" MinHeight="36" Margin="0,0,0,8" />
+      </WrapPanel>
+
+      <TextBlock Classes="SectionTitle" Text="{x:Static app:Strings.AppSettings}" Margin="0,30,0,12" />
+      <Border Classes="Card" Padding="22,6">
+        <StackPanel>
+          <c:SideBySide MinMain="50" Margin="0,14">
+            <TextBlock Text="{x:Static app:Strings.KindTitle}" VerticalAlignment="Center" />
+            <ListBox Classes="Segments" ItemsSource="{Binding Kinds}" SelectedValueBinding="{ReflectionBinding Value}" SelectedValue="{Binding Kind}"
+                     AutomationProperties.Name="{x:Static app:Strings.KindTitle}" />
+          </c:SideBySide>
+
+          <Border Classes="SettingLine">
+            <DockPanel>
+              <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+                <Button Click="OnResetImage" Content="{x:Static app:Strings.ImageReset}" Classes="QuietButton" IsVisible="{Binding HasCustomImage}" />
+                <Button Click="OnChooseImage" Content="{x:Static app:Strings.ImageChoose}" Classes="OutlineButton" />
+              </WrapPanel>
+              <TextBlock Text="{x:Static app:Strings.ImageTitle}" VerticalAlignment="Center" />
+            </DockPanel>
+          </Border>
+
+          <Border Classes="SettingLine" IsVisible="{Binding CanCount}">
+            <c:SideBySide>
+              <StackPanel>
+                <TextBlock Text="{x:Static app:Strings.MergeTitle}" TextWrapping="Wrap" />
+                <TextBlock Text="{x:Static app:Strings.MergeHelp}" Classes="Hint" />
+              </StackPanel>
+              <Button Click="OnMerge" Content="{x:Static app:Strings.MergeButton}" Classes="OutlineButton" VerticalAlignment="Center" />
+            </c:SideBySide>
+          </Border>
+
+          <Border Classes="SettingLine">
+            <c:SideBySide>
+              <StackPanel>
+                <TextBlock Text="{x:Static app:Strings.EraseTitle}" TextWrapping="Wrap" />
+                <TextBlock Text="{x:Static app:Strings.EraseHelp}" Classes="Hint" />
+              </StackPanel>
+              <Button Click="OnErase" Content="{x:Static app:Strings.EraseButton}" Classes="OutlineButton" VerticalAlignment="Center" />
+            </c:SideBySide>
+          </Border>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

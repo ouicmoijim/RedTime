@@ -1,0 +1,25 @@
+# Maintainer: ouicmoijim
+# Pour CachyOS, Arch et leurs dérivées. Reprend l'archive publiée avec chaque version.
+pkgname=redtime-bin
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc="See how long you spend on your games and apps"
+arch=('x86_64')
+url="https://github.com/ouicmoijim/RedTime"
+license=('MIT' 'Apache-2.0' 'BSD-3-Clause' 'OFL-1.1')
+depends=('glibc' 'gcc-libs' 'zlib' 'icu' 'fontconfig' 'hicolor-icon-theme' 'libx11' 'libice' 'libsm' 'libxi' 'libxcursor' 'libxrandr')
+optdepends=('xorg-xwayland: show the window on Wayland desktops')
+provides=('redtime')
+conflicts=('redtime')
+options=('!strip' '!debug')
+source=("$url/releases/download/v$pkgver/redtime-$pkgver-linux-x64.tar.gz")
+sha256sums=('@SHA256@')
+
+package() {
+  cd "redtime-$pkgver-linux-x64"
+  install -d "$pkgdir/usr/lib" "$pkgdir/usr/bin" "$pkgdir/usr/share/licenses"
+  cp -a lib/redtime "$pkgdir/usr/lib/redtime"
+  cp -a share/applications share/icons share/metainfo share/gnome-shell "$pkgdir/usr/share/"
+  cp -a share/licenses/redtime "$pkgdir/usr/share/licenses/$pkgname"
+  ln -s ../lib/redtime/redtime "$pkgdir/usr/bin/redtime"
+}

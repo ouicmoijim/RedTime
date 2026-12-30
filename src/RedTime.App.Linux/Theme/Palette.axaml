@@ -1,0 +1,36 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Copie de RedTime.App/Theme/Palette.xaml, où chaque couleur est expliquée. Un test compare les deux. -->
+  <SolidColorBrush x:Key="Red" Color="#801616" />
+  <SolidColorBrush x:Key="Blue" Color="#161680" />
+  <SolidColorBrush x:Key="Green" Color="#168016" />
+  <SolidColorBrush x:Key="Black" Color="#000000" />
+  <SolidColorBrush x:Key="RedMark" Color="#B52424" />
+  <SolidColorBrush x:Key="BlueMark" Color="#4A4AE6" />
+  <SolidColorBrush x:Key="RedBehind" Color="#3A1010" />
+  <SolidColorBrush x:Key="BlueBehind" Color="#16163F" />
+  <SolidColorBrush x:Key="Surface" Color="#0C0707" />
+  <SolidColorBrush x:Key="SurfaceHover" Color="#1C1010" />
+  <SolidColorBrush x:Key="Line" Color="#2B1A1A" />
+  <SolidColorBrush x:Key="Text" Color="#F6EEEE" />
+  <SolidColorBrush x:Key="TextSoft" Color="#B7A9A9" />
+
+  <!-- Fournie avec RedTime : l'interface est la même sur toutes les distributions. -->
+  <FontFamily x:Key="TextFont">fonts:Inter#Inter, $Default</FontFamily>
+  <FontFamily x:Key="TitleFont">fonts:Inter#Inter, $Default</FontFamily>
+
+  <!-- Temps ajouté : des rayures noires par-dessus la couleur, pour ne pas dépendre d'une teinte de plus. -->
+  <DrawingBrush x:Key="Hatch" TileMode="Tile" SourceRect="0,0,5,5" DestinationRect="0,0,5,5">
+    <DrawingBrush.Drawing>
+      <GeometryDrawing Brush="#000000" Geometry="M0,3.4 L3.4,0 5,0 5,0 0,5 Z M5,3.4 L5,5 3.4,5 Z" />
+    </DrawingBrush.Drawing>
+  </DrawingBrush>
+  <DrawingBrush x:Key="HatchMark" TileMode="Tile" SourceRect="0,0,5,5" DestinationRect="0,0,5,5">
+    <DrawingBrush.Drawing>
+      <DrawingGroup>
+        <GeometryDrawing Brush="#B7A9A9" Geometry="M0,0 H5 V5 H0 Z" />
+        <GeometryDrawing Brush="#000000" Geometry="M0,3.4 L3.4,0 5,0 5,0 0,5 Z M5,3.4 L5,5 3.4,5 Z" />
+      </DrawingGroup>
+    </DrawingBrush.Drawing>
+  </DrawingBrush>
+</ResourceDictionary>

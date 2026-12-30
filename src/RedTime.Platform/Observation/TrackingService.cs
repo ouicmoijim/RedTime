@@ -1,19 +1,18 @@
 using Microsoft.Data.Sqlite;
 using RedTime.Core.Apps;
 using RedTime.Core.Tracking;
-using RedTime.Platform;
-using RedTime.Platform.Observation;
 using RedTime.Platform.Steam;
 using RedTime.Platform.Storage;
 
-namespace RedTime.Agent;
+namespace RedTime.Platform.Observation;
 
 /// <summary>
-/// Relie l'observation de Windows, le moteur de comptage et la base. Tout se passe sur le fil de la
-/// fenêtre de l'agent, réveillé par des événements.
+/// Relie l'observation du système, le moteur de comptage et la base. Tout se passe sur un seul fil, celui de
+/// l'agent, réveillé par des événements.
 /// </summary>
-internal sealed class TrackingService : IDisposable
+public sealed class TrackingService : IDisposable
 {
+    private readonly IDesktop _desktop;
     private readonly SqliteConnection _connection;
     private readonly DataFolder _folder;
     private readonly ErrorLog _log;
@@ -27,16 +26,17 @@ internal sealed class TrackingService : IDisposable
     private DateOnly _backupDay;
     private bool _stopped;
 
-    public TrackingService(SqliteConnection connection, SettingsStore settings, DataFolder folder, ErrorLog log)
+    public TrackingService(
+        IDesktop desktop, SqliteConnection connection, SettingsStore settings, DataFolder folder, ErrorLog log)
     {
+        _desktop = desktop;
         _connection = connection;
         _folder = folder;
         _log = log;
         _settings = settings;
         _settings.ApplyLanguage();
         _catalog = new AppCatalog(connection);
-        _processes = new ProcessTable(
-            new WindowsProcessSource(), _catalog, new AppResolver(_catalog, new SteamLibrary()));
+        _processes = new ProcessTable(desktop.Processes, _catalog, new AppResolver(_catalog, new SteamLibrary()));
         _engine = new TrackerEngine { IdleThreshold = settings.GetIdleThreshold() };
         _recorder = new SessionRecorder(connection);
         _recorder.Recover();
@@ -55,6 +55,9 @@ internal sealed class TrackingService : IDisposable
     /// <summary>Émulateurs ouverts, dont le titre est à surveiller.</summary>
     public IEnumerable<uint> Emulators => _processes.Emulators;
 
+    /// <summary>Ce processus a déjà été examiné.</summary>
+    public bool Knows(uint processId) => _processes.Contains(processId);
+
     /// <summary>Un émulateur change de jeu : délai avant de regarder de nouveau, pour le confirmer.</summary>
     public TimeSpan? SettlesIn => _processes.SettlesIn;
 
@@ -69,13 +72,13 @@ internal sealed class TrackingService : IDisposable
         }
 
         // Rattrape un verrouillage déjà en place au démarrage, ou une annonce manquée.
-        var locked = UserActivity.IsSessionLocked();
+        var locked = _desktop.IsSessionLocked();
         if (locked != _engine.Paused.HasFlag(PauseReasons.Locked))
         {
             Save(_engine.SetPaused(PauseReasons.Locked, locked, ReadClock()));
         }
 
-        Observe(UserActivity.GetForegroundProcessId(out _), scan: true);
+        Observe(_desktop.GetForegroundProcessId(out _), scan: true);
         BackUp();
     }
 
@@ -96,7 +99,7 @@ internal sealed class TrackingService : IDisposable
             return false;
         }
 
-        var processId = UserActivity.GetForegroundProcessId(out var isLoading);
+        var processId = _desktop.GetForegroundProcessId(out var isLoading);
         Observe(processId, scan: processId != 0 && !_processes.Contains(processId));
         return isLoading;
     }
@@ -173,13 +176,13 @@ internal sealed class TrackingService : IDisposable
         var clock = ReadClock();
         TryUpdate(foregroundProcessId, clock, scan);
 
-        Save(_engine.Observe(new Observation(
+        Save(_engine.Observe(new Core.Tracking.Observation(
             clock,
             _processes.Running,
             _processes.Exits,
             _processes.AppOf(foregroundProcessId)?.Id,
-            UserActivity.GetIdleTime(),
-            UserActivity.IsDisplayRequired())));
+            _desktop.GetIdleTime(),
+            _desktop.IsDisplayRequired())));
         _processes.ClearExits();
     }
 
@@ -264,5 +267,5 @@ internal sealed class TrackingService : IDisposable
         }
     }
 
-    private static ClockReading ReadClock() => new(DateTimeOffset.UtcNow, Environment.TickCount64);
+    private ClockReading ReadClock() => _desktop.ReadClock();
 }

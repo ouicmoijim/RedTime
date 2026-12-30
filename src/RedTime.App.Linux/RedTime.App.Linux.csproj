@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    La fenêtre sous Linux, dessinée avec Avalonia. Les pages, leurs calculs et leurs textes viennent de
+    RedTime.App : seul le dessin est différent. Tourne aussi sous Windows, pour le développement.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>redtime-ui</AssemblyName>
+    <AssemblyTitle>RedTime</AssemblyTitle>
+    <RootNamespace>RedTime.App</RootNamespace>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <SelfContained>$(EmbedDotnet)</SelfContained>
+    <SelfContained Condition="'$(SelfContained)' == ''">false</SelfContained>
+    <RuntimeFrameworkVersion Condition="'$(SelfContained)' == 'true'">10.0.16</RuntimeFrameworkVersion>
+    <PublishReadyToRun Condition="'$(RuntimeIdentifier)' != ''">true</PublishReadyToRun>
+    <TieredPGO>false</TieredPGO>
+    <!-- Les fenêtres reçoivent ce qu'elles montrent dans leur constructeur : elles ne sont jamais chargées par leur nom. -->
+    <NoWarn>$(NoWarn);AVLN3001</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\RedTime.App\Pages\*.cs" Exclude="..\RedTime.App\Pages\*.xaml.cs" LinkBase="Pages" />
+    <Compile Include="..\RedTime.App\AppServices.cs;..\RedTime.App\Corrections.cs;..\RedTime.App\FileKind.cs;..\RedTime.App\Format.cs;..\RedTime.App\StartupChoice.cs;..\RedTime.App\Strings.cs" LinkBase="Shared" />
+    <Compile Include="..\RedTime.App\Controls\ChartBar.cs;..\RedTime.App\Controls\StripDay.cs" LinkBase="Controls" />
+    <Compile Include="..\RedTime.App\Dialogs\TimeInput.cs" LinkBase="Dialogs" />
+    <InternalsVisibleTo Include="RedTime.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RedTime.Core\RedTime.Core.csproj" />
+    <ProjectReference Include="..\RedTime.Platform\RedTime.Platform.csproj" SetTargetFramework="TargetFramework=net10.0" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Fonts.Inter" />
+    <PackageReference Include="Avalonia.Themes.Simple" />
+  </ItemGroup>
+</Project>

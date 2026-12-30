@@ -1,7 +1,5 @@
 using System.Collections.ObjectModel;
 using System.IO;
-using System.Windows;
-using Microsoft.Win32;
 using RedTime.App.Controls;
 using RedTime.Core.Statistics;
 
@@ -111,22 +109,16 @@ public sealed class YearPage(AppServices services) : Page(services)
     /// <summary>Demande où enregistrer l'image. Rien n'est envoyé nulle part.</summary>
     public void SaveImage()
     {
-        var dialog = new SaveFileDialog
-        {
-            FileName = $"RedTime {Year}",
-            Filter = $"{Strings.YearImageKind} (*.png)|*.png",
-            AddExtension = true,
-            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures),
-        };
-        if (dialog.ShowDialog(Application.Current.MainWindow) != true)
+        var pictures = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
+        if (Shell.AskSavePath($"RedTime {Year}", [new(Strings.YearImageKind, "png")], pictures) is not { } path)
         {
             return;
         }
 
         try
         {
-            YearCard.Save(this, dialog.FileName);
-            Services.Corrections.Tell(Format.Text(Strings.YearSaved, Path.GetFileName(dialog.FileName)));
+            YearCard.Save(this, path);
+            Services.Corrections.Tell(Format.Text(Strings.YearSaved, Path.GetFileName(path)));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

@@ -1,0 +1,36 @@
+<d:DialogWindow x:Class="RedTime.App.Dialogs.SessionDialog"
+                xmlns="https://github.com/avaloniaui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:app="using:RedTime.App"
+                xmlns:c="using:RedTime.App.Controls"
+                xmlns:d="using:RedTime.App.Dialogs"
+                Title="{x:Static app:Strings.SessionTitle}">
+  <StackPanel Margin="28,24">
+    <TextBlock x:Name="AppTitle" Classes="SectionTitle" TextWrapping="Wrap" Margin="0,0,0,18" />
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="130" />
+      </Grid.ColumnDefinitions>
+      <Grid.RowDefinitions>
+        <RowDefinition />
+        <RowDefinition />
+      </Grid.RowDefinitions>
+      <TextBlock Text="{x:Static app:Strings.SessionStart}" VerticalAlignment="Center" Margin="0,0,18,10" />
+      <c:DateField x:Name="StartDay" Grid.Column="1" AutomationProperties.Name="{x:Static app:Strings.SessionStart}" Margin="0,0,10,10" />
+      <TextBox x:Name="StartTime" Grid.Column="2" TextChanged="OnText" ToolTip.Tip="{x:Static app:Strings.TimeHint}" AutomationProperties.Name="{x:Static app:Strings.SessionStart}"
+               AutomationProperties.HelpText="{x:Static app:Strings.TimeHint}" Margin="0,0,0,10" />
+      <TextBlock Grid.Row="1" Text="{x:Static app:Strings.SessionEnd}" VerticalAlignment="Center" Margin="0,0,18,0" />
+      <c:DateField x:Name="EndDay" Grid.Row="1" Grid.Column="1" AutomationProperties.Name="{x:Static app:Strings.SessionEnd}" Margin="0,0,10,0" />
+      <TextBox x:Name="EndTime" Grid.Row="1" Grid.Column="2" TextChanged="OnText" ToolTip.Tip="{x:Static app:Strings.TimeHint}" AutomationProperties.Name="{x:Static app:Strings.SessionEnd}"
+               AutomationProperties.HelpText="{x:Static app:Strings.TimeHint}" />
+    </Grid>
+    <TextBlock x:Name="Result" TextWrapping="Wrap" Margin="0,18,0,0" AutomationProperties.LiveSetting="Polite" />
+    <TextBlock x:Name="Note" Classes="Hint" Text="{x:Static app:Strings.SessionUsedNote}" />
+    <WrapPanel HorizontalAlignment="Right" Margin="0,24,0,0">
+      <Button Content="{x:Static app:Strings.Cancel}" IsCancel="True" Click="OnCancel" Classes="QuietButton" Margin="0,0,10,0" />
+      <Button x:Name="Ok" Content="{x:Static app:Strings.Save}" IsDefault="True" Click="OnOk" />
+    </WrapPanel>
+  </StackPanel>
+</d:DialogWindow>

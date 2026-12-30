@@ -1,8 +1,6 @@
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Reflection;
-using System.Windows;
-using Microsoft.Win32;
 using RedTime.App.Controls;
 using RedTime.App.Dialogs;
 using RedTime.Core.Apps;
@@ -37,11 +35,12 @@ public sealed class SettingsPage(AppServices services) : Page(services)
         get => Services.Settings.GetLanguage() ?? Auto;
         set
         {
-            if (value != Language)
+            // Sous Linux, une liste qui se remplit annonce d'abord « rien ».
+            if (value is not null && value != Language)
             {
                 Services.Settings.SetLanguage(value == Auto ? null : value);
                 Services.NotifyConfigChanged();
-                ((MainWindow)Application.Current.MainWindow).OnLanguageChanged();
+                Services.Navigator.OnLanguageChanged();
             }
         }
     }
@@ -121,21 +120,15 @@ public sealed class SettingsPage(AppServices services) : Page(services)
 
     public void Export()
     {
-        var dialog = new SaveFileDialog
-        {
-            FileName = $"RedTime {Format.Today:yyyy-MM-dd}",
-            Filter = $"{Strings.ExportCsv} (*.csv)|*.csv|{Strings.ExportJson} (*.json)|*.json",
-            AddExtension = true,
-        };
-        if (dialog.ShowDialog(Application.Current.MainWindow) != true)
+        if (Shell.AskSavePath($"RedTime {Format.Today:yyyy-MM-dd}", [new(Strings.ExportCsv, "csv"), new(Strings.ExportJson, "json")]) is not { } path)
         {
             return;
         }
 
         try
         {
-            ExportTo(dialog.FileName);
-            Services.Corrections.Tell(Format.Text(Strings.ExportDone, Path.GetFileName(dialog.FileName)));
+            ExportTo(path);
+            Services.Corrections.Tell(Format.Text(Strings.ExportDone, Path.GetFileName(path)));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -156,6 +149,9 @@ public sealed class SettingsPage(AppServices services) : Page(services)
             exporter.WriteCsv(file, Strings.ExportWords, Format.Culture);
         }
     }
+
+    /// <summary>Ouvre l'assistant, pour n'importe quelle fenêtre.</summary>
+    public void AddEmulator() => Services.Navigator.AddEmulator(null, string.Empty);
 
     public void ImportSteam() => Services.Corrections.ImportSteam();
 

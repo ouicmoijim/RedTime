@@ -1,3 +1,6 @@
 * text=auto
 *.ico binary
 *.png binary
+# Lus par Linux, même depuis une copie faite sous Windows.
+*.sh text eol=lf
+/packaging/** text=auto eol=lf

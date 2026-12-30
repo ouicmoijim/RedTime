@@ -1,6 +1,7 @@
 using Microsoft.Data.Sqlite;
 using RedTime.Core;
 using RedTime.Platform;
+using RedTime.Platform.Observation;
 using RedTime.Platform.Storage;
 using Windows.Win32;
 using Windows.Win32.Foundation;
@@ -91,7 +92,7 @@ internal static class Program
         using var connection = Database.Open(folder.DatabasePath);
         var ui = new UiProcess(folder, log);
         var settings = new SettingsStore(connection);
-        using var tracking = new TrackingService(connection, settings, folder, log);
+        using var tracking = new TrackingService(new WindowsDesktop(), connection, settings, folder, log);
         using var window = new AgentWindow(folder.InstanceId, ui, tracking, settings, log);
         tracking.Start();
 

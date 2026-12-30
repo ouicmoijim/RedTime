@@ -43,6 +43,7 @@ RedTime is a time tracker for Windows. It measures how long you spend in your ga
 ## Coming next
 
 - An installer that does not need administrator rights
+- A Linux version. It is written and being tested, with packages planned for Fedora and for Arch-based distributions
 - Updates from the settings, only when you ask for them
 
 ## How time is counted

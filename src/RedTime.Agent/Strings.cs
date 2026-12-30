@@ -3,7 +3,7 @@ using static RedTime.Core.Language;
 namespace RedTime.Agent;
 
 /// <summary>Tous les textes affichés par l'agent, en français et en anglais.</summary>
-internal static class Strings
+internal static partial class Strings
 {
     public static string AppName => "RedTime";
     public static string MenuOpen => Pick("Ouvrir RedTime", "Open RedTime");

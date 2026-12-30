@@ -1,0 +1,83 @@
+<!-- L'image à partager. Jamais montrée dans la fenêtre : dessinée seulement au moment de l'enregistrer. -->
+<UserControl x:Class="RedTime.App.Pages.YearCard"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pages="using:RedTime.App.Pages"
+             xmlns:app="using:RedTime.App"
+             xmlns:c="using:RedTime.App.Controls"
+             x:DataType="pages:YearPage"
+             Width="600" Height="750"
+             Background="{StaticResource Black}" Foreground="{StaticResource Text}"
+             FontFamily="{StaticResource TextFont}" FontSize="15">
+  <Border BorderBrush="{StaticResource Red}" BorderThickness="0,8,0,0" Padding="40,28,40,26">
+    <DockPanel>
+      <DockPanel DockPanel.Dock="Top">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="16,4,0,0">
+          <Viewbox Width="24" Height="24">
+            <Canvas Width="200" Height="200">
+              <Ellipse Width="200" Height="200" Fill="{StaticResource Surface}" />
+              <Path Stroke="{StaticResource Red}" StrokeThickness="22" StrokeLineCap="Round"
+                    Data="M 100,24 A 76,76 0 1 1 28.6,74" />
+              <Path Fill="{StaticResource Text}" Data="M 84,70 L 84,130 L 134,100 Z" />
+            </Canvas>
+          </Viewbox>
+          <TextBlock Text="{x:Static app:Strings.AppName}" FontFamily="{StaticResource TitleFont}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" Margin="9,0,0,0" />
+        </StackPanel>
+        <StackPanel>
+          <TextBlock Text="{Binding CardTitle}" FontFamily="{StaticResource TitleFont}" FontSize="32" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding CardDetail}" Foreground="{StaticResource TextSoft}" Margin="0,2,0,0" IsVisible="{Binding CardDetail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+      </DockPanel>
+
+      <StackPanel DockPanel.Dock="Top" Margin="0,14,0,0">
+        <TextBlock Text="{x:Static app:Strings.ScreenTime}" Foreground="{StaticResource TextSoft}" />
+        <c:RollingTime Time="{Binding Total}" FontFamily="{StaticResource TitleFont}" FontSize="56" FontWeight="SemiBold" LineHeight="60" />
+      </StackPanel>
+
+      <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Tiles}" Classes="Tiles" Focusable="False" Margin="0,14,0,0">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <UniformGrid Columns="2" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+      </ItemsControl>
+
+      <ItemsControl DockPanel.Dock="Bottom" ItemsSource="{Binding Top}" Focusable="False" Margin="0,5,0,0">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <DockPanel Margin="0,7,0,0">
+              <c:AppIcon Image="{Binding Image}" AppName="{Binding Name}" IsSoftware="{Binding IsSoftware}" Width="26" Height="26" Margin="0,0,12,0" />
+              <TextBlock DockPanel.Dock="Right" Text="{Binding Time}" FontWeight="SemiBold" MinWidth="106" Margin="14,0,0,0" TextAlignment="Right" VerticalAlignment="Center" />
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="11*" />
+                  <ColumnDefinition Width="9*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,14,0" />
+                <c:ShareBar Grid.Column="1" Games="{Binding Games}" Software="{Binding Software}" Height="7" VerticalAlignment="Center" />
+              </Grid>
+            </DockPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <TextBlock DockPanel.Dock="Bottom" Text="{x:Static app:Strings.YearTop}" FontFamily="{StaticResource TitleFont}" FontSize="18" FontWeight="SemiBold" />
+
+      <DockPanel DockPanel.Dock="Top" Margin="0,6,0,0" LastChildFill="False">
+        <TextBlock Text="{x:Static app:Strings.YearMonths}" FontFamily="{StaticResource TitleFont}" FontSize="18" FontWeight="SemiBold" />
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0" IsVisible="{Binding HasAdded}">
+          <Border Classes="AddedMark" />
+          <TextBlock Text="{x:Static app:Strings.AddedTile}" FontSize="13" Margin="7,0,0,0" />
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" IsVisible="{Binding HasLegend}">
+          <Rectangle Width="11" Height="11" RadiusX="2" RadiusY="2" Fill="{StaticResource RedMark}" />
+          <TextBlock Text="{x:Static app:Strings.Games}" FontSize="13" Margin="7,0,16,0" />
+          <Rectangle Width="11" Height="11" RadiusX="2" RadiusY="2" Fill="{StaticResource BlueMark}" />
+          <TextBlock Text="{x:Static app:Strings.Software}" FontSize="13" Margin="7,0,0,0" />
+        </StackPanel>
+      </DockPanel>
+
+      <c:BarChart Bars="{Binding Bars}" Margin="0,2,0,10" />
+    </DockPanel>
+  </Border>
+</UserControl>

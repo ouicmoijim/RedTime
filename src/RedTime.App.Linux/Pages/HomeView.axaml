@@ -1,0 +1,170 @@
+<UserControl x:Class="RedTime.App.Pages.HomeView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:RedTime.App"
+             xmlns:c="using:RedTime.App.Controls"
+             xmlns:pages="using:RedTime.App.Pages"
+             x:DataType="pages:HomePage" Focusable="False">
+  <UserControl.Styles>
+    <!-- Au premier plan ou non : la couleur s'ajoute au texte, elle ne le remplace pas. -->
+    <Style Selector="Border.State">
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="Background" Value="{StaticResource Line}" />
+    </Style>
+    <Style Selector="Border.State.InFront">
+      <Setter Property="Background" Value="{StaticResource Green}" />
+    </Style>
+    <Style Selector="Ellipse.State">
+      <Setter Property="Fill" Value="{StaticResource Line}" />
+    </Style>
+    <Style Selector="Ellipse.State.InFront">
+      <Setter Property="Fill" Value="{StaticResource Green}" />
+    </Style>
+  </UserControl.Styles>
+  <UserControl.Resources>
+    <DataTemplate x:Key="NowCard" x:DataType="pages:NowRow">
+      <Button Click="OnOpenNow" Classes="CardButton" Margin="0,0,0,10" AutomationProperties.Name="{Binding Spoken}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition />
+          </Grid.ColumnDefinitions>
+          <c:AppIcon Image="{Binding Image}" AppName="{Binding Name}" IsSoftware="{Binding IsSoftware}" Width="44" Height="44" Margin="0,0,16,0" />
+          <!-- Dans une fenêtre étroite, le compteur passe sous le nom au lieu de l'écraser. -->
+          <c:SideBySide Grid.Column="1">
+            <StackPanel VerticalAlignment="Center">
+              <WrapPanel>
+                <TextBlock Text="{Binding Name}" Classes="SectionTitle" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <Border Classes="Tag State" Classes.InFront="{Binding IsInFront}" VerticalAlignment="Center">
+                  <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" Fill="{StaticResource Text}" VerticalAlignment="Center" Margin="0,1,7,0" c:Motion.Breathes="True"
+                             IsVisible="{Binding IsInFront}" />
+                    <TextBlock Text="{Binding State}" FontSize="13" />
+                  </StackPanel>
+                </Border>
+              </WrapPanel>
+              <TextBlock Text="{Binding Details}" Classes="Soft" Margin="0,3,0,0" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <TextBlock Text="{Binding Stopwatch}" FontFamily="{StaticResource TitleFont}" FontSize="32" FontWeight="SemiBold" FontFeatures="tnum" VerticalAlignment="Center" />
+              <c:IgnoreButton Margin="20,0,0,0" />
+            </StackPanel>
+          </c:SideBySide>
+        </Grid>
+      </Button>
+    </DataTemplate>
+
+    <DataTemplate x:Key="SmallNowCard" x:DataType="pages:NowRow">
+      <Button Click="OnOpenNow" Classes="CardButton" Padding="14,11" Margin="0,0,10,10" AutomationProperties.Name="{Binding Spoken}" ToolTip.Tip="{Binding Spoken}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <c:AppIcon Image="{Binding Image}" AppName="{Binding Name}" IsSoftware="{Binding IsSoftware}" Width="40" Height="40" Margin="0,0,14,0" />
+          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+            <StackPanel Orientation="Horizontal">
+              <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center" c:Motion.Breathes="{Binding IsInFront}" Classes="State" Classes.InFront="{Binding IsInFront}" />
+              <TextBlock Text="{Binding Stopwatch}" FontFamily="{StaticResource TitleFont}" FontSize="19" FontWeight="SemiBold" FontFeatures="tnum" />
+            </StackPanel>
+          </StackPanel>
+          <c:IgnoreButton Grid.Column="2" Margin="10,0,0,0" />
+        </Grid>
+      </Button>
+    </DataTemplate>
+
+    <ItemsPanelTemplate x:Key="SmallNowPanel">
+      <c:CardGrid />
+    </ItemsPanelTemplate>
+  </UserControl.Resources>
+
+  <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+    <Grid>
+      <StackPanel MaxWidth="900" Margin="40,34" VerticalAlignment="Top" IsVisible="{Binding HasHistory}">
+        <StackPanel IsVisible="{Binding HasNow}" Margin="0,0,0,28">
+          <TextBlock Classes="SectionTitle" Text="{x:Static app:Strings.NowTitle}" Margin="0,0,0,12" />
+
+          <!-- Deux listes plutôt qu'une qui change de forme : les lecteurs d'écran perdraient ses boutons. -->
+          <ItemsControl ItemsSource="{Binding LargeNow}" ItemTemplate="{StaticResource NowCard}" Focusable="False" />
+
+          <!-- La marge droite de la dernière carte sort du cadre, pour rester aligné avec le reste. -->
+          <ItemsControl ItemsSource="{Binding SmallNow}" ItemTemplate="{StaticResource SmallNowCard}" ItemsPanel="{StaticResource SmallNowPanel}"
+                        Focusable="False" Margin="0,0,-10,0" />
+          <Button Content="{Binding MoreNowText}" Click="OnShowAllNow" Classes="QuietButton" HorizontalAlignment="Left"
+                  IsVisible="{Binding HasMoreNow}" />
+        </StackPanel>
+
+        <c:PeriodBar DataContext="{Binding Stats.Period}" />
+
+        <WrapPanel Margin="0,10,0,0">
+          <ListBox Classes="Segments" ItemsSource="{Binding Kinds}" SelectedValueBinding="{ReflectionBinding Value}" SelectedValue="{Binding Kind}"
+                   AutomationProperties.Name="{x:Static app:Strings.KindFilter}" Margin="0,0,12,8" />
+          <ComboBox ItemsSource="{Binding GroupChoices}" SelectedItem="{Binding Group}" IsVisible="{Binding HasGroups}"
+                    AutomationProperties.Name="{x:Static app:Strings.GroupFilter}" MinWidth="190" Margin="0,0,0,8" />
+        </WrapPanel>
+
+        <StackPanel IsVisible="{Binding HasStats}">
+          <pages:StatsPanel DataContext="{Binding Stats}" Margin="0,14,0,0" />
+
+          <DockPanel Margin="0,34,0,8" LastChildFill="False">
+            <TextBlock Classes="SectionTitle" Text="{x:Static app:Strings.RankingTitle}" VerticalAlignment="Center" />
+            <ListBox DockPanel.Dock="Right" Classes="Segments" ItemsSource="{Binding RankingKinds}" SelectedValueBinding="{ReflectionBinding Value}"
+                     SelectedValue="{Binding ShowsGroups}" IsVisible="{Binding HasGroups}"
+                     AutomationProperties.Name="{x:Static app:Strings.RankingTitle}" />
+          </DockPanel>
+          <pages:RankList ItemsSource="{Binding Ranking}" />
+          <Button Content="{Binding MoreText}" Click="OnShowAll" Classes="QuietButton" HorizontalAlignment="Left" Margin="0,8,0,0"
+                  IsVisible="{Binding HasMore}" />
+          <TextBlock Classes="Soft" FontSize="13" Text="{x:Static app:Strings.GroupsOverlap}" Margin="0,16,0,0"
+                     IsVisible="{Binding ShowsGroups}" />
+          <TextBlock Classes="Soft" FontSize="13" Text="{x:Static app:Strings.CountingNote}" Margin="0,16,0,0" />
+        </StackPanel>
+
+        <StackPanel Margin="0,70,0,40" MaxWidth="460" IsVisible="{Binding IsPeriodEmpty}">
+          <c:Icon Glyph="&#xE787;" FontSize="44" Foreground="{StaticResource RedMark}" HorizontalAlignment="Center" Margin="0,0,0,20" />
+          <TextBlock Classes="PageTitle" FontSize="24" Text="{x:Static app:Strings.PeriodEmptyTitle}" TextAlignment="Center" />
+          <TextBlock Classes="Soft" Text="{x:Static app:Strings.PeriodEmptyText}" TextAlignment="Center" Margin="0,10,0,0" />
+        </StackPanel>
+      </StackPanel>
+
+      <StackPanel MaxWidth="520" Margin="48" VerticalAlignment="Center" HorizontalAlignment="Center"
+                  IsVisible="{Binding IsFirstRun}">
+        <Viewbox Width="180" Height="180" HorizontalAlignment="Center" Margin="0,0,0,36">
+          <Canvas Width="200" Height="200">
+            <Ellipse Width="200" Height="200" Fill="{StaticResource Surface}" />
+            <Path Stroke="{StaticResource Red}" StrokeThickness="22" StrokeLineCap="Round"
+                  Data="M 100,24 A 76,76 0 1 1 28.6,74" c:Motion.Turns="True">
+              <Path.RenderTransform>
+                <RotateTransform CenterX="100" CenterY="100" />
+              </Path.RenderTransform>
+            </Path>
+            <Path Fill="{StaticResource Text}" Data="M 84,70 L 84,130 L 134,100 Z" />
+          </Canvas>
+        </Viewbox>
+        <TextBlock Classes="PageTitle" Text="{x:Static app:Strings.HomeTitle}" TextAlignment="Center" />
+        <TextBlock Classes="Soft" Text="{x:Static app:Strings.HomeText}" TextAlignment="Center" Margin="0,14,0,30" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+          <Border Classes="Tag" Background="{StaticResource Red}">
+            <TextBlock FontSize="13" Text="{x:Static app:Strings.Games}" />
+          </Border>
+          <Border Classes="Tag" Background="{StaticResource Blue}">
+            <TextBlock FontSize="13" Text="{x:Static app:Strings.Software}" />
+          </Border>
+          <Border Classes="Tag" Background="{StaticResource Green}">
+            <TextBlock FontSize="13" Text="{x:Static app:Strings.LegendRunning}" />
+          </Border>
+        </StackPanel>
+        <Border Classes="Card" Margin="0,36,0,0" DataContext="{Binding Startup}" IsVisible="{Binding IsAvailable}">
+          <CheckBox Classes="Switch" IsChecked="{Binding IsEnabled}" AutomationProperties.Name="{x:Static app:Strings.StartupSwitch}">
+            <StackPanel>
+              <TextBlock Text="{x:Static app:Strings.StartupSwitch}" TextWrapping="Wrap" />
+              <TextBlock Text="{x:Static app:Strings.StartupHelp}" Classes="Soft" FontSize="13" LineHeight="19" Margin="0,4,0,0" />
+            </StackPanel>
+          </CheckBox>
+        </Border>
+      </StackPanel>
+    </Grid>
+  </ScrollViewer>
+</UserControl>

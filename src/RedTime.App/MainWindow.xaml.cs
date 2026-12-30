@@ -76,7 +76,6 @@ public partial class MainWindow : Window, INavigator
         }
     }
 
-    /// <summary>Les textes sont lus à la construction : tout l'écran est refait.</summary>
     public void OnLanguageChanged()
     {
         _services.Settings.ApplyLanguage();
@@ -93,8 +92,6 @@ public partial class MainWindow : Window, INavigator
         Nav.SelectedIndex = old.Nav.SelectedIndex;
     }
 
-    /// <summary>Ouvre l'assistant.</summary>
-    /// <param name="appId">App qui est en fait un émulateur, ou <c>null</c> pour n'importe quelle fenêtre.</param>
     public void AddEmulator(long? appId, string name)
     {
         if (new EmulatorWindow(_services.Apps, appId, name) { Owner = this }.ShowDialog() == true)

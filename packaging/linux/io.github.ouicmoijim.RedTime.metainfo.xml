@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.ouicmoijim.RedTime</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>RedTime</name>
+  <summary>See how long you spend on your games and apps</summary>
+  <summary xml:lang="fr">Vois combien de temps tu passes sur tes jeux et tes logiciels</summary>
+  <description>
+    <p>RedTime measures the time you spend on games and apps, whichever way you start them. It runs quietly in the background and opens to show statistics by day, week, month and year. Nothing leaves your computer.</p>
+    <p xml:lang="fr">RedTime mesure le temps passé sur les jeux et les logiciels, peu importe comment tu les lances. Il tourne discrètement en arrière-plan et s'ouvre pour montrer tes statistiques par jour, semaine, mois et année. Rien ne quitte ton ordinateur.</p>
+  </description>
+  <launchable type="desktop-id">io.github.ouicmoijim.RedTime.desktop</launchable>
+  <url type="homepage">https://github.com/ouicmoijim/RedTime</url>
+  <url type="bugtracker">https://github.com/ouicmoijim/RedTime/issues</url>
+  <developer id="io.github.ouicmoijim">
+    <name>ouicmoijim</name>
+  </developer>
+  <content_rating type="oars-1.1"/>
+</component>

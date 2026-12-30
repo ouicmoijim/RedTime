@@ -1,9 +1,6 @@
 using System.ComponentModel;
-using System.Globalization;
-using System.Text.RegularExpressions;
 using System.Windows;
 using RedTime.App.Controls;
-using RedTime.Core;
 using RedTime.Core.Statistics;
 
 namespace RedTime.App.Dialogs;
@@ -16,12 +13,13 @@ public partial class SessionDialog : DialogWindow
     private readonly string _originalEnd;
     private Interval? _range;
 
-    public SessionDialog(SessionGroup group)
+    private SessionDialog(SessionGroup group)
     {
         _original = group.Span;
-        _originalStart = Input(group.Span.Start);
-        _originalEnd = Input(group.Span.End);
+        _originalStart = TimeInput.Show(group.Span.Start);
+        _originalEnd = TimeInput.Show(group.Span.End);
         InitializeComponent();
+        Owner = Application.Current.MainWindow;
         AppTitle.Text = group.App.Name;
         StartDay.Value = Format.DayOf(group.Span.Start);
         EndDay.Value = Format.DayOf(group.Span.End);
@@ -39,43 +37,17 @@ public partial class SessionDialog : DialogWindow
         };
     }
 
-    /// <summary>Ce que l'utilisateur a choisi.</summary>
-    public Interval Range => _range!.Value;
-
-    /// <summary>Accepte « 20:10 », « 20 h 10 », « 20h » et « 8:10 PM ».</summary>
-    public static TimeOnly? ParseTime(string text)
+    /// <returns><c>null</c> si l'utilisateur a annulé.</returns>
+    public static Interval? Ask(SessionGroup group)
     {
-        var match = TimePattern().Match(text);
-        if (!match.Success)
-        {
-            return null;
-        }
-
-        var hour = int.Parse(match.Groups["hour"].ValueSpan, CultureInfo.InvariantCulture);
-        var minute = match.Groups["minute"] is { Success: true } m ? int.Parse(m.ValueSpan, CultureInfo.InvariantCulture) : 0;
-        if (match.Groups["half"] is { Success: true } half)
-        {
-            if (hour is < 1 or > 12)
-            {
-                return null;
-            }
-
-            hour = (hour % 12) + (char.ToUpperInvariant(half.ValueSpan[0]) == 'P' ? 12 : 0);
-        }
-
-        return hour < 24 && minute < 60 ? new TimeOnly(hour, minute) : null;
+        var dialog = new SessionDialog(group);
+        return dialog.ShowDialog() == true ? dialog._range : null;
     }
-
-    [GeneratedRegex(@"^\s*(?<hour>\d{1,2})(\s*[:hH]\s*(?<minute>\d{2})?)?\s*(?<half>[aApP])?\.?[mM]?\.?\s*$", RegexOptions.CultureInvariant)]
-    private static partial Regex TimePattern();
-
-    internal static string Input(DateTimeOffset utc) =>
-        utc.LocalDateTime.ToString(Core.Language.IsFrench ? "HH:mm" : "h:mm tt", CultureInfo.InvariantCulture);
 
     // Une heure laissée telle quelle garde ses secondes.
     private static DateTimeOffset? Read(DateOnly day, string text, string originalText, DateTimeOffset original) =>
         text == originalText && day == Format.DayOf(original) ? original
-        : ParseTime(text) is { } time ? Interval.ToUtc(day.ToDateTime(time), TimeZoneInfo.Local)
+        : TimeInput.Parse(text) is { } time ? Interval.ToUtc(day.ToDateTime(time), TimeZoneInfo.Local)
         : null;
 
     private void OnChanged(object? sender, EventArgs e)

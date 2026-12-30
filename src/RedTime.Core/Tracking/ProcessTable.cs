@@ -2,14 +2,14 @@ using RedTime.Core.Apps;
 
 namespace RedTime.Core.Tracking;
 
-/// <summary>Reçoit un processus de la liste de Windows. Le nom n'est valide que pendant l'appel.</summary>
+/// <summary>Reçoit un processus de la liste du système. Le nom n'est valide que pendant l'appel.</summary>
 public delegate void ProcessVisitor(uint processId, uint parentId, ReadOnlySpan<char> exeName);
 
 public interface IProcessSource
 {
     void List(ProcessVisitor visitor);
 
-    /// <returns><c>null</c> si Windows refuse l'accès, par exemple pour un jeu protégé.</returns>
+    /// <returns><c>null</c> si le système refuse l'accès, par exemple pour un jeu protégé.</returns>
     IProcessHandle? Open(uint processId);
 
     /// <summary>Titres des fenêtres visibles. Demandé seulement pour les émulateurs, et jamais enregistré.</summary>
@@ -23,14 +23,18 @@ public interface IProcessSource
 }
 
 /// <summary>
-/// Accès en lecture à un processus. Tant qu'il est ouvert, Windows ne réutilise pas le numéro du
-/// processus et garde son heure de fin exacte.
+/// Accès en lecture à un processus, qui ne le confond jamais avec un autre du même numéro. Windows garde en plus
+/// son heure de fin exacte.
 /// </summary>
 public interface IProcessHandle : IDisposable
 {
     string? Path { get; }
 
+    /// <inheritdoc cref="ProcessDetails" path="/param[@name='PackageFamilyName']"/>
     string? PackageFamilyName { get; }
+
+    /// <inheritdoc cref="ProcessDetails.SteamAppId"/>
+    int? SteamAppId => null;
 
     /// <summary>Nom lisible écrit dans le programme, s'il y en a un.</summary>
     string? Description { get; }
@@ -204,7 +208,7 @@ public sealed class ProcessTable : IDisposable
         try
         {
             entry.StartedUtc ??= handle?.StartedUtc;
-            var details = new ProcessDetails(entry.ExeName, handle?.Path, handle?.PackageFamilyName);
+            var details = DetailsOf(entry, handle);
             entry.NeedsWindow = Presets.NeedsWindow(details);
             Assign(entry, _resolver.Resolve(details), handle);
             entry.IsStale = false;
@@ -230,7 +234,7 @@ public sealed class ProcessTable : IDisposable
         var handle = _source.Open(processId);
         try
         {
-            var details = new ProcessDetails(entry.ExeName, handle?.Path, handle?.PackageFamilyName);
+            var details = DetailsOf(entry, handle);
             Assign(entry, _resolver.Discover(details, handle?.Description, handle?.LooksLikeGame == true), handle);
             FollowWindow(processId, entry, now);
             entry.IsDismissed = entry.App is null;
@@ -244,6 +248,9 @@ public sealed class ProcessTable : IDisposable
             }
         }
     }
+
+    private static ProcessDetails DetailsOf(Entry entry, IProcessHandle? handle) =>
+        new(entry.ExeName, handle?.Path, handle?.PackageFamilyName) { SteamAppId = handle?.SteamAppId };
 
     private void Assign(Entry entry, TrackedApp? app, IProcessHandle? handle)
     {

@@ -1,0 +1,525 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:RedTime.App.Controls"
+        xmlns:pages="using:RedTime.App.Pages">
+  <!-- Les mêmes noms et les mêmes mesures que RedTime.App/Theme/Controls.xaml. Aucune ombre floue. -->
+
+  <!-- Contour du choix au clavier. -->
+  <Style Selector=":is(Control)">
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Rectangle Margin="-3" RadiusX="9" RadiusY="9" Stroke="{StaticResource Text}" StrokeThickness="2" />
+      </FocusAdornerTemplate>
+    </Setter>
+  </Style>
+
+  <Style Selector="Window">
+    <Setter Property="Background" Value="{StaticResource Black}" />
+    <Setter Property="Foreground" Value="{StaticResource Text}" />
+    <Setter Property="FontFamily" Value="{StaticResource TextFont}" />
+    <Setter Property="FontSize" Value="15" />
+  </Style>
+  <Style Selector="ToolTip">
+    <Setter Property="Background" Value="{StaticResource Surface}" />
+    <Setter Property="Foreground" Value="{StaticResource Text}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Red}" />
+    <Setter Property="Padding" Value="10,6" />
+    <Setter Property="MaxWidth" Value="420" />
+  </Style>
+
+  <Style Selector="TextBlock.PageTitle">
+    <Setter Property="FontFamily" Value="{StaticResource TitleFont}" />
+    <Setter Property="FontSize" Value="30" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="AutomationProperties.HeadingLevel" Value="1" />
+  </Style>
+  <Style Selector="TextBlock.SectionTitle">
+    <Setter Property="FontFamily" Value="{StaticResource TitleFont}" />
+    <Setter Property="FontSize" Value="19" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="AutomationProperties.HeadingLevel" Value="2" />
+  </Style>
+  <Style Selector="TextBlock.Soft">
+    <Setter Property="Foreground" Value="{StaticResource TextSoft}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="LineHeight" Value="23" />
+  </Style>
+  <!-- Explication sous un réglage. -->
+  <Style Selector="TextBlock.Hint">
+    <Setter Property="Foreground" Value="{StaticResource TextSoft}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="LineHeight" Value="19" />
+    <Setter Property="Margin" Value="0,4,0,0" />
+  </Style>
+
+  <Style Selector="Border.SettingLine">
+    <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+    <Setter Property="BorderThickness" Value="0,1,0,0" />
+    <Setter Property="Padding" Value="0,14" />
+  </Style>
+  <Style Selector="Border.AddedMark">
+    <Setter Property="Width" Value="11" />
+    <Setter Property="Height" Value="11" />
+    <Setter Property="CornerRadius" Value="2" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Background" Value="{StaticResource HatchMark}" />
+  </Style>
+  <!-- Étiquette de couleur : arrondie et basse, pour ne pas ressembler à un bouton. -->
+  <Style Selector="Border.Tag">
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="12,3" />
+    <Setter Property="Margin" Value="4,0" />
+  </Style>
+  <!-- Touche du clavier, dessinée sur le bouton qu'elle remplace. -->
+  <Style Selector="Border.KeyCap">
+    <Setter Property="BorderBrush" Value="{StaticResource Text}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Padding" Value="6,0" />
+    <Setter Property="Margin" Value="10,0,-4,0" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="TextElement.FontSize" Value="12" />
+  </Style>
+  <Style Selector="Border.Card">
+    <Setter Property="Background" Value="{StaticResource Surface}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="9" />
+    <Setter Property="Padding" Value="22,17" />
+  </Style>
+
+  <!-- Bouton principal. -->
+  <Style Selector="Button">
+    <Setter Property="Foreground" Value="{StaticResource Text}" />
+    <Setter Property="Background" Value="{StaticResource Red}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="7" />
+    <Setter Property="Padding" Value="18,0" />
+    <Setter Property="MinHeight" Value="40" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <ContentPresenter x:Name="PART_ContentPresenter" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                          BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}"
+                          Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pointerover">
+      <Setter Property="Background" Value="{StaticResource RedMark}" />
+    </Style>
+    <Style Selector="^:pressed">
+      <Setter Property="Background" Value="{StaticResource Red}" />
+    </Style>
+    <Style Selector="^:disabled">
+      <Setter Property="Opacity" Value="0.4" />
+    </Style>
+  </Style>
+  <Style Selector="Button.BlueButton">
+    <Setter Property="Background" Value="{StaticResource Blue}" />
+    <Style Selector="^:pointerover">
+      <Setter Property="Background" Value="{StaticResource BlueMark}" />
+    </Style>
+    <Style Selector="^:pressed">
+      <Setter Property="Background" Value="{StaticResource Blue}" />
+    </Style>
+  </Style>
+  <Style Selector="Button.OutlineButton">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="{StaticResource RedMark}" />
+    <Style Selector="^:pointerover">
+      <Setter Property="Background" Value="{StaticResource SurfaceHover}" />
+    </Style>
+    <Style Selector="^:pressed">
+      <Setter Property="Background" Value="{StaticResource Line}" />
+    </Style>
+  </Style>
+  <Style Selector="Button.QuietButton, Button.IconButton, Button.SmallButton">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource TextSoft}" />
+    <Style Selector="^:pointerover">
+      <Setter Property="Background" Value="{StaticResource SurfaceHover}" />
+      <Setter Property="Foreground" Value="{StaticResource Text}" />
+    </Style>
+    <Style Selector="^:pressed">
+      <Setter Property="Background" Value="{StaticResource Line}" />
+    </Style>
+  </Style>
+  <!-- Dans une ligne ou une carte : visible, sans prendre le dessus sur le nom et le temps. -->
+  <Style Selector="Button.SmallButton">
+    <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="Padding" Value="10,0" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Style Selector="^:pointerover">
+      <Setter Property="Background" Value="{StaticResource Line}" />
+    </Style>
+  </Style>
+  <!-- Une seule icône : toujours avec un nom pour les lecteurs d'écran et une infobulle. -->
+  <Style Selector="Button.IconButton">
+    <Setter Property="Width" Value="40" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="ContentTemplate">
+      <DataTemplate x:DataType="x:String">
+        <c:Icon Glyph="{Binding}" FontSize="15" />
+      </DataTemplate>
+    </Setter>
+  </Style>
+  <!-- Toute la ligne ou toute la carte se clique. -->
+  <Style Selector="Button.RowButton, Button.CardButton">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="9" />
+    <Setter Property="Padding" Value="10" />
+    <Setter Property="Margin" Value="-10,0" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Style Selector="^:pointerover">
+      <Setter Property="Background" Value="{StaticResource SurfaceHover}" />
+    </Style>
+    <Style Selector="^:pressed">
+      <Setter Property="Background" Value="{StaticResource SurfaceHover}" />
+    </Style>
+  </Style>
+  <Style Selector="Button.CardButton">
+    <Setter Property="Background" Value="{StaticResource Surface}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Padding" Value="22,16" />
+    <Setter Property="Margin" Value="0" />
+    <Style Selector="^:pointerover">
+      <Setter Property="Background" Value="{StaticResource SurfaceHover}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Red}" />
+    </Style>
+  </Style>
+  <!-- Un jour du calendrier. Les couleurs viennent du code : elles dépendent de la date. -->
+  <Style Selector="Button.DayButton">
+    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Margin" Value="2" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Style Selector="^:pointerover">
+      <Setter Property="Opacity" Value="0.8" />
+    </Style>
+  </Style>
+  <!-- Choix d'un menu : un titre (Content) et une explication (Tag). -->
+  <Style Selector="Button.MenuButton">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="14,11" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+          <StackPanel>
+            <TextBlock Text="{TemplateBinding Content}" FontWeight="SemiBold" />
+            <TextBlock Text="{TemplateBinding Tag}" Classes="Soft" FontSize="13" LineHeight="18" Margin="0,3,0,0" />
+          </StackPanel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pointerover, ^:focus-visible">
+      <Setter Property="Background" Value="{StaticResource Red}" />
+    </Style>
+  </Style>
+
+  <!-- Appartenance à un groupe : plein quand l'app en fait partie, avec un crochet en plus de la couleur. -->
+  <Style Selector="ToggleButton.Chip">
+    <Setter Property="Foreground" Value="{StaticResource Text}" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border x:Name="Body" Background="Transparent" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="18" Height="36" Padding="16,0">
+          <StackPanel Orientation="Horizontal">
+            <c:Icon x:Name="Mark" FontSize="12" Glyph="&#xE73E;" Margin="0,0,8,0" IsVisible="{TemplateBinding IsChecked}" />
+            <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pointerover /template/ Border#Body">
+      <Setter Property="BorderBrush" Value="{StaticResource RedMark}" />
+    </Style>
+    <Style Selector="^:checked /template/ Border#Body">
+      <Setter Property="Background" Value="{StaticResource Red}" />
+      <Setter Property="BorderBrush" Value="{StaticResource RedMark}" />
+    </Style>
+  </Style>
+
+  <!-- Case à cocher d'une liste. -->
+  <Style Selector="CheckBox.Check">
+    <Setter Property="Foreground" Value="{StaticResource Text}" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border x:Name="Row" Background="Transparent" CornerRadius="7" Padding="10,7" Margin="-10,0">
+          <DockPanel>
+            <Border x:Name="Box" Width="20" Height="20" CornerRadius="5" BorderThickness="1" BorderBrush="{StaticResource TextSoft}" Margin="0,0,14,0" VerticalAlignment="Center">
+              <c:Icon FontSize="13" Glyph="&#xE73E;" HorizontalAlignment="Center" IsVisible="{TemplateBinding IsChecked}" />
+            </Border>
+            <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" VerticalAlignment="Center" />
+          </DockPanel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pointerover /template/ Border#Row">
+      <Setter Property="Background" Value="{StaticResource SurfaceHover}" />
+    </Style>
+    <Style Selector="^:checked /template/ Border#Box">
+      <Setter Property="Background" Value="{StaticResource Red}" />
+      <Setter Property="BorderBrush" Value="{StaticResource RedMark}" />
+    </Style>
+  </Style>
+
+  <!-- Interrupteur : le texte à gauche, l'état à droite. -->
+  <Style Selector="CheckBox.Switch">
+    <Setter Property="Foreground" Value="{StaticResource Text}" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid Background="Transparent" ColumnDefinitions="*,Auto">
+          <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" VerticalAlignment="Center" />
+          <Border x:Name="Track" Grid.Column="1" Width="44" Height="24" CornerRadius="12" BorderThickness="1" VerticalAlignment="Center" Margin="20,0,0,0"
+                  Background="{StaticResource Black}" BorderBrush="{StaticResource TextSoft}">
+            <Ellipse x:Name="Thumb" Width="14" Height="14" Fill="{StaticResource TextSoft}" HorizontalAlignment="Left" Margin="4,0" />
+          </Border>
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:checked /template/ Border#Track">
+      <Setter Property="Background" Value="{StaticResource Red}" />
+      <Setter Property="BorderBrush" Value="{StaticResource RedMark}" />
+    </Style>
+    <Style Selector="^:checked /template/ Ellipse#Thumb">
+      <Setter Property="Fill" Value="{StaticResource Text}" />
+      <Setter Property="HorizontalAlignment" Value="Right" />
+    </Style>
+  </Style>
+
+  <Style Selector="TextBox">
+    <Setter Property="Background" Value="{StaticResource Black}" />
+    <Setter Property="Foreground" Value="{StaticResource Text}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="7" />
+    <Setter Property="CaretBrush" Value="{StaticResource Text}" />
+    <Setter Property="SelectionBrush" Value="{StaticResource RedMark}" />
+    <Setter Property="SelectionForegroundBrush" Value="{StaticResource Text}" />
+    <Setter Property="PlaceholderForeground" Value="{StaticResource TextSoft}" />
+    <Setter Property="Padding" Value="11,9" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+    <Style Selector="^:pointerover /template/ Border#border">
+      <Setter Property="BorderBrush" Value="{StaticResource RedMark}" />
+    </Style>
+    <Style Selector="^:focus /template/ Border#border">
+      <Setter Property="BorderBrush" Value="{StaticResource Text}" />
+    </Style>
+  </Style>
+
+  <Style Selector="ListBox">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Foreground" Value="{StaticResource Text}" />
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+  </Style>
+  <Style Selector="ListBoxItem">
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <ContentPresenter x:Name="PART_ContentPresenter" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}"
+                          Padding="{TemplateBinding Padding}" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalContentAlignment="Center" />
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pointerover">
+      <Setter Property="Background" Value="{StaticResource SurfaceHover}" />
+      <Setter Property="Foreground" Value="{StaticResource Text}" />
+    </Style>
+    <Style Selector="^:selected">
+      <Setter Property="Background" Value="{StaticResource Red}" />
+      <Setter Property="Foreground" Value="{StaticResource Text}" />
+    </Style>
+  </Style>
+
+  <!-- Liste où l'on choisit une ligne. -->
+  <Style Selector="ListBox.Choices">
+    <Setter Property="Background" Value="{StaticResource Surface}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="7" />
+    <Setter Property="Padding" Value="5" />
+    <Style Selector="^ ListBoxItem">
+      <Setter Property="CornerRadius" Value="5" />
+      <Setter Property="Padding" Value="10,7" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+  </Style>
+
+  <!-- Quelques choix côte à côte, dont un seul est actif. Passe à la ligne si la place manque. -->
+  <Style Selector="ListBox.Segments">
+    <Setter Property="Foreground" Value="{StaticResource TextSoft}" />
+    <Setter Property="Background" Value="{StaticResource Surface}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="3" />
+    <Setter Property="KeyboardNavigation.TabNavigation" Value="Once" />
+    <!-- Sinon la page descendrait d'elle-même jusqu'au choix actif, dès son ouverture. -->
+    <Setter Property="AutoScrollToSelectedItem" Value="False" />
+    <Setter Property="ItemsPanel">
+      <ItemsPanelTemplate>
+        <WrapPanel />
+      </ItemsPanelTemplate>
+    </Setter>
+    <Style Selector="^ ListBoxItem">
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="14,6,14,7" />
+      <Setter Property="Foreground" Value="{StaticResource TextSoft}" />
+    </Style>
+    <Style Selector="^ ListBoxItem:pointerover, ^ ListBoxItem:selected">
+      <Setter Property="Foreground" Value="{StaticResource Text}" />
+    </Style>
+  </Style>
+
+  <Style Selector="ListBox.Nav">
+    <Setter Property="KeyboardNavigation.TabNavigation" Value="Once" />
+    <Style Selector="^ ListBoxItem">
+      <Setter Property="CornerRadius" Value="7" />
+      <Setter Property="Padding" Value="13,10" />
+      <Setter Property="Margin" Value="0,0,0,4" />
+      <Setter Property="Foreground" Value="{StaticResource TextSoft}" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="^ ListBoxItem:pointerover, ^ ListBoxItem:selected">
+      <Setter Property="Foreground" Value="{StaticResource Text}" />
+    </Style>
+  </Style>
+
+  <Style Selector="ComboBox">
+    <Setter Property="Foreground" Value="{StaticResource Text}" />
+    <Setter Property="Background" Value="{StaticResource Surface}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="MinHeight" Value="38" />
+    <Setter Property="MaxDropDownHeight" Value="320" />
+    <Setter Property="Padding" Value="14,0" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border x:Name="Body" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="{TemplateBinding CornerRadius}">
+            <Grid ColumnDefinitions="*,Auto">
+              <ContentControl Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                              Margin="{TemplateBinding Padding}" VerticalAlignment="Center" />
+              <c:Icon Grid.Column="1" FontSize="12" Glyph="&#xE70D;" Foreground="{StaticResource TextSoft}" Margin="0,0,13,0" />
+            </Grid>
+          </Border>
+          <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen, Mode=TwoWay}" PlacementTarget="{Binding #Body}" Placement="Bottom" VerticalOffset="4"
+                 MinWidth="{Binding #Body.Bounds.Width}" MaxHeight="{TemplateBinding MaxDropDownHeight}" IsLightDismissEnabled="True" InheritsTransform="True">
+            <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource Red}" BorderThickness="1" Padding="4">
+              <ScrollViewer>
+                <ItemsPresenter x:Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+              </ScrollViewer>
+            </Border>
+          </Popup>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pointerover">
+      <Setter Property="BorderBrush" Value="{StaticResource RedMark}" />
+    </Style>
+  </Style>
+  <Style Selector="ComboBoxItem">
+    <Setter Property="Foreground" Value="{StaticResource Text}" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <ContentPresenter x:Name="PART_ContentPresenter" Background="{TemplateBinding Background}" CornerRadius="5" Padding="10,8"
+                          Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:selected">
+      <Setter Property="Background" Value="{StaticResource Line}" />
+    </Style>
+    <Style Selector="^:pointerover, ^:focus-visible">
+      <Setter Property="Background" Value="{StaticResource Red}" />
+    </Style>
+  </Style>
+
+  <Style Selector="ScrollBar">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Track x:Name="PART_Track" Orientation="{TemplateBinding Orientation}" Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
+               Value="{TemplateBinding Value, Mode=TwoWay}" ViewportSize="{TemplateBinding ViewportSize}">
+          <Track.DecreaseButton>
+            <RepeatButton x:Name="PART_PageUpButton" Classes="Page" Focusable="False" />
+          </Track.DecreaseButton>
+          <Track.IncreaseButton>
+            <RepeatButton x:Name="PART_PageDownButton" Classes="Page" Focusable="False" />
+          </Track.IncreaseButton>
+          <Thumb x:Name="Grip">
+            <Thumb.Template>
+              <ControlTemplate>
+                <Panel Background="Transparent">
+                  <Border Background="{TemplateBinding Background}" CornerRadius="3" Margin="{TemplateBinding Padding}" />
+                </Panel>
+              </ControlTemplate>
+            </Thumb.Template>
+          </Thumb>
+        </Track>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:vertical">
+      <Setter Property="Width" Value="12" />
+    </Style>
+    <Style Selector="^:horizontal">
+      <Setter Property="Height" Value="12" />
+    </Style>
+    <Style Selector="^:vertical /template/ Track#PART_Track">
+      <Setter Property="IsDirectionReversed" Value="True" />
+    </Style>
+    <Style Selector="^ /template/ RepeatButton.Page">
+      <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="^ /template/ Thumb#Grip">
+      <Setter Property="Background" Value="{StaticResource Line}" />
+      <Setter Property="MinHeight" Value="28" />
+      <Setter Property="Padding" Value="3,2" />
+    </Style>
+    <Style Selector="^ /template/ Thumb#Grip:pointerover">
+      <Setter Property="Background" Value="{StaticResource Red}" />
+    </Style>
+  </Style>
+
+  <!-- Petits chiffres. Un trait à gauche plutôt qu'un cadre : ce ne sont pas des boutons. -->
+  <Style Selector="ItemsControl.Tiles">
+    <Setter Property="ItemsPanel">
+      <ItemsPanelTemplate>
+        <WrapPanel />
+      </ItemsPanelTemplate>
+    </Setter>
+    <Setter Property="ItemTemplate">
+      <DataTemplate x:DataType="pages:StatTile">
+        <Border BorderBrush="{StaticResource Line}" BorderThickness="2,0,0,0" Padding="14,1,30,2" Margin="0,0,0,14">
+          <StackPanel>
+            <TextBlock Text="{Binding Label}" Foreground="{StaticResource TextSoft}" FontSize="13" />
+            <TextBlock Text="{Binding Value}" FontFamily="{StaticResource TitleFont}" FontSize="21" FontWeight="SemiBold" Margin="0,2,0,0" />
+            <TextBlock Text="{Binding Detail}" Foreground="{StaticResource TextSoft}" FontSize="13" MaxWidth="190" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis"
+                       IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </Border>
+      </DataTemplate>
+    </Setter>
+  </Style>
+</Styles>

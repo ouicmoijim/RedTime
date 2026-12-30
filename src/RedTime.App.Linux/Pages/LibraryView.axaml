@@ -1,0 +1,98 @@
+<UserControl x:Class="RedTime.App.Pages.LibraryView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pages="using:RedTime.App.Pages"
+             xmlns:app="using:RedTime.App"
+             xmlns:c="using:RedTime.App.Controls"
+             x:DataType="pages:LibraryPage" Focusable="False">
+  <!-- Dans une fenêtre très basse, la liste garde une hauteur utile et toute la page défile. -->
+  <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" Focusable="False" SizeChanged="OnHeight">
+  <Grid x:Name="Body">
+    <DockPanel IsVisible="{Binding HasApps}">
+      <StackPanel x:Name="Header" DockPanel.Dock="Top" Margin="40,34,40,12" SizeChanged="OnHeight">
+        <c:SideBySide Margin="0,0,0,16">
+          <TextBlock Classes="PageTitle" Text="{x:Static app:Strings.NavLibrary}" VerticalAlignment="Center" />
+          <WrapPanel VerticalAlignment="Center">
+            <Button Click="OnAddTime" Content="{x:Static app:Strings.AddTime}" Classes="OutlineButton" />
+            <Button Click="OnImportSteam" Content="{x:Static app:Strings.SteamButton}" Classes="QuietButton" />
+          </WrapPanel>
+        </c:SideBySide>
+        <WrapPanel>
+          <TextBox Text="{Binding Search}" PlaceholderText="{x:Static app:Strings.Search}" Width="230" Margin="0,0,10,8"
+                   AutomationProperties.Name="{x:Static app:Strings.Search}" />
+          <ListBox Classes="Segments" ItemsSource="{Binding Kinds}" SelectedValueBinding="{ReflectionBinding Value}" SelectedValue="{Binding Kind}"
+                   AutomationProperties.Name="{x:Static app:Strings.KindFilter}" Margin="0,0,10,8" />
+          <ComboBox ItemsSource="{Binding GroupChoices}" SelectedItem="{Binding Group}" IsVisible="{Binding HasGroups}"
+                    AutomationProperties.Name="{x:Static app:Strings.GroupFilter}" MinWidth="180" Margin="0,0,10,8" />
+          <ComboBox ItemsSource="{Binding Sorts}" SelectedValueBinding="{ReflectionBinding Value}" SelectedValue="{Binding Sort}"
+                    AutomationProperties.Name="{x:Static app:Strings.SortLabel}" MinWidth="180" Margin="0,0,0,8" />
+        </WrapPanel>
+        <TextBlock Foreground="{StaticResource TextSoft}" FontSize="13" TextWrapping="Wrap">
+          <Run Text="{Binding Count}" /><Run Text=". " /><Run Text="{x:Static app:Strings.LibraryHelp}" />
+        </TextBlock>
+      </StackPanel>
+
+      <Grid>
+        <ItemsControl x:Name="List" ItemsSource="{Binding Rows}" Focusable="False" SizeChanged="OnResize">
+          <ItemsControl.Template>
+            <ControlTemplate>
+              <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Padding="34,0,34,30">
+                <ItemsPresenter />
+              </ScrollViewer>
+            </ControlTemplate>
+          </ItemsControl.Template>
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <VirtualizingStackPanel />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <ItemsControl ItemsSource="{Binding Cards}" Focusable="False">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <UniformGrid x:DataType="pages:LibraryRow" Rows="1" Columns="{Binding Columns}" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Button Click="OnOpen" Classes="CardButton" Padding="14,13" Margin="6" AutomationProperties.Name="{Binding Spoken}">
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="Auto" />
+                          <ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+                        <c:AppIcon Image="{Binding Image}" AppName="{Binding Name}" IsSoftware="{Binding IsSoftware}" Width="48" Height="48" Margin="0,0,14,0" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+                          <DockPanel LastChildFill="False">
+                            <c:IgnoreButton DockPanel.Dock="Right" />
+                            <TextBlock Text="{Binding Time}" FontFamily="{StaticResource TitleFont}" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <Border Classes="AddedMark" Margin="10,0,0,0" ToolTip.Tip="{Binding AddedPart}" IsVisible="{Binding HasAdded}" />
+                          </DockPanel>
+                          <TextBlock Text="{Binding Used}" Foreground="{StaticResource TextSoft}" FontSize="13" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                      </Grid>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Classes="Soft" Text="{x:Static app:Strings.LibraryNoMatch}" Margin="40,20" IsVisible="{Binding HasNoMatch}" />
+      </Grid>
+    </DockPanel>
+
+    <StackPanel MaxWidth="460" Margin="48" VerticalAlignment="Center" HorizontalAlignment="Center" IsVisible="{Binding IsEmpty}">
+      <c:Icon Glyph="&#xE8F1;" FontSize="52" Foreground="{StaticResource RedMark}" HorizontalAlignment="Center" Margin="0,0,0,26" />
+      <TextBlock Classes="PageTitle" Text="{x:Static app:Strings.LibraryEmptyTitle}" TextAlignment="Center" />
+      <TextBlock Classes="Soft" Text="{x:Static app:Strings.LibraryEmptyText}" TextAlignment="Center" Margin="0,14,0,22" />
+      <WrapPanel HorizontalAlignment="Center">
+        <Button Click="OnImportSteam" Content="{x:Static app:Strings.SteamButton}" Margin="0,0,10,0" />
+        <Button Click="OnAddTime" Content="{x:Static app:Strings.AddTime}" Classes="OutlineButton" />
+      </WrapPanel>
+    </StackPanel>
+  </Grid>
+  </ScrollViewer>
+</UserControl>

@@ -16,6 +16,13 @@ public interface INavigator
     void OpenGroup(long groupId);
 
     void GoBack();
+
+    /// <summary>Ouvre l'assistant « Ajouter un émulateur ».</summary>
+    /// <param name="appId">App qui est en fait un émulateur, ou <c>null</c> pour n'importe quelle fenêtre.</param>
+    void AddEmulator(long? appId, string name);
+
+    /// <summary>Les textes sont lus à la construction : tout l'écran est refait.</summary>
+    void OnLanguageChanged();
 }
 
 /// <summary>Ce que les pages partagent : la base, les icônes et la période choisie.</summary>

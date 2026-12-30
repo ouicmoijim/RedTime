@@ -1,0 +1,15 @@
+<d:DialogWindow x:Class="RedTime.App.Dialogs.ConfirmDialog"
+                xmlns="https://github.com/avaloniaui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:app="using:RedTime.App"
+                xmlns:d="using:RedTime.App.Dialogs"
+                Title="{x:Static app:Strings.AppName}">
+  <StackPanel Margin="28,24">
+    <TextBlock x:Name="Question" Classes="SectionTitle" TextWrapping="Wrap" />
+    <TextBlock x:Name="Details" Classes="Soft" Margin="0,8,0,24" />
+    <WrapPanel HorizontalAlignment="Right">
+      <Button x:Name="No" Content="{x:Static app:Strings.Cancel}" IsCancel="True" Click="OnCancel" Classes="QuietButton" Margin="0,0,10,0" />
+      <Button x:Name="Yes" Click="OnYes" />
+    </WrapPanel>
+  </StackPanel>
+</d:DialogWindow>

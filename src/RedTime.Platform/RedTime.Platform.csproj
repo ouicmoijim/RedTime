@@ -1,14 +1,24 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <!-- Sur Windows, les deux versions se compilent : une erreur dans celle de Linux se voit tout de suite. -->
+    <TargetFrameworks>net10.0</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('Windows'))">net10.0-windows;net10.0</TargetFrameworks>
     <IsAotCompatible>true</IsAotCompatible>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\RedTime.Core\RedTime.Core.csproj" />
     <PackageReference Include="Microsoft.Data.Sqlite" />
-    <PackageReference Include="Microsoft.Windows.CsWin32" PrivateAssets="all" />
     <EmbeddedResource Include="Storage\Migrations\*.sql" LogicalName="%(Filename)%(Extension)" />
     <InternalsVisibleTo Include="RedTime.Tests" />
+  </ItemGroup>
+
+  <!-- Un même type porte le même nom dans les deux dossiers : le reste du code ne sait pas où il tourne. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-windows'">
+    <Compile Remove="Linux\**" />
+    <PackageReference Include="Microsoft.Windows.CsWin32" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <Compile Remove="Windows\**" />
   </ItemGroup>
 </Project>

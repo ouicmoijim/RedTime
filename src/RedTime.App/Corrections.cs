@@ -1,4 +1,3 @@
-using System.Windows;
 using RedTime.App.Dialogs;
 using RedTime.App.Pages;
 using RedTime.Core.Apps;
@@ -20,10 +19,9 @@ public sealed class Corrections(AppServices services) : ObservableModel
 
     public void Edit(SessionGroup group)
     {
-        var dialog = new SessionDialog(group) { Owner = Application.Current.MainWindow };
-        if (dialog.ShowDialog() == true)
+        if (SessionDialog.Ask(group) is { } range)
         {
-            Finish(services.SessionEditor.ChangeTimes(group.Sessions, dialog.Range), Strings.SessionChanged);
+            Finish(services.SessionEditor.ChangeTimes(group.Sessions, range), Strings.SessionChanged);
         }
     }
 

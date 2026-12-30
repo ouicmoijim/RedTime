@@ -2,7 +2,7 @@
 
 Application Windows qui mesure le temps passé sur les jeux **et** les logiciels, y compris ce que Steam ne voit pas : jeux lancés dans un émulateur, Lightroom, Affinity, etc. Elle tourne en arrière-plan et s'ouvre pour montrer des statistiques.
 
-**État : tout est construit, étapes 0 à 7. Rien n'est encore publié.** L'installateur, les mises à jour et la désinstallation ont été essayés sur la machine de développement, jamais depuis une vraie version sur GitHub. Il reste à l'utilisateur à faire les essais réels de [docs/essais.md](docs/essais.md), et à publier la version 1.0. Tout ce qui a une fenêtre compte d'office : jeux, logiciels, boutiques, dossiers. « Ignorer » enlève une app. RedTime connaît par leur nom une trentaine d'émulateurs, les jeux des principales boutiques et plus de cent logiciels. Le plan de réalisation est dans [docs/PLAN.md](docs/PLAN.md). Mettre cette ligne à jour à la fin de chaque phase.
+**État : tout est construit, étapes 0 à 7. Rien n'est encore publié.** L'installateur, les mises à jour et la désinstallation ont été essayés sur la machine de développement, jamais depuis une vraie version sur GitHub. Il reste à l'utilisateur à faire les essais réels de [docs/essais.md](docs/essais.md), et à publier la version 1.0. Tout ce qui a une fenêtre compte d'office : jeux, logiciels, boutiques, dossiers. « Ignorer » enlève une app. RedTime connaît par leur nom une trentaine d'émulateurs, les jeux des principales boutiques et plus de cent logiciels. Le plan de réalisation est dans [docs/PLAN.md](docs/PLAN.md). Une version Linux est en construction dans le même dépôt, voir [docs/LINUX.md](docs/LINUX.md) : écrite et testée depuis Windows, **jamais encore lancée sur un vrai Linux**. Mettre cette ligne à jour à la fin de chaque phase.
 
 ## Pourquoi ce projet existe
 
@@ -65,7 +65,8 @@ Ces règles définissent le produit. Ne pas les changer sans l'accord de l'utili
 | Fenêtre | WPF, styles et graphiques écrits à la main, sans bibliothèque d'interface |
 | Données | SQLite (Microsoft.Data.Sqlite), SQL direct sans ORM |
 | Appels Windows | CsWin32 (génère les P/Invoke), `allowMarshaling: false` |
-| Tests | xUnit v3 |
+| Fenêtre Linux | Avalonia, thème écrit à la main. Tmds.DBus.Protocol pour l'agent |
+| Tests | xUnit v3, Avalonia.Headless |
 | Installateur et mises à jour | Velopack + GitHub Releases. La fenêtre embarque .NET : l'installer à part demanderait les droits administrateur |
 
 Rester sur .NET 10 et les paquets `Microsoft.*` en **10.0.x**. NuGet propose déjà la version 11, qui n'est pas LTS.
@@ -117,12 +118,19 @@ Deux programmes, une seule instance de chacun par dossier de données.
 
 ```
 src/RedTime.Core      net10.0          Règles de comptage, moteur de suivi, statistiques. Aucun appel Windows.
-src/RedTime.Platform  net10.0-windows  SQLite, dossier de données, échanges entre programmes, processus, Steam.
+src/RedTime.Platform  les deux         SQLite, dossier de données, échanges entre programmes, processus, Steam.
+                                       Ce qui dépend du système est dans Windows/ et Linux/, sous les mêmes noms.
 src/RedTime.Agent     net10.0-windows  RedTime.exe : natif, toujours ouvert. Icône, menu, suivi.
 src/RedTime.App       net10.0-windows  ui/RedTime.UI.exe : la fenêtre WPF, ouverte à la demande.
-tests/RedTime.Tests                    Tests, surtout sur Core.
+src/RedTime.Agent.Linux  net10.0       redtime : le même rôle que RedTime.exe, sous Linux.
+src/RedTime.App.Linux    net10.0       ui/redtime-ui : la fenêtre Avalonia. Reprend les pages de RedTime.App.
+packaging/                             Fedora, Arch, archive, extension GNOME.
+tests/RedTime.Tests                    Tests, surtout sur Core. Exécutés pour les deux systèmes.
+tests/linux                            Essais du programme installé et de vrais bureaux, lancés par GitHub.
 tools/SampleData.cs                    Cinq ans de données inventées, pour le développement.
 ```
+
+**Une page ne nomme jamais WPF** (`Pages/*.cs`, sauf `.xaml.cs`) : le même fichier sert à la fenêtre Linux. Ce qui dépend du système passe par `Shell`, `Toolkit.cs` et `Shell.IsLinux` pour les textes. Changer l'allure d'une page demande donc deux fichiers : `.xaml` et `.axaml`.
 
 Dépendances permises : `Agent → Platform → Core` et `App → Platform → Core`. `Agent` et `App` ne se référencent pas. `Core` ne dépend de rien, ce qui permet de tester tout le comptage avec une horloge simulée.
 
@@ -177,7 +185,7 @@ Vérifiés sur la machine cible le 2026-12-28, sauf mention contraire.
 
 ## Interdits
 
-- **Ne jamais injecter de code dans un autre processus ni lire sa mémoire.** Un anti-triche pourrait bannir l'utilisateur. Seuls accès permis : liste des processus, `PROCESS_QUERY_LIMITED_INFORMATION`, titre de fenêtre, hooks `WINEVENT_OUTOFCONTEXT`.
+- **Ne jamais injecter de code dans un autre processus ni lire sa mémoire.** Un anti-triche pourrait bannir l'utilisateur. Seuls accès permis : liste des processus, `PROCESS_QUERY_LIMITED_INFORMATION`, titre de fenêtre, hooks `WINEVENT_OUTOFCONTEXT`. Sous Linux : `/proc`, sans `environ` ni `mem`, et la ligne de commande seulement pour Wine et Steam.
 - **Ne jamais demander les droits administrateur.**
 - **Ne jamais écrire dans les fichiers de Steam.**
 - **Ne jamais enregistrer le titre des fenêtres** hors émulateurs : il peut contenir un nom de document ou de contact. Pour un émulateur, garder seulement le nom du jeu extrait.
@@ -205,6 +213,7 @@ dotnet run tools/SampleData.cs -- .devdata   # données inventées, dans un doss
 ./build/publish.ps1               # version finale dans artifacts/RedTime, agent natif compris
 ./build/publish.ps1 -Name Essai   # à part, quand l'utilisateur se sert de artifacts/RedTime
 ./build/package.ps1               # installateur dans Releases, sans rien publier
+dotnet run --project src/RedTime.App.Linux -- --data-dir .devdata   # la fenêtre Linux, vue depuis Windows
 ```
 
 **Publier une version.** Changer `Version` dans `Directory.Build.props`, puis pousser un tag `v` suivi de ce numéro. GitHub fabrique l'installateur et prépare une version **en brouillon** : seul l'utilisateur la rend publique.

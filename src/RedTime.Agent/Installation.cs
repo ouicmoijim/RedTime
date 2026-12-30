@@ -85,7 +85,7 @@ internal static class Installation
 
     private static string ReadLanguage(DataFolder folder)
     {
-        Language.IsFrench = WindowsLanguage.IsFrench;
+        Language.IsFrench = SystemLanguage.IsFrench;
         try
         {
             // En lecture seule : ce n'est pas le moment d'adapter la base ni d'en faire une copie.

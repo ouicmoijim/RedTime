@@ -455,6 +455,8 @@ L'installateur ne sera pas signé, donc Windows affichera un avertissement Smart
 | Une app oubliée ouverte gonfle les heures | Signalement après 12 heures pour un jeu, session modifiable, et réglage pour ne compter un logiciel que lorsqu'il sert |
 | Perte de la base | WAL, sauvegardes quotidiennes, export |
 
+La version Linux a son propre plan : [LINUX.md](LINUX.md).
+
 ## 4. Hors de la version 1.0
 
 Synchronisation entre ordinateurs, application mobile, suivi des sites web, limites de temps, statut Discord, suivi sur consoles. Ne rien construire pour ces idées sans demande de l'utilisateur.

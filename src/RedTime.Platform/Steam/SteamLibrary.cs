@@ -12,14 +12,15 @@ public sealed class SteamLibrary : ISteamLibrary
 
     public SteamGame? FindByExecutable(string path)
     {
-        var marker = path.IndexOf(Marker, StringComparison.OrdinalIgnoreCase);
+        // Linux sépare les dossiers par une barre oblique; la longueur du chemin, elle, ne change pas.
+        var marker = path.Replace('/', '\\').IndexOf(Marker, StringComparison.OrdinalIgnoreCase);
         if (marker < 0)
         {
             return null;
         }
 
         var relative = path.AsSpan(marker + Marker.Length);
-        var end = relative.IndexOf('\\');
+        var end = relative.IndexOfAny('\\', '/');
         if (end <= 0)
         {
             return null;
@@ -30,6 +31,20 @@ public sealed class SteamLibrary : ISteamLibrary
         foreach (var file in Directory.EnumerateFiles(library, "appmanifest_*.acf"))
         {
             if (Read(file) is { } manifest && installDir.Equals(manifest.InstallDir, StringComparison.OrdinalIgnoreCase))
+            {
+                return new SteamGame(manifest.AppId, manifest.Name);
+            }
+        }
+
+        return null;
+    }
+
+    public SteamGame? FindById(int steamAppId)
+    {
+        foreach (var library in SteamData.Locate()?.Libraries() ?? [])
+        {
+            var file = Path.Combine(library, "steamapps", $"appmanifest_{steamAppId}.acf");
+            if (File.Exists(file) && Read(file) is { } manifest)
             {
                 return new SteamGame(manifest.AppId, manifest.Name);
             }

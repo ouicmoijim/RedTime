@@ -1,5 +1,4 @@
 using System.Globalization;
-using Microsoft.Win32;
 using RedTime.Core.Apps;
 
 namespace RedTime.Platform.Steam;
@@ -26,11 +25,7 @@ public sealed class SteamData(string root)
     private const long PublicIdOffset = 76561197960265728;
 
     /// <returns><c>null</c> si Steam n'est pas installé.</returns>
-    public static SteamData? Locate()
-    {
-        using var key = Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam");
-        return key?.GetValue("SteamPath") is string path && Directory.Exists(path) ? new SteamData(Path.GetFullPath(path)) : null;
-    }
+    public static SteamData? Locate() => SteamFolder.Find() is { } path ? new SteamData(path) : null;
 
     /// <summary>Comptes avec des temps de jeu, le dernier utilisé en premier.</summary>
     public IReadOnlyList<SteamAccount> Accounts()
@@ -76,6 +71,13 @@ public sealed class SteamData(string root)
         return [.. result.OrderByDescending(t => t.Played)];
     }
 
+    /// <summary>Dossiers où Steam installe des jeux, un par disque.</summary>
+    internal IEnumerable<string> Libraries() =>
+        (Parse(Path.Combine(root, "steamapps", "libraryfolders.vdf"))?.Find("libraryfolders")?.Children.Values
+            .Select(f => f.Find("path")?.Value)
+            .OfType<string>() ?? [])
+        .Prepend(root);
+
     private static AppKind KindOf(int id, string? type) =>
         Presets.IsSoftwareOnSteam(id)
         || string.Equals(type, "Application", StringComparison.OrdinalIgnoreCase)
@@ -106,10 +108,7 @@ public sealed class SteamData(string root)
             }
         }
 
-        var folders = Parse(Path.Combine(root, "steamapps", "libraryfolders.vdf"))?.Find("libraryfolders")?.Children.Values
-            .Select(f => f.Find("path")?.Value)
-            .OfType<string>() ?? [];
-        foreach (var file in folders.Prepend(root).SelectMany(f => Files(Path.Combine(f, "steamapps"), "appmanifest_*.acf")))
+        foreach (var file in Libraries().SelectMany(f => Files(Path.Combine(f, "steamapps"), "appmanifest_*.acf")))
         {
             if (ReadText(file) is { } text && SteamManifest.Parse(text) is { } manifest)
             {

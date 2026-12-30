@@ -46,12 +46,13 @@ public static class Presets
         @"\Rockstar Games\",
         @"\Amazon Games\Library\",
         @"\HoYoPlay\games\",
+        @"\Games\Heroic\",
     ];
 
     // Dans ces mêmes dossiers, ce qui appartient à la boutique.
     private static readonly HashSet<string> s_storeTools = new(StringComparer.OrdinalIgnoreCase)
     {
-        "Launcher", "Epic Online Services", "DirectXRedist", "Riot Client", "Social Club", "GameSave",
+        "Launcher", "Epic Online Services", "DirectXRedist", "Riot Client", "Social Club", "GameSave", "Prefixes",
     };
 
     // Minecraft Java est lancé par « javaw.exe », rangé dans le dossier de son lanceur.
@@ -118,7 +119,10 @@ public static class Presets
     public static bool IsIgnoredOnSteam(int steamAppId) => s_steamIgnored.Contains(steamAppId);
 
     public static bool IsNeverTracked(string exeName) =>
-        s_neverTracked.Contains(exeName) || ContainsAny(exeName, s_toolWords);
+        s_neverTracked.Contains(exeName) || ContainsAny(exeName, s_toolWords) || (IsForLinux(exeName) && LinuxApps.IsPartOfDesktop(exeName));
+
+    /// <summary>Sous Linux : ce que Steam ouvre pour préparer un jeu, avant le jeu lui-même.</summary>
+    public static bool IsLaunchHelper(string exeName) => LinuxApps.IsLaunchHelper(exeName);
 
     public static bool IsPartOfWindows(string? path) => path?.Contains(@":\Windows\", StringComparison.OrdinalIgnoreCase) == true;
 
@@ -129,7 +133,23 @@ public static class Presets
     public static bool NeedsWindow(ProcessDetails process) =>
         IsPartOfWindows(process.Path) || Lookup(process) is { NeedsWindow: true };
 
-    public static bool IsGenericName(string exeName) => s_genericNames.Contains(Path.GetFileNameWithoutExtension(exeName));
+    public static bool IsGenericName(string exeName) =>
+        IsForLinux(exeName) ? LinuxApps.IsGenericName(exeName) : s_genericNames.Contains(Path.GetFileNameWithoutExtension(exeName));
+
+    /// <summary>
+    /// Vrai sous Linux, où les noms de <see cref="LinuxApps"/> servent aussi. Les tests le changent pour essayer Linux
+    /// depuis Windows.
+    /// </summary>
+    internal static bool KnowsLinux { get; set; } = OperatingSystem.IsLinux();
+
+    /// <summary>
+    /// Python, Java ou Electron, sans rien qui dise quelle app il fait tourner. Son chemin est le même pour toutes.
+    /// </summary>
+    public static bool IsAnonymous(ProcessDetails process) =>
+        process.PackageFamilyName is null && IsForLinux(process.ExeName) && LinuxApps.IsInterpreter(process.ExeName);
+
+    // Un jeu Windows ouvert par Wine garde son extension : les noms de Windows s'appliquent.
+    private static bool IsForLinux(string exeName) => KnowsLinux && !exeName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
 
     /// <returns>L'app connue, avec son nom dans la langue de l'utilisateur.</returns>
     public static AppDefinition? Find(ProcessDetails process)
@@ -142,14 +162,17 @@ public static class Presets
         (process.PackageFamilyName is { } package && s_packages.TryGetValue(package, out var known))
         || s_programs.TryGetValue(PatternOf(process.ExeName) ?? process.ExeName, out known)
             ? known.App
-            : null;
+            : IsForLinux(process.ExeName) ? LinuxApps.Find(process)?.App : null;
 
     /// <summary>
     /// « gimp-3.exe » donne « gimp*.exe » : l'app garde ainsi la même fiche d'une version à l'autre.
     /// </summary>
-    public static string? PatternOf(string exeName)
+    public static string? PatternOf(string exeName) =>
+        MatchOne(s_patterns, exeName) ?? (IsForLinux(exeName) ? MatchOne(LinuxApps.Patterns, exeName) : null);
+
+    private static string? MatchOne(IReadOnlyList<string> patterns, string exeName)
     {
-        foreach (var pattern in s_patterns)
+        foreach (var pattern in patterns)
         {
             var star = pattern.IndexOf('*', StringComparison.Ordinal);
 
@@ -157,7 +180,7 @@ public static class Presets
             if (exeName.Length >= pattern.Length - 1
                 && exeName.AsSpan().StartsWith(pattern.AsSpan(0, star), StringComparison.OrdinalIgnoreCase)
                 && exeName.AsSpan().EndsWith(pattern.AsSpan(star + 1), StringComparison.OrdinalIgnoreCase)
-                && (!char.IsLetter(exeName[star]) || !char.IsLetter(pattern[star - 1])))
+                && (exeName.Length == star || !char.IsLetter(exeName[star]) || !char.IsLetter(pattern[star - 1])))
             {
                 return pattern;
             }
@@ -175,6 +198,11 @@ public static class Presets
             MatcherType.Exe => s_programs.GetValueOrDefault(PatternOf(matcher.Value) ?? matcher.Value),
             _ => default,
         };
+        if (known.App is null && matcher.Type != MatcherType.Path && IsForLinux(matcher.Value))
+        {
+            known = LinuxApps.Find(new ProcessDetails(matcher.Value, null, matcher.Value)) ?? default;
+        }
+
         return known.App is null ? null : known.Topic;
     }
 
@@ -193,9 +221,14 @@ public static class Presets
 
         if (process.ExeName.StartsWith("java", StringComparison.OrdinalIgnoreCase))
         {
-            return ContainsAny(path, s_minecraftFolders) ? "Minecraft" : null;
+            // Sous Linux, c'est la fenêtre qui le dit : Java est partagé par tout l'ordinateur.
+            return ContainsAny(path, s_minecraftFolders) || process.PackageFamilyName?.StartsWith("Minecraft", StringComparison.OrdinalIgnoreCase) == true
+                ? "Minecraft"
+                : null;
         }
 
+        // Un jeu Windows ouvert par Wine peut avoir un chemin Linux.
+        path = path.Replace('/', '\\');
         foreach (var folder in s_storeFolders)
         {
             var start = path.IndexOf(folder, StringComparison.OrdinalIgnoreCase) + folder.Length;

@@ -1,0 +1,17 @@
+<d:DialogWindow x:Class="RedTime.App.Dialogs.RestoreDialog"
+                xmlns="https://github.com/avaloniaui"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:app="using:RedTime.App"
+                xmlns:d="using:RedTime.App.Dialogs"
+                Title="{x:Static app:Strings.RestoreTitle}">
+  <StackPanel Margin="28,24">
+    <TextBlock Classes="SectionTitle" Text="{x:Static app:Strings.RestoreTitle}" />
+    <TextBlock Classes="Soft" Text="{x:Static app:Strings.RestoreHelp}" Margin="0,6,0,14" />
+    <ListBox x:Name="List" Classes="Choices" MaxHeight="240" SelectionChanged="OnSelected" SelectedValueBinding="{ReflectionBinding Value}" AutomationProperties.Name="{x:Static app:Strings.BackupTitle}" />
+    <TextBlock x:Name="Empty" Text="{x:Static app:Strings.BackupNone}" />
+    <WrapPanel HorizontalAlignment="Right" Margin="0,22,0,0">
+      <Button Content="{x:Static app:Strings.Cancel}" IsCancel="True" Click="OnCancel" Classes="QuietButton" Margin="0,0,10,0" />
+      <Button x:Name="Ok" Content="{x:Static app:Strings.RestoreConfirm}" Click="OnOk" IsEnabled="False" />
+    </WrapPanel>
+  </StackPanel>
+</d:DialogWindow>
