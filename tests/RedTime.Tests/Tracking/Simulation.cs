@@ -62,6 +62,13 @@ internal sealed class Simulation
         return Observe();
     }
 
+    /// <summary>Le réglage « Pause sans clavier ni souris », ou <c>null</c> pour « Jamais ».</summary>
+    public Simulation IdleAfter(TimeSpan? threshold)
+    {
+        _engine.IdleThreshold = threshold;
+        return this;
+    }
+
     public Simulation UserLeaves()
     {
         _userPresent = false;

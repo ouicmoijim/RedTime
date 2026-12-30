@@ -1,5 +1,6 @@
 ﻿# Fabrique l'installateur de RedTime dans Releases\ : RedTimeApp-win-Setup.exe et les fichiers de mise à jour.
 # Rien n'est publié : voir .github\workflows\release.yml.
+# Le texte de docs\release-notes.md paraît sur la page de la version : le récrire avant chaque nouvelle version.
 #   -Version 0.2.0   une autre version que celle de Directory.Build.props, pour essayer une mise à jour
 #   -Output Essais   un autre dossier que Releases
 param([ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version, [string]$Output = 'Releases')
@@ -36,6 +37,7 @@ try {
         --packVersion $Version `
         --runtime win-x64 `
         --packDir (Join-Path $root 'artifacts\Paquet') `
+        --releaseNotes (Join-Path $root 'docs\release-notes.md') `
         --mainExe RedTime.exe `
         --icon (Join-Path $root 'assets\redtime.ico') `
         --shortcuts StartMenuRoot `

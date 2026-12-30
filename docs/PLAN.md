@@ -5,13 +5,15 @@ Plan de réalisation destiné à Claude. Les règles de comptage, la pile techni
 **Avancement**
 
 - [x] Phase 0 : Squelette
-- [ ] Phase 1 : Moteur de suivi (construit; reste un essai réel par l'utilisateur, voir la phase 1)
-- [ ] Phase 2 : Émulateurs et classement (construit; reste un essai réel par l'utilisateur, voir la phase 2)
-- [ ] Phase 3 : Interface et statistiques (construit; reste l'avis de l'utilisateur sur l'apparence)
+- [x] Phase 1 : Moteur de suivi
+- [x] Phase 2 : Émulateurs et classement
+- [x] Phase 3 : Interface et statistiques
 - [x] Phase 4 : Bibliothèque et corrections
-- [ ] Phase 5 : Ajout de temps et import Steam (construit; reste à comparer cinq jeux avec Steam)
-- [ ] Phase 6 : Réglages et finition (construit; reste un redémarrage réel et une mesure sur 24 heures)
-- [ ] Phase 7 : Installateur et version 1.0 (construit; reste un compte Windows neuf et la publication)
+- [x] Phase 5 : Ajout de temps et import Steam
+- [x] Phase 6 : Réglages et finition
+- [x] Phase 7 : Installateur et version 1.0
+
+Le 2026-12-30, l'utilisateur a déclaré l'app finie en version 1.0.0. La suite arrive par mises à jour. Quelques essais réels n'ont pas encore été faits : chaque phase les nomme sous « Pas encore essayé ».
 
 **Ordre choisi.** Le suivi passe avant l'interface, parce que le temps non enregistré est perdu alors qu'un écran peut attendre. À la fin de la phase 2, RedTime accumule déjà de vraies heures. À la fin de la phase 3, elle est utilisable au quotidien.
 
@@ -106,7 +108,7 @@ Ces formats viennent des textes contenus dans les programmes, pas encore d'un je
 
 - **Session** : ouverte quand l'app apparaît, fermée quand son dernier processus disparaît. Plusieurs processus de la même app forment une seule session.
 - **Reprise** : si une app revient moins de 60 secondes après sa fermeture, l'interface montre une seule session, sans compter l'intervalle (voir la fin de 1.4).
-- **Plage active** : ouverte quand la fenêtre est au premier plan. Pour un `software`, elle se ferme quand l'inactivité dépasse le seuil, à l'heure de la **dernière activité** et non à l'heure du constat. Une vidéo ou un appel vaut une activité : Windows signale qu'une app garde l'écran allumé (`UserActivity.IsDisplayRequired`).
+- **Plage active** : ouverte quand la fenêtre est au premier plan. Pour un `software`, elle se ferme quand l'inactivité dépasse le seuil, à l'heure de la **dernière activité** et non à l'heure du constat. Sans seuil (choix « Jamais »), elle ne se ferme pas pour cette raison. Une vidéo ou un appel vaut une activité : Windows signale qu'une app garde l'écran allumé (`UserActivity.IsDisplayRequired`).
 - **Veille** : fermer sessions et plages au signal de mise en veille. Filet de sécurité : si plus de 30 secondes séparent deux observations, tout fermer à la précédente.
 - **Verrouillage** : fermer sessions et plages, puis rouvrir au déverrouillage.
 - **Changement d'heure système** : les durées viennent de `MonotonicMs`. Si l'heure UTC et l'horloge monotone divergent de plus de 5 secondes, couper la session et en ouvrir une nouvelle.
@@ -266,7 +268,7 @@ Le total affiché égale alors celui de Steam, même après plusieurs imports. S
 
 Un titre Steam rejoint l'app qui porte son numéro, sinon celle du même nom et du même type. Une app ignorée ou qui a déjà du temps à la main n'est pas cochée d'office. L'import s'annule d'un clic.
 
-**À confirmer par l'utilisateur** : `Playtime` est lu comme des minutes, ce que les valeurs de la machine cible rendent plausible. Comparer cinq jeux avec ce que Steam affiche.
+`Playtime` est en minutes. L'utilisateur a comparé les heures importées avec celles de Steam le 2026-12-30 : elles concordent.
 
 ### 1.8 Interface
 
@@ -344,14 +346,16 @@ Chaque phase finit par un commit, une app qui fonctionne et tous ses critères v
 
 **Vérifié le 2026-12-28** sur la version publiée : début et fin exacts à la seconde pour un faux jeu Steam, un faux `Lightroom.exe`, la Calculatrice (app du Store) et la vraie Affinity; plantage forcé, 1 seconde perdue; 2,7 Mo de RAM et 0,004 % du processeur avec un jeu et un logiciel suivis.
 
-**Reste à confirmer à l'usage**, avec l'utilisateur au clavier : 10 minutes dans le vrai Lightroom et dans Affinity, une vraie mise en veille et un vrai verrouillage (seulement simulés par leurs messages Windows).
+**Confirmé par l'utilisateur le 2026-12-30** : une vraie mise en veille et un vrai verrouillage ne comptent pas.
+
+**Pas encore essayé** : 10 minutes chronométrées dans le vrai Lightroom et dans Affinity.
 
 ### Phase 2 : Émulateurs et classement
 
 - [x] `TitleParser`, alias, repli sur le nom du dossier, délai de stabilité
 - [x] Préréglage Fritchii
 - [x] Préréglages d'autres émulateurs : yuzu et Ryujinx
-- [ ] Confirmer leurs titres avec un vrai jeu lancé, et celui de Fritchii sans jeu
+- [x] Deux vrais jeux l'un après l'autre dans le même émulateur (essai de l'utilisateur)
 - [x] Assistant « Ajouter un émulateur » : choisir une fenêtre ouverte, sélectionner le nom du jeu dans son titre, et l'app écrit la règle
 - [x] Apps inconnues, d'abord dans une page « À classer », puis comptées d'office depuis la version 0.1.1
 - [x] Plusieurs apps ouvertes en même temps sont toutes suivies, depuis la version 0.1.2
@@ -364,7 +368,9 @@ Chaque phase finit par un commit, une app qui fonctionne et tous ses critères v
 
 **Vérifié le 2026-12-28** sur la version publiée, avec de faux émulateurs aux titres réels : deux jeux l'un après l'autre, titre qui clignote, retour au menu, deux copies de Fritchii en même temps que yuzu et Ryujinx, début et fin exacts à la seconde. Émulateur inconnu ajouté par l'assistant, app classée, ignorée puis reprise, réglage de comptage, les deux choix du bouton d'alimentation. Vrai MATLAB R2026b : 21 secondes mesurées sur 21. Agent à 3,2 Mo de RAM avec trois émulateurs ouverts et 100 changements de titre.
 
-**Reste à confirmer à l'usage** : deux vrais jeux dans Fritchii, puis un jeu dans yuzu et dans Ryujinx.
+**Confirmé par l'utilisateur le 2026-12-30** : deux vrais jeux lancés dans le même émulateur ont chacun leur temps.
+
+**Pas encore essayé** : un vrai jeu dans chacun des autres émulateurs. Leurs titres viennent de leur code source.
 
 ### Phase 3 : Interface et statistiques
 
@@ -385,7 +391,7 @@ Chaque phase finit par un commit, une app qui fonctionne et tous ses critères v
 
 **Frise et bilan, vérifiés le 2026-12-29** sur la version publiée, avec cinq ans de données inventées : total, mois le plus chargé, plus longue session, plus longue série, nombre d'apps et de sessions égaux à un calcul séparé fait en Python; frise lue au clavier; image enregistrée par la boîte de Windows. Le passage de la souris a été vérifié bloc par bloc dans le code, pas avec une vraie souris.
 
-**Reste à confirmer** : l'avis de l'utilisateur sur l'apparence.
+L'utilisateur a déclaré l'app finie le 2026-12-30, sans demander d'autre changement d'apparence.
 
 ### Phase 4 : Bibliothèque et corrections
 
@@ -406,25 +412,27 @@ Chaque phase finit par un commit, une app qui fonctionne et tous ses critères v
 - [x] Lecteur VDF tolérant et import décrit en 1.7
 - [x] Marque visuelle distincte pour le temps ajouté, partout où il paraît : des rayures
 - [x] Bouton « Ignorer » sur chaque app, page « Ignorées », raccourcis K et L
-- [ ] Comparer cinq jeux importés avec Steam (essai de l'utilisateur)
+- [x] Comparer les jeux importés avec Steam (essai de l'utilisateur, 2026-12-30)
 
 **Réussite :** cinq jeux importés affichent le même total que Steam; un second import ne change rien; le temps non daté est absent de la semaine, du mois et de l'année.
 
 ### Phase 6 : Réglages et finition
 
 - [x] Démarrage avec Windows, sans fenêtre (`HKCU\...\Run` avec `--background`)
-- [x] Pause du suivi et seuil d'inactivité
+- [x] Pause du suivi et seuil d'inactivité, avec le choix « Jamais »
 - [x] Choix du premier jour de la semaine : lundi, dimanche ou samedi
 - [x] Sauvegarde quotidienne avec `VACUUM INTO`, 14 copies conservées, restauration
 - [x] Export CSV et JSON
 - [x] Navigation au clavier, noms pour lecteurs d'écran, mise à l'échelle de 100 à 200 %
-- [ ] Mesure de la mémoire, fenêtre fermée, sur 24 heures
+- [x] Mémoire, fenêtre fermée, sur 24 heures (essai de l'utilisateur, 2026-12-30)
 
 **Réussite :** après un redémarrage de l'ordinateur, le suivi reprend seul; une sauvegarde restaurée redonne les mêmes totaux; la mémoire ne grimpe pas sur 24 heures.
 
 **Vérifié le 2026-12-29** sur toutes les pages, en français et en anglais, de 100 à 200 % et jusqu'à la plus petite fenêtre permise : aucun contrôle sans nom, aucun texte coupé, tout s'atteint avec Tab et l'élément choisi est toujours entouré. Mémoire de l'agent : elle grimpait lentement, et dépassait 7 Mo réservés après 8 minutes d'une charge extrême (un lancement toutes les 1,3 seconde, titres qui changent sans arrêt). Après correction, elle s'arrête à 5,3 Mo réservés et 3,5 Mo occupés, sans bouger de la 6e à la 11e minute, avec 0,005 % du processeur.
 
-**Reste à confirmer à l'usage** : la reprise du suivi après un vrai redémarrage, et la mémoire après 24 heures.
+**« Jamais », vérifié le 2026-12-30** : deux agents côte à côte pendant 45 secondes sans aucun geste, 45 secondes comptées avec « Jamais » et 0 avec un délai de 4 secondes.
+
+**Pas encore essayé** : la reprise du suivi après un vrai redémarrage de l'ordinateur.
 
 ### Phase 7 : Installateur et version 1.0
 
@@ -432,16 +440,17 @@ Chaque phase finit par un commit, une app qui fonctionne et tous ses critères v
 - [x] Décider si la fenêtre embarque .NET ou l'installe au besoin : elle l'embarque (voir 1.9)
 - [x] Désinstallation qui demande s'il faut garder les données
 - [x] README en anglais, avec captures d'écran et données d'exemple
-- [ ] Au moment de publier : retirer l'avertissement « Work in progress » du README et y mettre le lien de téléchargement
+- [x] README : lien de téléchargement, mises à jour, désinstallation et explication de l'avertissement de Windows
+- [x] Notes de version en anglais (`docs/release-notes.md`), affichées sur la page de la version
 - [x] Choix d'une licence par l'utilisateur : MIT, sauf le logo et le nom « ocmj » (`TRADEMARKS.md`)
 
 **Réussite :** installer, mettre à jour et désinstaller fonctionnent sur un compte Windows neuf, et une mise à jour garde les données.
 
 **Vérifié le 2026-12-29**, dans un dossier d'essai de la machine de développement : installation en 2 secondes, mise à jour de 0.1.0 à 0.1.1 lancée depuis les réglages (5 secondes, données gardées, fenêtre rouverte), désinstallation avec les deux réponses. L'entrée de démarrage est retirée elle aussi. La recherche de mise à jour a interrogé le vrai GitHub, qui n'a encore aucune version à proposer.
 
-**Reste à faire** : la même chose sur un compte Windows neuf, puis avec une vraie version publiée sur GitHub. `release.yml` n'a jamais tourné.
+**Pas encore essayé** : la même chose sur un compte Windows neuf, et une mise à jour depuis une vraie version publiée sur GitHub. La première occasion est le passage de 0.4.0 à 1.0.0 sur la machine de l'utilisateur.
 
-L'installateur ne sera pas signé, donc Windows affichera un avertissement SmartScreen au premier lancement. Un certificat de signature est payant; ne pas en prendre sans demander.
+L'installateur n'est pas signé : Windows affiche un avertissement SmartScreen au premier lancement. C'est le choix de l'utilisateur, car un certificat est payant. Le README l'explique.
 
 ---
 

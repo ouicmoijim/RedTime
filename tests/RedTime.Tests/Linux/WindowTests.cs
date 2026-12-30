@@ -89,6 +89,25 @@ public sealed partial class WindowTests : IDisposable
     });
 
     [Fact]
+    public Task La_pause_sans_clavier_ni_souris_peut_etre_enlevee() => InWindow(AnimationLevel.None, (window, services) =>
+    {
+        services.Settings.SetIdleThreshold(null);
+        window.OpenPage(6);
+        Settle();
+        var delays = window.GetVisualDescendants().OfType<ComboBox>().Single(c => c.ItemsSource is Choice<int>[]);
+        Assert.Equal(Strings.IdleNever, delays.SelectedItem?.ToString());
+        Assert.Null(services.Settings.GetIdleThreshold());
+
+        delays.SelectedIndex = 0;
+        Settle();
+        Assert.Equal(TimeSpan.FromMinutes(1), services.Settings.GetIdleThreshold());
+
+        delays.SelectedIndex = delays.ItemCount - 1;
+        Settle();
+        Assert.Null(services.Settings.GetIdleThreshold());
+    });
+
+    [Fact]
     public Task K_et_L_agissent_sur_l_app_pointee() => InWindow(AnimationLevel.None, (window, services) =>
     {
         window.OpenPage(1);

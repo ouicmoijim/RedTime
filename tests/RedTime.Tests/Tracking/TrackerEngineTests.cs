@@ -72,6 +72,42 @@ public class TrackerEngineTests
     }
 
     [Fact]
+    public void Sans_pause_un_logiciel_compte_tant_qu_il_est_devant()
+    {
+        var pc = new Simulation().IdleAfter(null).Open(Software).Run(120).UserLeaves().Run(7200).Focus(null).Run(300).Stop();
+
+        Assert.Equal((7620, 7320), pc.Totals(Software));
+    }
+
+    [Fact]
+    public void Sans_pause_un_ordinateur_verrouille_ou_en_veille_ne_compte_pas()
+    {
+        var pc = new Simulation().IdleAfter(null).Open(Software).UserLeaves().Run(1000)
+            .Pause(PauseReasons.Locked).Elapse(3600).Resume(PauseReasons.Locked).Observe().Run(100)
+            .Pause(PauseReasons.Suspended).Elapse(8 * 3600).Resume(PauseReasons.Suspended).Observe().Run(100).Stop();
+
+        Assert.Equal((1200, 1200), pc.Totals(Software));
+    }
+
+    [Fact]
+    public void Enlever_la_pause_ne_rend_pas_le_temps_deja_ecarte()
+    {
+        var pc = new Simulation().Open(Software).Run(120).UserLeaves().Run(1000).IdleAfter(null).Run(600).Stop();
+
+        Assert.Equal((1720, 120 + 600), pc.Totals(Software));
+    }
+
+    [Fact]
+    public void Remettre_la_pause_arrete_un_logiciel_laisse_devant()
+    {
+        // Changer le réglage demande un geste : l'heure sans y toucher, comptée avant, reste acquise.
+        var pc = new Simulation().IdleAfter(null).Open(Software).UserLeaves().Run(3600)
+            .UserReturns().Run(10).IdleAfter(TimeSpan.FromMinutes(5)).UserLeaves().Run(600).Stop();
+
+        Assert.Equal((4210, 3610), pc.Totals(Software));
+    }
+
+    [Fact]
     public void Une_courte_pause_dans_un_logiciel_compte()
     {
         var pc = new Simulation().Open(Software).Run(120).UserLeaves().Run(290).UserReturns().Run(60).Stop();

@@ -193,6 +193,11 @@ public sealed class BackupTests : IDisposable
         settings.SetPaused(false);
         settings.SetRestoreFrom(null);
         Assert.Equal((false, null), (settings.IsPaused(), settings.GetRestoreFrom()));
+
+        settings.SetIdleThreshold(null);
+        Assert.Null(settings.GetIdleThreshold());
+        settings.SetIdleThreshold(TimeSpan.FromMinutes(1));
+        Assert.Equal(TimeSpan.FromMinutes(1), settings.GetIdleThreshold());
     }
 
     private static void Add(SqliteConnection db, string name) =>

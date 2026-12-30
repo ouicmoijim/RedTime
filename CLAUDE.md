@@ -2,7 +2,7 @@
 
 Application Windows qui mesure le temps passé sur les jeux **et** les logiciels, y compris ce que Steam ne voit pas : jeux lancés dans un émulateur, Lightroom, Affinity, etc. Elle tourne en arrière-plan et s'ouvre pour montrer des statistiques.
 
-**État : tout est construit, étapes 0 à 7. Rien n'est encore publié.** L'installateur, les mises à jour et la désinstallation ont été essayés sur la machine de développement, jamais depuis une vraie version sur GitHub. Il reste à l'utilisateur à faire les essais réels de [docs/essais.md](docs/essais.md), et à publier la version 1.0. Tout ce qui a une fenêtre compte d'office : jeux, logiciels, boutiques, dossiers. « Ignorer » enlève une app. RedTime connaît par leur nom une trentaine d'émulateurs, les jeux des principales boutiques et plus de cent logiciels. Le plan de réalisation est dans [docs/PLAN.md](docs/PLAN.md). Une version Linux est en construction dans le même dépôt, voir [docs/LINUX.md](docs/LINUX.md) : écrite et testée depuis Windows, **jamais encore lancée sur un vrai Linux**. Mettre cette ligne à jour à la fin de chaque phase.
+**État : version 1.0.0 pour Windows, première version publique. L'utilisateur considère l'app comme finie; la suite arrive par mises à jour.** Il a confirmé par de vrais essais les émulateurs, l'import Steam, la veille, le verrouillage et la mémoire sur 24 heures. Restent à voir : l'installation sur un compte Windows neuf, une première mise à jour depuis GitHub et la reprise après un redémarrage ([docs/essais.md](docs/essais.md)). Une version Linux est en construction dans cette branche, `linux`, voir [docs/LINUX.md](docs/LINUX.md) : écrite et testée depuis Windows, **jamais encore lancée sur un vrai Linux**. Tout ce qui a une fenêtre compte d'office : jeux, logiciels, boutiques, dossiers. « Ignorer » enlève une app. RedTime connaît par leur nom une trentaine d'émulateurs, les jeux des principales boutiques et plus de cent logiciels. Le plan de réalisation est dans [docs/PLAN.md](docs/PLAN.md). Mettre cette ligne à jour à la fin de chaque phase.
 
 ## Pourquoi ce projet existe
 
@@ -44,7 +44,7 @@ Ces règles définissent le produit. Ne pas les changer sans l'accord de l'utili
 - **Explorateur, outils de Windows et navigateurs : ouverts seulement tant qu'ils ont une fenêtre.** Leur programme tourne souvent sans que l'utilisateur l'ait ouvert.
 - **L'accueil montre le temps au premier plan, la fiche d'une app montre les deux temps.** L'accueil dit sur quoi l'utilisateur travaille et donne ses heures d'écran; la fiche ajoute le temps où l'app est simplement ouverte. C'est le choix de l'utilisateur depuis la version 0.2.0. La bibliothèque, les groupes et le journal suivent l'accueil. Les deux temps sont enregistrés depuis le début : rien à régler, et le passé suit la même règle.
 - **Pas de détection d'inactivité pour les jeux.** `GetLastInputInfo` ignore les manettes : un joueur à la manette paraîtrait inactif.
-- **Un logiciel laissé au premier plan cesse de compter après 5 minutes** sans clavier ni souris (réglable), sauf pendant une vidéo ou un appel. Sans effet sur le temps ouvert.
+- **Un logiciel laissé au premier plan cesse de compter après 5 minutes** sans clavier ni souris (réglable), sauf pendant une vidéo ou un appel. Sans effet sur le temps ouvert. Avec le choix « Jamais », il compte tant qu'il est devant, sauf en veille ou verrouillé.
 - **Une session de plus de 12 heures est signalée** : temps ouvert pour un jeu, temps au premier plan pour un logiciel. Laisser sa messagerie ouverte toute la journée est normal.
 - **Veille, hibernation ou session verrouillée : rien ne compte.**
 - **Le temps non daté n'apparaît que dans « Depuis toujours ».** Il ne doit jamais gonfler une semaine ou une année.
@@ -83,7 +83,7 @@ RedTime reste ouverte pendant les jeux : consommer peu est une exigence du produ
 | Un seul programme WPF sans bibliothèque | 18 à 22 Mo |
 | **Agent natif séparé (retenu)** | **2,3 Mo**, 0 ms de processeur sur 25 s |
 
-Avec tout ce qui a été ajouté jusqu'à l'étape 7, l'agent occupe **3,1 Mo** au repos (4,9 Mo réservés auprès de Windows), 16 ms de processeur sur 20 s. Sous une charge extrême, 3,5 Mo (5,3 Mo réservés). Mesuré le 2026-12-29. Compter toute app dès sa fenêtre (0.1.1) n'a rien ajouté : 3,2 Mo pour les deux versions, mesurées côte à côte sur le vrai bureau. Version 0.2.0 : 3,3 Mo et 47 ms de processeur sur 63 s, avec de vraies apps ouvertes. Version 0.3.0 : 3,4 Mo.
+Avec tout ce qui a été ajouté jusqu'à l'étape 7, l'agent occupe **3,1 Mo** au repos (4,9 Mo réservés auprès de Windows), 16 ms de processeur sur 20 s. Sous une charge extrême, 3,5 Mo (5,3 Mo réservés). Mesuré le 2026-12-29. Compter toute app dès sa fenêtre (0.1.1) n'a rien ajouté : 3,2 Mo pour les deux versions, mesurées côte à côte sur le vrai bureau. Version 0.2.0 : 3,3 Mo et 47 ms de processeur sur 63 s, avec de vraies apps ouvertes. Version 0.3.0 : 3,4 Mo. Version 1.0.0 : 3,4 Mo (5,3 Mo réservés).
 
 Il y a deux façons de mesurer, à ne pas mélanger : la mémoire **occupée** (`WorkingSetPrivate`, celle du Gestionnaire des tâches), qui sert pour la limite, et la mémoire **réservée** (`PrivateBytes`), qui sert à voir si elle grimpe avec le temps.
 
@@ -216,7 +216,7 @@ dotnet run tools/SampleData.cs -- .devdata   # données inventées, dans un doss
 dotnet run --project src/RedTime.App.Linux -- --data-dir .devdata   # la fenêtre Linux, vue depuis Windows
 ```
 
-**Publier une version.** Changer `Version` dans `Directory.Build.props`, puis pousser un tag `v` suivi de ce numéro. GitHub fabrique l'installateur et prépare une version **en brouillon** : seul l'utilisateur la rend publique.
+**Publier une version.** Changer `Version` dans `Directory.Build.props`, récrire `docs/release-notes.md` (en anglais, seulement la nouvelle version), attendre que la vérification de `main` soit verte, puis pousser un tag `v` suivi de ce numéro. GitHub fabrique l'installateur et prépare une version **en brouillon** : seul l'utilisateur la rend publique.
 
 **Essayer une mise à jour sans GitHub.** `REDTIME_UPDATE_SOURCE` remplace GitHub par un dossier d'installateurs, et `REDTIME_DATA_DIR` remplace `--data-dir` quand c'est l'installateur qui lance RedTime.
 

@@ -14,6 +14,8 @@ public sealed class SettingsPage(AppServices services) : Page(services)
 {
     private const string Auto = "auto";
 
+    private const int NeverIdle = 0;
+
     public override string Name => Strings.NavSettings;
 
     public override string Icon => "\uE713";
@@ -85,17 +87,23 @@ public sealed class SettingsPage(AppServices services) : Page(services)
     public Updates Updates => Services.Updates;
 
     public Choice<int>[] IdleDelays { get; } =
-        [.. new[] { 1, 2, 5, 10, 15, 30, 60 }.Select(m => new Choice<int>(DurationText.Compact(TimeSpan.FromMinutes(m)), m))];
+    [
+        .. new[] { 1, 2, 5, 10, 15, 30, 60 }.Select(m => new Choice<int>(DurationText.Compact(TimeSpan.FromMinutes(m)), m)),
+        new(Strings.IdleNever, NeverIdle),
+    ];
 
-    /// <summary>Un logiciel laissé au premier plan sans clavier, ni souris, ni vidéo cesse de compter après ce délai, en minutes.</summary>
+    /// <summary>
+    /// Un logiciel laissé au premier plan sans clavier, ni souris, ni vidéo cesse de compter après ce délai, en minutes,
+    /// ou ne cesse jamais.
+    /// </summary>
     public int IdleDelay
     {
-        get => (int)Services.Settings.GetIdleThreshold().TotalMinutes;
+        get => Services.Settings.GetIdleThreshold() is { } delay ? (int)delay.TotalMinutes : NeverIdle;
         set
         {
             if (value != IdleDelay)
             {
-                Services.Settings.SetIdleThreshold(TimeSpan.FromMinutes(value));
+                Services.Settings.SetIdleThreshold(value == NeverIdle ? null : TimeSpan.FromMinutes(value));
                 Services.NotifyConfigChanged();
             }
         }
