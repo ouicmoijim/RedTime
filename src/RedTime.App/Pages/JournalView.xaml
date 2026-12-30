@@ -28,7 +28,28 @@
         </WrapPanel>
       </DockPanel>
 
-      <pages:SessionList ItemsSource="{Binding Sessions}" Margin="0,22,0,0" />
+      <!-- Au-dessus de la liste : son infobulle la recouvre. -->
+      <StackPanel Panel.ZIndex="1" Margin="0,22,0,0" Visibility="{Binding Strip, Converter={StaticResource ShowIfAny}}">
+        <WrapPanel Margin="0,0,0,5">
+          <StackPanel Orientation="Horizontal" Margin="0,0,20,4" Visibility="{Binding GamesTime, Converter={StaticResource ShowIfAny}}">
+            <Rectangle Width="11" Height="11" RadiusX="2" RadiusY="2" Fill="{StaticResource RedMark}" />
+            <TextBlock Text="{x:Static app:Strings.Games}" FontSize="13" Margin="7,0,6,0" />
+            <TextBlock Text="{Binding GamesTime}" FontSize="13" Foreground="{StaticResource TextSoft}" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Margin="0,0,20,4" Visibility="{Binding SoftwareTime, Converter={StaticResource ShowIfAny}}">
+            <Rectangle Width="11" Height="11" RadiusX="2" RadiusY="2" Fill="{StaticResource BlueMark}" />
+            <TextBlock Text="{x:Static app:Strings.Software}" FontSize="13" Margin="7,0,6,0" />
+            <TextBlock Text="{Binding SoftwareTime}" FontSize="13" Foreground="{StaticResource TextSoft}" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Margin="0,0,0,4" Visibility="{Binding StripHasAdded, Converter={StaticResource ShowIf}}">
+            <Border Style="{StaticResource AddedMark}" />
+            <TextBlock Text="{x:Static app:Strings.AddedTile}" FontSize="13" Margin="7,0,0,0" />
+          </StackPanel>
+        </WrapPanel>
+        <c:DayStrip Day="{Binding Strip}" />
+      </StackPanel>
+
+      <pages:SessionList ItemsSource="{Binding Sessions}" Margin="0,18,0,0" />
       <pages:AddedList ItemsSource="{Binding Added}" />
       <TextBlock Style="{StaticResource Soft}" Text="{x:Static app:Strings.JournalEmpty}" Visibility="{Binding IsEmpty, Converter={StaticResource ShowIf}}" />
       <Button Content="{x:Static app:Strings.AddTime}" Click="OnAddTime" Style="{StaticResource OutlineButton}" HorizontalAlignment="Left" Margin="0,20,0,0" />

@@ -42,6 +42,8 @@ public static class StatsService
             ? 0
             : Total(data, period.PreviousPortion(now, zone), zone, filter);
 
+        var (streak, streakStart) = Streak(tally.UsedDays);
+
         return new StatsResult(
             period,
             [.. starts.Select((start, i) => new StatsBucket(unit, start, Seconds(tally.Games[i]), Seconds(tally.Software[i]))
@@ -69,7 +71,8 @@ public static class StatsService
             Longest = tally.Longest is { } longest
                 ? new StatsSession(data.Apps[longest.AppId], DateTimeOffset.FromUnixTimeSeconds(longest.Start), Seconds(longest.Seconds))
                 : null,
-            Streak = Streak(tally.UsedDays),
+            Streak = streak,
+            StreakStart = streak > 0 ? period.First.AddDays(streakStart) : null,
         };
     }
 
@@ -152,16 +155,19 @@ public static class StatsService
         return index >= 0 ? index : ~index - 1;
     }
 
-    private static int Streak(bool[] days)
+    private static (int Days, int First) Streak(bool[] days)
     {
-        int best = 0, current = 0;
-        foreach (var used in days)
+        var (best, first, current) = (0, 0, 0);
+        for (var i = 0; i < days.Length; i++)
         {
-            current = used ? current + 1 : 0;
-            best = Math.Max(best, current);
+            current = days[i] ? current + 1 : 0;
+            if (current > best)
+            {
+                (best, first) = (current, i - current + 1);
+            }
         }
 
-        return best;
+        return (best, first);
     }
 
     /// <summary>Additionne tout, une seule fois par session.</summary>

@@ -12,33 +12,36 @@
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition />
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
           <c:AppIcon Image="{Binding Image}" AppName="{Binding Name}" IsSoftware="{Binding IsSoftware}" Width="44" Height="44" Margin="0,0,16,0" />
-          <StackPanel Grid.Column="1" VerticalAlignment="Center">
-            <WrapPanel>
-              <TextBlock Text="{Binding Name}" Style="{StaticResource SectionTitle}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,10,0" />
-              <Border VerticalAlignment="Center">
-                <Border.Style>
-                  <Style TargetType="Border" BasedOn="{StaticResource Tag}">
-                    <Setter Property="Margin" Value="0" />
-                    <Setter Property="Background" Value="{StaticResource Line}" />
-                    <Style.Triggers>
-                      <DataTrigger Binding="{Binding IsInFront}" Value="True">
-                        <Setter Property="Background" Value="{StaticResource Green}" />
-                      </DataTrigger>
-                    </Style.Triggers>
-                  </Style>
-                </Border.Style>
-                <TextBlock Text="{Binding State}" FontSize="13" />
-              </Border>
-            </WrapPanel>
-            <TextBlock Text="{Binding Details}" Style="{StaticResource Soft}" Margin="0,3,0,0" />
-          </StackPanel>
-          <TextBlock Grid.Column="2" Text="{Binding Stopwatch}" FontFamily="{StaticResource TitleFont}" FontSize="32" FontWeight="SemiBold"
-                     Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" Margin="20,0,0,0" />
-          <c:IgnoreButton Grid.Column="3" Margin="20,0,0,0" />
+          <!-- Dans une fenêtre étroite, le compteur passe sous le nom au lieu de l'écraser. -->
+          <c:SideBySide Grid.Column="1">
+            <StackPanel VerticalAlignment="Center">
+              <WrapPanel>
+                <TextBlock Text="{Binding Name}" Style="{StaticResource SectionTitle}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <Border VerticalAlignment="Center">
+                  <Border.Style>
+                    <Style TargetType="Border" BasedOn="{StaticResource Tag}">
+                      <Setter Property="Margin" Value="0" />
+                      <Setter Property="Background" Value="{StaticResource Line}" />
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsInFront}" Value="True">
+                          <Setter Property="Background" Value="{StaticResource Green}" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </Border.Style>
+                  <TextBlock Text="{Binding State}" FontSize="13" />
+                </Border>
+              </WrapPanel>
+              <TextBlock Text="{Binding Details}" Style="{StaticResource Soft}" Margin="0,3,0,0" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <TextBlock Text="{Binding Stopwatch}" FontFamily="{StaticResource TitleFont}" FontSize="32" FontWeight="SemiBold"
+                         Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
+              <c:IgnoreButton Margin="20,0,0,0" />
+            </StackPanel>
+          </c:SideBySide>
         </Grid>
       </Button>
     </DataTemplate>

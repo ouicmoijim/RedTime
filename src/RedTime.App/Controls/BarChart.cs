@@ -44,7 +44,6 @@ public sealed class BarChart : FrameworkElement
         typeof(BarChart),
         new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, (d, _) => ((BarChart)d).OnBarsChanged()));
 
-    private const double FontSize = 12;
     private const double LabelHeight = 24;
     private const double TopSpace = 10;
     private const double Gap = 2;
@@ -306,77 +305,33 @@ public sealed class BarChart : FrameworkElement
 
     private void DrawTooltip(DrawingContext context, ChartBar bar, double center, double barWidth)
     {
-        const double Padding = 12;
-        const double LineHeight = 20;
-        var lines = new List<(string? Mark, FormattedText Name, FormattedText? Value)>
-        {
-            (null, Text(bar.Title, "TextSoft"), null),
-        };
+        var lines = new List<TooltipLine> { new(null, Text(bar.Title, "TextSoft")) };
         if (bar.WhileOpen is { } open)
         {
-            lines.Add((bar.IsSoftware ? "BlueMark" : "RedMark", Text(Strings.InFront, "Text"), Text(DurationText.Compact(bar.Total), "Text")));
-            lines.Add((bar.IsSoftware ? "BlueBehind" : "RedBehind", Text(Strings.WhileOpen, "Text"), Text(DurationText.Compact(open), "Text")));
+            lines.Add(new(bar.IsSoftware ? "BlueMark" : "RedMark", Text(Strings.InFront, "Text"), Text(DurationText.Compact(bar.Total), "Text")));
+            lines.Add(new(bar.IsSoftware ? "BlueBehind" : "RedBehind", Text(Strings.WhileOpen, "Text"), Text(DurationText.Compact(open), "Text")));
         }
         else
         {
-            lines.Add((null, Text(DurationText.Compact(bar.Total), "Text", 17, bold: true), null));
+            lines.Add(new(null, Text(DurationText.Compact(bar.Total), "Text", 17, bold: true)));
         }
 
         if (bar.Games > TimeSpan.Zero && bar.Software > TimeSpan.Zero)
         {
-            lines.Add(("RedMark", Text(Strings.Games, "Text"), Text(DurationText.Compact(bar.Games), "Text")));
-            lines.Add(("BlueMark", Text(Strings.Software, "Text"), Text(DurationText.Compact(bar.Software), "Text")));
+            lines.Add(new("RedMark", Text(Strings.Games, "Text"), Text(DurationText.Compact(bar.Games), "Text")));
+            lines.Add(new("BlueMark", Text(Strings.Software, "Text"), Text(DurationText.Compact(bar.Software), "Text")));
         }
 
         if (bar.Added > TimeSpan.Zero)
         {
-            lines.Add((null, Text(Strings.AddedTile, "TextSoft"), Text(DurationText.Compact(bar.Added), "TextSoft")));
+            lines.Add(new(null, Text(Strings.AddedTile, "TextSoft"), Text(DurationText.Compact(bar.Added), "TextSoft")));
         }
 
-        var width = (Padding * 2) + lines.Max(l => l.Value is null ? l.Name.Width : 14 + l.Name.Width + 18 + l.Value.Width);
-        var height = (Padding * 2) + (LineHeight * lines.Count) + 2;
-
-        // À droite de la barre, ou à gauche s'il n'y a pas la place.
-        var x = center + (barWidth / 2) + 10;
-        if (x + width > ActualWidth)
-        {
-            x = Math.Max(0, center - (barWidth / 2) - 10 - width);
-        }
-
-        var border = new Pen((Brush)FindResource("Red"), 1);
-        border.Freeze();
-        context.DrawRoundedRectangle((Brush)FindResource("Black"), border, new Rect(Math.Round(x) + 0.5, 4.5, Math.Ceiling(width), height), 6, 6);
-        var y = 4.5 + Padding;
-        foreach (var (mark, name, value) in lines)
-        {
-            var baseline = y + ((LineHeight - name.Height) / 2);
-            if (mark is not null)
-            {
-                context.DrawRoundedRectangle((Brush)FindResource(mark), null, new Rect(x + Padding, y + 5, 8, 10), 2, 2);
-            }
-
-            context.DrawText(name, new Point(x + Padding + (mark is null ? 0 : 14), baseline));
-            if (value is not null)
-            {
-                context.DrawText(value, new Point(x + width - Padding - value.Width, baseline));
-            }
-
-            y += value is null && name.Height > 18 ? LineHeight + 2 : LineHeight;
-        }
+        ChartDrawing.Tooltip(context, this, lines, center - (barWidth / 2), center + (barWidth / 2), top: 4);
     }
 
-    private FormattedText Text(string text, string brush, double size = FontSize, bool bold = false) => new(
-        text,
-        Format.Culture,
-        FlowDirection.LeftToRight,
-        new Typeface(
-            (FontFamily)FindResource(bold ? "TitleFont" : "TextFont"),
-            FontStyles.Normal,
-            bold ? FontWeights.SemiBold : FontWeights.Normal,
-            FontStretches.Normal),
-        size,
-        (Brush)FindResource(brush),
-        VisualTreeHelper.GetDpi(this).PixelsPerDip);
+    private FormattedText Text(string text, string brush, double size = ChartDrawing.FontSize, bool bold = false) =>
+        ChartDrawing.Text(this, text, brush, size, bold);
 
     /// <summary>Un lecteur d'écran lit toutes les barres, ou celle choisie avec les flèches.</summary>
     private sealed class Peer(BarChart chart) : FrameworkElementAutomationPeer(chart)

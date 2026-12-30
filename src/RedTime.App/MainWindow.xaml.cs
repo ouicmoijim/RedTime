@@ -42,6 +42,7 @@ public partial class MainWindow : Window, INavigator
             new LibraryPage(services),
             new GroupsPage(services),
             new JournalPage(services),
+            new YearPage(services),
             new IgnoredPage(services),
             new SettingsPage(services),
         };

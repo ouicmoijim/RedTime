@@ -8,5 +8,8 @@ public partial class RankList : ItemsControl
 {
     public RankList() => InitializeComponent();
 
+    /// <summary>Le bilan s'en passe : on y regarde une année, on n'y fait pas le tri. La touche L y marche aussi.</summary>
+    public bool HasIgnore { get; init; } = true;
+
     private void OnOpen(object sender, RoutedEventArgs e) => ((RankRow)((FrameworkElement)sender).DataContext).Open();
 }

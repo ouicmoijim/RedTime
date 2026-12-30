@@ -16,6 +16,7 @@ public static class Strings
     public static string NavLibrary => Pick("Bibliothèque", "Library");
     public static string NavGroups => Pick("Groupes", "Groups");
     public static string NavJournal => Pick("Journal", "History");
+    public static string NavYear => Pick("Bilan", "Year in review");
     public static string NavIgnored => Pick("Ignorées", "Ignored");
     public static string NavSettings => Pick("Réglages", "Settings");
     public static string NavLabel => "Pages";
@@ -294,6 +295,9 @@ public static class Strings
 
     // Journal
     public static string JournalEmpty => Pick("Aucune session ce jour-là.", "No session on this day.");
+    public static string StripLabel => Pick("Frise de la journée", "Day timeline");
+    public static string StripHelp => Pick("Flèches gauche et droite pour lire chaque moment, Entrée pour ouvrir l'app. Les sessions sont listées dessous.", "Left and right arrows to read each moment, Enter to open the app. Sessions are listed below.");
+    public static string StripOthers => Pick("Autres apps", "Other apps");
     public static string PreviousDay => Pick("Jour précédent", "Previous day");
     public static string NextDay => Pick("Jour suivant", "Next day");
     public static string Ongoing => Pick("en cours", "running");
@@ -315,6 +319,28 @@ public static class Strings
     public static string SessionInFuture => Pick("La fin ne peut pas être dans le futur.", "The end cannot be in the future.");
     public static string SessionNew => Pick("Durée : {0}", "Duration: {0}");
     public static string SessionUsedNote => Pick("Le temps ajouté compte comme du temps utilisé.", "Added time counts as time used.");
+
+    // Bilan de l'année
+    public static string YearTitle => Pick("Ton année {0}", "{0} in review");
+    public static string YearCardTitle => Pick("Mon année {0}", "My {0} in review");
+    public static string YearSoFar => Pick("jusqu'au {0}", "up to {0}");
+    public static string YearOnlyGames => Pick("Jeux seulement", "Games only");
+    public static string YearOnlySoftware => Pick("Logiciels seulement", "Software only");
+    public static string BusiestMonth => Pick("Mois le plus chargé", "Busiest month");
+    public static string LongestStreak => Pick("Plus longue série", "Longest streak");
+    public static string OneDay => Pick("1 jour", "1 day");
+    public static string ManyDays => Pick("{0} jours", "{0} days");
+    public static string DayToDay => Pick("{0} au {1}", "{0} – {1}");
+    public static string AppsUsed => Pick("Apps utilisées", "Apps used");
+    public static string YearMonths => Pick("Mois par mois", "Month by month");
+    public static string YearTop => Pick("Apps les plus utilisées", "Most used apps");
+    public static string YearEmpty => Pick("Rien en {0}", "Nothing in {0}");
+    public static string YearEmptyText => Pick("Choisis une autre année, ou retire le filtre.", "Pick another year, or remove the filter.");
+    public static string YearSave => Pick("Enregistrer en image", "Save as image");
+    public static string YearImageKind => Pick("Image PNG", "PNG image");
+    public static string YearImageNote => Pick("L'image montre ce qui est sur cette page, noms des apps compris. Elle reste sur ton ordinateur : c'est toi qui choisis de la partager.", "The image shows what is on this page, app names included. It stays on your computer: sharing it is up to you.");
+    public static string YearSaved => Pick("Image enregistrée : {0}", "Image saved: {0}");
+    public static string YearSaveFailed => Pick("L'image n'a pas pu être enregistrée. Essaie un autre dossier.", "The image could not be saved. Try another folder.");
 
     // Apps ignorées
     public static string Ignore => Pick("Ignorer", "Ignore");
@@ -353,6 +379,7 @@ public static class Strings
     public static string SettingsDataText => Pick("Tout reste sur cet ordinateur, dans ce dossier.", "Everything stays on this computer, in this folder.");
     public static string SettingsOpenFolder => Pick("Ouvrir le dossier", "Open folder");
     public static string SettingsAbout => "Version";
+    public static string MadeBy => Pick("Créé par ocmj", "Made by ocmj");
 
     public static string UpdateCheck => Pick("Chercher une mise à jour", "Check for updates");
     public static string UpdateChecking => Pick("Recherche…", "Checking…");

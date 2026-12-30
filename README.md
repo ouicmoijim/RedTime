@@ -21,6 +21,8 @@ RedTime is a time tracker for Windows. It measures how long you spend in your ga
 - **Statistics.** By day, week, month, year, all time, or any date range, with a chart, a ranking and a comparison with the previous period. You choose the first day of the week.
 - **Groups.** Sort your apps into groups such as Photography, Gaming or School, and see how much time goes to each one. An app can be in several groups.
 - **A page for each app.** Its two times, its sessions and its own settings. Rename it, change its picture, or merge it with another one.
+- **Your day at a glance.** The history draws each day from midnight to midnight, with the app in front of you at every moment. You can see when you worked, when you played and when you took a break.
+- **Your year in review.** Your busiest month, longest session, longest streak and most used apps, on one page. Save it as an image if you want to share it.
 - **A journal you can correct.** Edit or delete a session, and undo it if you change your mind. Unusually long sessions are flagged.
 - **English and French.** RedTime follows the language of Windows, and you can change it in the settings.
 - **Keyboard and screen readers.** Every page works without a mouse, and at display scales from 100 to 200%.
@@ -31,6 +33,10 @@ RedTime is a time tracker for Windows. It measures how long you spend in your ga
 | Groups | A page for each app |
 |---|---|
 | ![The time spent in each group this month](docs/images/groups.png) | ![The time one app spent in front and the time it was open, with a chart and its sessions](docs/images/app.png) |
+
+| Your day at a glance | Your year, as an image |
+|---|---|
+| ![One day from midnight to midnight, with a block for each app, above the list of sessions](docs/images/day.png) | ![A summary of the year: screen time, busiest month, longest session, longest streak, a chart by month and the five most used apps](docs/images/year.png) |
 
 *Screenshots with sample data.*
 
@@ -56,7 +62,7 @@ Nothing is counted while the computer is asleep or locked.
 
 ## Privacy
 
-Everything stays on your computer, in a single file. There is no account, no server and no telemetry. RedTime never modifies your games or reads their memory, and it does not need administrator rights. Importing playtime only reads files that are already on your computer.
+Everything stays on your computer, in a single file. There is no account, no server and no telemetry. The image of your year is saved where you choose, and it is never sent anywhere. RedTime never modifies your games or reads their memory, and it does not need administrator rights. Importing playtime only reads files that are already on your computer.
 
 ## Build from source
 
@@ -97,7 +103,7 @@ Good places to start:
 
 Run `dotnet test` after a change: every counting rule has a test.
 
-If you share your own installer, change three values first, so that it does not mix with this one: the update address in `src/RedTime.App/UpdateClient.cs`, `--packId` in `build/package.ps1`, and the data folder name in `src/RedTime.Platform/DataFolder.cs`.
+If you share your own installer, change three values first, so that it does not mix with this one: the update address in `src/RedTime.App/UpdateClient.cs`, `--packId` in `build/package.ps1`, and the data folder name in `src/RedTime.Platform/DataFolder.cs`. Replace the [ocmj logo and name](TRADEMARKS.md) as well.
 
 Fixed a bug or added something others would enjoy? Pull requests are welcome.
 
@@ -110,3 +116,5 @@ The design documents and code comments are in French: [detailed plan](docs/PLAN.
 ## License
 
 [MIT](LICENSE). Use it, change it and share it, even in a commercial product. Just keep the license text with it. The components RedTime relies on are listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+
+The "ocmj" logo and name are the author's brand and are not covered by the MIT license. If you publish your own version, remove or replace them: [TRADEMARKS.md](TRADEMARKS.md) says where they are.

@@ -28,6 +28,13 @@ dotnet run tools/SampleData.cs -- .devdata/essai
 - [ ] La même chose « Sur une période » : les barres de ces jours montent, avec une partie rayée.
 - [ ] **Journal**, « Ajouter du temps » : la ligne porte la marque « Ajouté ». Le crayon la modifie, la corbeille la supprime.
 
+### Frise et bilan
+
+- [ ] **Journal** : la bande montre la journée. Passer la souris sur un bloc donne l'app, ses heures et son temps. Un clic ouvre sa fiche.
+- [ ] Reculer de quelques jours : les journées passées ont aussi leur bande.
+- [ ] **Bilan** : comparer le total de l'année avec celui de l'accueil, période « Année ». C'est le même.
+- [ ] **Bilan**, « Enregistrer en image » : choisir un dossier, puis ouvrir l'image. Refaire avec « Jeux » : elle ne montre que les jeux.
+
 ### Pause, sauvegarde, export
 
 - [ ] Bouton d'alimentation, « Mettre en pause » : le point devient rouge et rien ne compte. « Reprendre le suivi » relance tout.

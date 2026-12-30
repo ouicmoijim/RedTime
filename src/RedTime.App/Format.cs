@@ -29,13 +29,24 @@ public static class Format
         ? string.Create(CultureInfo.InvariantCulture, $"{local.Hour} h {local.Minute:00}")
         : local.ToString("h:mm tt", s_english);
 
+    /// <summary>« 20 h » ou « 8 PM ». La fin de la journée est « 24 h » ou « 12 AM ».</summary>
+    public static string Hour(int hour) => Language.IsFrench
+        ? string.Create(CultureInfo.InvariantCulture, $"{hour} h")
+        : new DateTime(1, 1, 1, hour % 24, 0, 0).ToString("h tt", s_english);
+
     /// <summary>« lundi 28 décembre », avec l'année si ce n'est pas la nôtre.</summary>
     public static string Day(DateOnly day) => Language.IsFrench
         ? $"{day.ToString("dddd", s_french)} {DayMonth(day, "MMMM")}"
         : $"{day.ToString("dddd", s_english)}, {DayMonth(day, "MMMM")}";
 
+    /// <summary>« 28 décembre », avec l'année si ce n'est pas la nôtre.</summary>
+    public static string LongDay(DateOnly day) => DayMonth(day, "MMMM");
+
     /// <summary>« 28 déc. », avec l'année si ce n'est pas la nôtre.</summary>
     public static string ShortDay(DateOnly day) => DayMonth(day, "MMM");
+
+    /// <summary>« 28 déc. », quand l'année est déjà écrite ailleurs.</summary>
+    public static string DayOfYear(DateOnly day) => DayMonth(day, "MMM", withYear: false);
 
     /// <summary>« Aujourd'hui », « Hier » ou la date.</summary>
     public static string RelativeDay(DateOnly day) => (Today.DayNumber - day.DayNumber) switch
@@ -113,15 +124,16 @@ public static class Format
     /// <summary>Texte court sous une barre.</summary>
     public static string BucketLabel(StatsBucket bucket, PeriodKind kind) => bucket.Unit switch
     {
-        BucketUnit.Hour => Language.IsFrench
-            ? string.Create(CultureInfo.InvariantCulture, $"{bucket.Start.Hour} h")
-            : bucket.Start.ToString("h tt", s_english),
+        BucketUnit.Hour => Hour(bucket.Start.Hour),
         BucketUnit.Day when kind == PeriodKind.Week => bucket.Start.ToString("ddd", Culture).TrimEnd('.'),
         BucketUnit.Day => bucket.Start.Day.ToString(CultureInfo.InvariantCulture),
         BucketUnit.Week => DayMonth(DateOnly.FromDateTime(bucket.Start), "MMM", withYear: false),
         BucketUnit.Month => bucket.Start.ToString("MMM", Culture).TrimEnd('.'),
         _ => bucket.Start.ToString("yyyy", Culture),
     };
+
+    /// <summary>« Juillet ».</summary>
+    public static string Month(DateTime month) => Capital(month.ToString("MMMM", Culture));
 
     public static string Percent(double share) => share is > 0 and < 0.01
         ? (Language.IsFrench ? "< 1 %" : "<1%")

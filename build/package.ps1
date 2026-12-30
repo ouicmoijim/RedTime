@@ -16,7 +16,7 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 # Chaque licence demande que son texte accompagne le programme.
 $licenses = New-Item -ItemType Directory -Force (Join-Path $root 'artifacts\Paquet\licenses')
-Copy-Item (Join-Path $root 'LICENSE'), (Join-Path $root 'THIRD-PARTY-NOTICES.txt') $licenses
+Copy-Item (Join-Path $root 'LICENSE'), (Join-Path $root 'TRADEMARKS.md'), (Join-Path $root 'THIRD-PARTY-NOTICES.txt') $licenses
 $dotnet = Split-Path (Get-Command dotnet).Source
 Copy-Item (Join-Path $dotnet 'LICENSE.txt') (Join-Path $licenses 'dotnet-LICENSE.txt')
 Copy-Item (Join-Path $dotnet 'ThirdPartyNotices.txt') (Join-Path $licenses 'dotnet-ThirdPartyNotices.txt')

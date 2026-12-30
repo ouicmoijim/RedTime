@@ -280,9 +280,14 @@ Les graphiques sont dessinés par un élément WPF maison (`OnRender`) : des bar
 | **Bibliothèque** | Grille des apps avec icône et total, recherche, tri, filtre par type |
 | **Fiche d'une app** | Temps au premier plan et temps ouvert, graphique des deux, sessions, groupes, type, image, temps ajouté, renommer, fusionner, effacer |
 | **Groupes** | Récapitulatif de chaque groupe pour la période, suggestions prêtes à créer. La fiche d'un groupe a ses statistiques et la liste de ses apps |
-| **Journal** | Toutes les sessions, par jour; modifier, supprimer, annuler, ajouter du temps |
+| **Journal** | Frise de la journée, puis toutes les sessions du jour; modifier, supprimer, annuler, ajouter du temps |
+| **Bilan** | Une année : temps d'écran, mois par mois, mois le plus chargé, plus longue session, plus longue série de jours, cinq apps les plus utilisées. S'enregistre en image PNG de 1200 sur 1500 points |
 | **Ignorées** | Apps qui ne comptent plus, avec leur temps gardé et « Compter de nouveau » |
 | **Réglages** | Pause sans clavier ni souris, démarrage, émulateurs, import Steam, raccourcis, langue, premier jour de la semaine, sauvegardes, export, mises à jour |
+
+**Frise.** Dessinée depuis les plages au premier plan, enregistrées depuis la première version : les journées passées s'affichent aussi, sans rien changer à la base. Deux couleurs seulement, jeux et logiciels; l'icône de l'app est dans le bloc dès qu'il a la place, et son nom s'il tient en entier. Le calcul est dans `DayTimeline`, le dessin dans `DayStrip`.
+
+**Image du bilan.** `YearCard` n'est jamais montrée dans la fenêtre : elle est dessinée au moment d'enregistrer, avec les données de la page. Le filtre « Jeux » ou « Logiciels » s'applique aussi à l'image, qui le dit. En janvier, la page s'ouvre sur l'année qui vient de finir.
 
 **Langue.** Français ou anglais, d'après Windows, avec un réglage. Changer de langue reconstruit la fenêtre sur la même page. Une base créée avant ce choix reste en français.
 
@@ -367,10 +372,15 @@ Chaque phase finit par un commit, une app qui fonctionne et tous ses critères v
 - [x] États vides soignés : première ouverture, période sans données
 - [x] Générateur de données d'exemple, réservé au développement (`tools/SampleData.cs`)
 - [x] Demandes de l'utilisateur : programmes courants reconnus d'office, groupes et leur récapitulatif, interface en anglais
+- [x] Frise de la journée dans le journal, depuis la version 0.3.0
+- [x] Bilan de l'année et son image, depuis la version 0.3.0
+- [x] Logo « ocmj » au bas des réglages, depuis la version 0.3.0
 
 **Réussite :** le total de chaque période correspond à un calcul fait à la main; l'année s'affiche en moins de 200 ms avec 5 ans de données; l'utilisateur approuve l'apparence.
 
 **Vérifié le 2026-12-28** sur la version publiée, avec cinq ans de données inventées (4 358 sessions) : les totaux du mois, de l'année et depuis toujours égalent un calcul séparé fait en Python sur la base. Le jour et la semaine étaient vides dans ces données : leur calcul est couvert par les tests. L'année s'affiche 25 ms après l'appui sur une touche. Base de l'étape 2 convertie sans perte, faux Fritchii avec deux jeux suivi en direct, petite fenêtre, français et anglais. Agent entre 2,9 et 3,4 Mo de RAM; fenêtre entre 47 et 94 Mo pendant qu'elle est ouverte.
+
+**Frise et bilan, vérifiés le 2026-12-29** sur la version publiée, avec cinq ans de données inventées : total, mois le plus chargé, plus longue session, plus longue série, nombre d'apps et de sessions égaux à un calcul séparé fait en Python; frise lue au clavier; image enregistrée par la boîte de Windows. Le passage de la souris a été vérifié bloc par bloc dans le code, pas avec une vraie souris.
 
 **Reste à confirmer** : l'avis de l'utilisateur sur l'apparence.
 
@@ -420,7 +430,7 @@ Chaque phase finit par un commit, une app qui fonctionne et tous ses critères v
 - [x] Désinstallation qui demande s'il faut garder les données
 - [x] README en anglais, avec captures d'écran et données d'exemple
 - [ ] Au moment de publier : retirer l'avertissement « Work in progress » du README et y mettre le lien de téléchargement
-- [x] Choix d'une licence par l'utilisateur : MIT
+- [x] Choix d'une licence par l'utilisateur : MIT, sauf le logo et le nom « ocmj » (`TRADEMARKS.md`)
 
 **Réussite :** installer, mettre à jour et désinstaller fonctionnent sur un compte Windows neuf, et une mise à jour garde les données.
 

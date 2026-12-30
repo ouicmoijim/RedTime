@@ -32,6 +32,10 @@ public sealed class AppIcon : FrameworkElement
         set => SetValue(IsSoftwareProperty, value);
     }
 
+    /// <summary>Ce qui remplace une image manquante.</summary>
+    public static string? LetterOf(string name) =>
+        name.FirstOrDefault(char.IsLetterOrDigit) is var letter && letter == default ? null : char.ToUpper(letter, CultureInfo.CurrentCulture).ToString();
+
     // Décoratif : le nom est toujours écrit à côté.
     protected override AutomationPeer? OnCreateAutomationPeer() => null;
 
@@ -47,14 +51,13 @@ public sealed class AppIcon : FrameworkElement
 
         var radius = side * 0.18;
         drawingContext.DrawRoundedRectangle((Brush)FindResource(IsSoftware ? "Blue" : "Red"), null, area, radius, radius);
-        var letter = AppName.FirstOrDefault(char.IsLetterOrDigit);
-        if (letter == default)
+        if (LetterOf(AppName) is not { } letter)
         {
             return;
         }
 
         var text = new FormattedText(
-            char.ToUpper(letter, CultureInfo.CurrentCulture).ToString(),
+            letter,
             CultureInfo.CurrentCulture,
             FlowDirection.LeftToRight,
             new Typeface((FontFamily)FindResource("TitleFont"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal),

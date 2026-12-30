@@ -99,6 +99,40 @@ public class StatsServiceTests
     }
 
     [Fact]
+    public void Le_bilan_d_une_annee_donne_son_meilleur_mois_et_les_dates_de_sa_plus_longue_serie()
+    {
+        // La veille du 1er janvier compte pour l'année d'avant : la série commence le 1er.
+        Session(s_celeste, "2025-12-31T20:00", "2025-12-31T21:00");
+        Session(s_celeste, "2026-01-01T20:00", "2026-01-01T21:00");
+        Session(s_photo, "2026-03-14T09:00", "2026-03-14T14:00", ("2026-03-14T09:00", "2026-03-14T13:30"));
+        Session(s_celeste, "2026-07-03T20:00", "2026-07-03T23:00");
+        Session(s_celeste, "2026-07-04T22:00", "2026-07-05T00:30");
+        Session(s_celeste, "2026-08-10T20:00", "2026-08-10T21:00");
+        Session(s_celeste, "2026-08-11T20:00", "2026-08-11T21:00");
+
+        var year = Compute(PeriodKind.Year);
+
+        Assert.Equal((new DateTime(2026, 7, 1), 5.5), (year.Busiest!.Start, year.Busiest.Total.TotalHours));
+        Assert.Equal((3, Date("2026-07-03")), (year.Streak, year.StreakStart));
+        Assert.Equal((s_photo, 4.5), (year.Longest!.App, year.Longest.Time.TotalHours));
+        Assert.Equal(["Celeste", "Photo"], year.Apps.Select(a => a.App.Name));
+
+        // Deux séries aussi longues : la première.
+        Assert.Equal((2, Date("2026-07-04")), Streak("2026-07-04", "2026-08-31"));
+
+        // Une année sans rien.
+        var empty = Compute(PeriodKind.Year, "2024-05-01");
+        Assert.Null(empty.Busiest);
+        Assert.Equal((0, null), (empty.Streak, empty.StreakStart));
+
+        (int, DateOnly?) Streak(string first, string last)
+        {
+            var result = Compute(new Period(PeriodKind.Custom, Date(first), Date(last)));
+            return (result.Streak, result.StreakStart);
+        }
+    }
+
+    [Fact]
     public void Une_app_a_deux_temps_au_premier_plan_et_ouverte()
     {
         Session(s_photo, "2026-12-29T09:00", "2026-12-29T17:00", ("2026-12-29T09:00", "2026-12-29T10:00"));

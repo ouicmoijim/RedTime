@@ -16,7 +16,7 @@ Steam compte bien le temps de ses propres jeux, mais rien d'autre. Le besoin pr�
 
 Le projet est né d'un besoin personnel, mais il est public : il doit servir à n'importe qui dès l'installation, sans réglage.
 
-**Licence : MIT**, choisie pour que chacun puisse prendre le code et le modifier à son goût. Toute nouvelle dépendance doit être compatible et ajoutée à `THIRD-PARTY-NOTICES.txt`.
+**Licence : MIT**, choisie pour que chacun puisse prendre le code et le modifier à son goût. Toute nouvelle dépendance doit être compatible et ajoutée à `THIRD-PARTY-NOTICES.txt`. **Le logo et le nom « ocmj » en sont exclus** (`TRADEMARKS.md`) : ne pas toucher au texte de `LICENSE`, pour que GitHub continue de reconnaître la licence.
 
 ## Vocabulaire
 
@@ -28,6 +28,8 @@ Le projet est né d'un besoin personnel, mais il est public : il doit servir à 
 | **Temps ouvert** | L'app tourne, peu importe la fenêtre au premier plan. C'est ce que Steam compte. Montré dans la fiche de l'app. |
 | **Temps au premier plan** | La fenêtre est devant (`Active` dans le code). Pour un logiciel, il faut aussi un geste récent au clavier ou à la souris, ou une vidéo en cours. |
 | **Temps d'écran** | La somme des temps au premier plan de toutes les apps. C'est le total de l'accueil. |
+| **Frise** | La bande de 0 h à 24 h du journal : l'app au premier plan à chaque moment (`DayTimeline`). |
+| **Bilan** | La page d'une année, que l'utilisateur peut enregistrer en image. |
 | **Entrée manuelle** | Temps ajouté par l'utilisateur ou importé de Steam. Datée, étalée sur une période, ou non datée. |
 | **Ignorer** | Bouton sur chaque app, ou touche **L** (Loose) sur l'app pointée. Elle n'est plus comptée, mais son temps est gardé. La page « Ignorées » ou la touche **K** (Keep) la ramène. |
 | **Effacer** | Ne plus compter une app et supprimer son temps pour de bon. Seulement depuis sa fiche, après confirmation. |
@@ -50,6 +52,7 @@ Ces règles définissent le produit. Ne pas les changer sans l'accord de l'utili
 - **Une app dans deux groupes compte dans les deux.** La somme des groupes peut donc dépasser le total.
 - **Un import Steam se remplace, il ne s'additionne pas.** Réimporter ne doit jamais doubler les heures.
 - **Une app ignorée n'est ni comptée ni enregistrée** tant qu'elle l'est. Son temps d'avant revient avec elle.
+- **La frise donne chaque tranche de 5 minutes à l'app la plus utilisée.** Son infobulle dit combien de temps les autres y ont pris, pour que rien ne disparaisse. Une pause de moins de 5 minutes ne s'y voit pas. Le temps ajouté à la main y paraît rayé s'il a une heure de début, sans jamais cacher ce que RedTime a mesuré.
 - **Une pause demandée arrête tout** jusqu'à la reprise, ou jusqu'au prochain démarrage de RedTime : une pause oubliée ferait perdre des jours.
 - **Une session coupée par un plantage** se termine au dernier battement enregistré, jamais à l'heure du redémarrage.
 
@@ -79,7 +82,7 @@ RedTime reste ouverte pendant les jeux : consommer peu est une exigence du produ
 | Un seul programme WPF sans bibliothèque | 18 à 22 Mo |
 | **Agent natif séparé (retenu)** | **2,3 Mo**, 0 ms de processeur sur 25 s |
 
-Avec tout ce qui a été ajouté jusqu'à l'étape 7, l'agent occupe **3,1 Mo** au repos (4,9 Mo réservés auprès de Windows), 16 ms de processeur sur 20 s. Sous une charge extrême, 3,5 Mo (5,3 Mo réservés). Mesuré le 2026-12-29. Compter toute app dès sa fenêtre (0.1.1) n'a rien ajouté : 3,2 Mo pour les deux versions, mesurées côte à côte sur le vrai bureau. Version 0.2.0 : 3,3 Mo et 47 ms de processeur sur 63 s, avec de vraies apps ouvertes.
+Avec tout ce qui a été ajouté jusqu'à l'étape 7, l'agent occupe **3,1 Mo** au repos (4,9 Mo réservés auprès de Windows), 16 ms de processeur sur 20 s. Sous une charge extrême, 3,5 Mo (5,3 Mo réservés). Mesuré le 2026-12-29. Compter toute app dès sa fenêtre (0.1.1) n'a rien ajouté : 3,2 Mo pour les deux versions, mesurées côte à côte sur le vrai bureau. Version 0.2.0 : 3,3 Mo et 47 ms de processeur sur 63 s, avec de vraies apps ouvertes. Version 0.3.0 : 3,4 Mo.
 
 Il y a deux façons de mesurer, à ne pas mélanger : la mémoire **occupée** (`WorkingSetPrivate`, celle du Gestionnaire des tâches), qui sert pour la limite, et la mémoire **réservée** (`PrivateBytes`), qui sert à voir si elle grimpe avec le temps.
 
@@ -104,6 +107,8 @@ Choisie par l'utilisateur pour **toute** l'interface. Il n'y a pas de thème cla
 Sur du noir, `#801616` et `#161680` sont trop sombres pour un trait fin (contraste de 2,0 et 1,5). Pour les **graphiques et petits repères seulement**, utiliser les mêmes teintes plus vives, `#B52424` et `#4A4AE6`, validées pour le daltonisme. Le texte est toujours presque blanc, jamais coloré.
 
 Source unique : `src/RedTime.App/Theme/Palette.xaml`. Le menu de l'agent et la barre de titre en recopient quelques valeurs.
+
+**Logo « ocmj »**, la marque de l'utilisateur : `assets/ocmj.svg`, recopié dans `SettingsView.xaml`. Il paraît une seule fois, au bas des réglages. Il reste en `#801616` malgré ses traits fins : c'est le choix de l'utilisateur, et le nom est écrit dessous.
 
 ## Architecture
 

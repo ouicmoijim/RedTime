@@ -2,6 +2,7 @@
               xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
               xmlns:c="clr-namespace:RedTime.App.Controls"
+              xmlns:pages="clr-namespace:RedTime.App.Pages"
               Focusable="False">
   <ItemsControl.ItemTemplate>
     <DataTemplate>
@@ -23,7 +24,9 @@
             <TextBlock Text="{Binding Time}" FontWeight="SemiBold" TextAlignment="Right" />
             <TextBlock Text="{Binding Details}" Foreground="{StaticResource TextSoft}" FontSize="13" TextAlignment="Right" Margin="0,2,0,0" />
           </StackPanel>
-          <c:IgnoreButton Grid.Column="3" Margin="18,0,0,0" Visibility="{Binding IsApp, Converter={StaticResource ShowIf}}" />
+          <Border Grid.Column="3" Visibility="{Binding HasIgnore, RelativeSource={RelativeSource AncestorType=pages:RankList}, Converter={StaticResource ShowIf}}">
+            <c:IgnoreButton Margin="18,0,0,0" Visibility="{Binding IsApp, Converter={StaticResource ShowIf}}" />
+          </Border>
         </Grid>
       </Button>
     </DataTemplate>

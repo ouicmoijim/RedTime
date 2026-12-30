@@ -1,5 +1,6 @@
-RedTime is distributed under the MIT License (see LICENSE). The installed
-program also contains the components below, under their own licenses.
+RedTime is distributed under the MIT License (see LICENSE), except for the
+"ocmj" logo and name (see TRADEMARKS.md). The installed program also contains
+the components below, under their own licenses.
 
   Velopack                    MIT          Copyright (c) Velopack Ltd.
                                            https://github.com/velopack/velopack

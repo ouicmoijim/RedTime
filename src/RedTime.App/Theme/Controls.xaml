@@ -640,4 +640,28 @@
       </Setter.Value>
     </Setter>
   </Style>
+
+  <!-- Petits chiffres. Un trait à gauche plutôt qu'un cadre : ce ne sont pas des boutons. -->
+  <DataTemplate x:Key="Tile">
+    <Border BorderBrush="{StaticResource Line}" BorderThickness="2,0,0,0" Padding="14,1,30,2" Margin="0,0,0,14">
+      <StackPanel>
+        <TextBlock Text="{Binding Label}" Foreground="{StaticResource TextSoft}" FontSize="13" />
+        <TextBlock Text="{Binding Value}" FontFamily="{StaticResource TitleFont}" FontSize="21" FontWeight="SemiBold" Margin="0,2,0,0" />
+        <TextBlock Text="{Binding Detail}" Foreground="{StaticResource TextSoft}" FontSize="13" MaxWidth="190" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis"
+                   Visibility="{Binding Detail, Converter={StaticResource ShowIfAny}}" />
+      </StackPanel>
+    </Border>
+  </DataTemplate>
+
+  <Style x:Key="Tiles" TargetType="ItemsControl">
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="ItemTemplate" Value="{StaticResource Tile}" />
+    <Setter Property="ItemsPanel">
+      <Setter.Value>
+        <ItemsPanelTemplate>
+          <WrapPanel />
+        </ItemsPanelTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
 </ResourceDictionary>

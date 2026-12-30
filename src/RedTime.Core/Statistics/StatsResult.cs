@@ -85,6 +85,12 @@ public sealed record StatsResult(Period Period, IReadOnlyList<StatsBucket> Bucke
     /// <summary>Plus longue suite de jours avec du temps compté.</summary>
     public int Streak { get; init; }
 
+    /// <summary>Premier jour de cette suite, la première s'il y en a plusieurs. <c>null</c> sans aucun jour.</summary>
+    public DateOnly? StreakStart { get; init; }
+
+    /// <summary>La barre la plus haute du graphique : le mois le plus chargé, pour une année.</summary>
+    public StatsBucket? Busiest => Buckets.MaxBy(b => b.Total) is { } top && top.Total > TimeSpan.Zero ? top : null;
+
     /// <summary>Le temps de chaque groupe. Une app dans deux groupes compte dans les deux.</summary>
     public IReadOnlyList<GroupTotal> By(IEnumerable<AppGroup> groups) =>
         [.. groups

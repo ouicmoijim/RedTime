@@ -68,7 +68,8 @@ public sealed class StatsModel(AppServices services) : ObservableModel
         NotifyAll();
     }
 
-    private static string Compare(StatsResult result)
+    /// <summary>« 12 h 05 de plus que l'année précédente », ou rien s'il n'y a rien à comparer.</summary>
+    public static string Compare(StatsResult result)
     {
         if (result.Previous is not { } previous)
         {
