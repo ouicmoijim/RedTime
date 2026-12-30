@@ -189,7 +189,7 @@ footer{padding:32px max(5vw,16px);color:var(--soft);font-size:15px}
     </div>
     <dl class="count" id="count"></dl>
   </div>
-  <p class="lead">Les autres émulateurs suivront le même principe. Un assistant te laissera en ajouter un toi-même, en montrant où se trouve le nom du jeu dans son titre.</p>
+  <p class="lead">Les autres émulateurs suivent le même principe. Pour un émulateur inconnu, un assistant te laisse montrer où se trouve le nom du jeu dans son titre.</p>
 </div></section>
 
 <section class="band tint"><div class="in">
@@ -216,21 +216,21 @@ footer{padding:32px max(5vw,16px);color:var(--soft);font-size:15px}
 </div></section>
 
 <section class="band tint"><div class="in">
-  <h2>Huit étapes, et le suivi passe en premier</h2>
-  <p class="lead">Le temps qui n'est pas enregistré est perdu, alors qu'un bel écran peut attendre un peu.</p>
+  <h2>Huit étapes, toutes terminées</h2>
+  <p class="lead">La version 1.0.0 est prête pour Windows. Les prochaines nouveautés arriveront par mises à jour.</p>
   <ol class="steps" id="steps"></ol>
 </div></section>
 
 <section class="band ask"><div class="in">
   <h2>Ce que j'ai choisi pour toi</h2>
-  <p class="lead">Si un choix ne te convient pas, dis-le-moi avant l'étape indiquée. Sinon, je continue avec celui-ci.</p>
+  <p class="lead">Si un choix ne te convient plus, il peut changer dans une mise à jour.</p>
   <dl>
-    <div><dt>Navigateur, Discord, Spotify</dt><dd>RedTime te demande avant de les suivre. Rien n'est ajouté tout seul.</dd></div>
-    <div><dt>Pause d'un logiciel</dt><dd>Après 5 minutes sans clavier ni souris. Avant l'étape 1, et réglable ensuite.</dd></div>
-    <div><dt>Couleurs des graphiques</dt><dd>Ton rouge et ton bleu y sont un peu plus vifs. Sur du noir, les teintes exactes se voient mal en traits fins. Avant l'étape 3.</dd></div>
+    <div><dt>Navigateur, Discord, Spotify</dt><dd>Tout ce qui montre une fenêtre compte d'office. « Ignorer » enlève ce que tu ne veux pas suivre.</dd></div>
+    <div><dt>Pause d'un logiciel</dt><dd>Après 5 minutes sans clavier ni souris. Tu peux changer ce délai, ou choisir « Jamais ».</dd></div>
+    <div><dt>Couleurs des graphiques</dt><dd>Ton rouge et ton bleu y sont un peu plus vifs. Sur du noir, les teintes exactes se voient mal en traits fins.</dd></div>
     <div><dt>Mises à jour</dt><dd>RedTime n'en cherche que si tu le demandes : un bouton dans les réglages, ou une option pour vérifier à l'ouverture.</dd></div>
     <div><dt>Langue</dt><dd>Français ou anglais, comme ton Windows. Tu peux changer dans les réglages.</dd></div>
-    <div><dt>Tes données</dt><dd>Un seul fichier sur ton PC, sauvegardé chaque jour. Pas de compte, et rien n'est envoyé en ligne. Avant l'étape 1.</dd></div>
+    <div><dt>Tes données</dt><dd>Un seul fichier sur ton PC, sauvegardé chaque jour. Pas de compte, et rien n'est envoyé en ligne.</dd></div>
     <div><dt>Construction</dt><dd>Deux programmes. Celui qui reste ouvert pendant que tu joues occupe environ 3 Mo de mémoire. La fenêtre disparaît complètement quand tu la fermes.</dd></div>
   </dl>
 </div></section>
@@ -315,13 +315,13 @@ $('t2').innerHTML=seg('open',9,18)+seg('ok',9+25/60,10)+seg('ok',10+8/60,11+20/6
 /* Étapes */
 $('steps').innerHTML=[
   ['Squelette','La fenêtre à tes couleurs, l\'icône près de l\'horloge et la base du projet.','','Terminé'],
-  ['Moteur de suivi','RedTime mesure Lightroom, Affinity et les jeux Steam, et survit à un plantage.','','Construit. Il reste ton essai de 10 minutes dans Lightroom et Affinity.'],
-  ['Émulateurs','Fritchii, yuzu et Ryujinx donnent le temps au bon jeu. Toute nouvelle app compte dès que sa fenêtre s\'ouvre.','RedTime commence à accumuler tes vraies heures.','Construit. Il reste ton essai avec deux jeux dans Fritchii.'],
-  ['Interface et statistiques','L\'accueil de la maquette, avec toutes les périodes et le choix de dates. Tes groupes ont leur récapitulatif.','Tu peux t\'en servir tous les jours.','Construit. Il reste ton avis sur l\'apparence.'],
+  ['Moteur de suivi','RedTime mesure Lightroom, Affinity et les jeux Steam, et survit à un plantage.','','Terminé'],
+  ['Émulateurs','Fritchii, yuzu et Ryujinx donnent le temps au bon jeu. Toute nouvelle app compte dès que sa fenêtre s\'ouvre.','RedTime commence à accumuler tes vraies heures.','Terminé, essayé avec deux vrais jeux'],
+  ['Interface et statistiques','L\'accueil de la maquette, avec toutes les périodes et le choix de dates. Tes groupes ont leur récapitulatif.','Tu peux t\'en servir tous les jours.','Terminé'],
   ['Bibliothèque et corrections','Une fiche par jeu ou logiciel. Tu corriges une session ou fusionnes deux apps.','','Terminé'],
-  ['Ajout de temps et Steam','Les quatre façons d\'ajouter tes heures d\'avant. « Ignorer » enlève une app du compteur.','','Construit. Il reste à comparer cinq jeux avec Steam.'],
-  ['Réglages et finition','Démarrage avec Windows, pause du suivi, sauvegardes, export, premier jour de la semaine.','','Construit. Il reste ton essai après un redémarrage, et une mesure sur 24 heures.'],
-  ['Installateur','Un fichier à double-cliquer, et des mises à jour en un clic depuis les réglages. La désinstallation demande s\'il faut garder tes heures.','Version 1.0.','Construit. Il reste à publier.']
+  ['Ajout de temps et Steam','Les quatre façons d\'ajouter tes heures d\'avant. « Ignorer » enlève une app du compteur.','','Terminé, comparé avec Steam'],
+  ['Réglages et finition','Démarrage avec Windows, pause du suivi, sauvegardes, export, premier jour de la semaine.','','Terminé, mémoire vérifiée sur 24 heures'],
+  ['Installateur','Un fichier à double-cliquer, et des mises à jour en un clic depuis les réglages. La désinstallation demande s\'il faut garder tes heures.','Version 1.0.','Terminé']
 ].map((s,i)=>`<li${s[3]?' class="done"':''}><b>${i}</b><h3>${s[0]}</h3><div>${s[1]}${s[2]?`<strong>${s[2]}</strong>`:''}${s[3]?`<br><em>${s[3]}</em>`:''}</div></li>`).join('');
 }
 </script>

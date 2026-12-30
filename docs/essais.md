@@ -1,10 +1,14 @@
 # Essayer RedTime soi-même
 
-Trois façons de faire. La première ne touche à rien de tes vraies données.
+Trois façons de faire. La première ne touche à rien de tes vraies données. Les cases cochées ont été confirmées pour la version 1.0.0, le 2026-12-30. Refaire les essais qui touchent à ce qui change avant de publier une mise à jour.
 
 ## 1. Avec des données inventées
 
-RedTime s'ouvre sur cinq ans de temps inventé, dans un dossier à part (`.devdata\essai`). Ta version habituelle peut rester ouverte à côté. Pour repartir de zéro : « Éteindre » cet essai, puis supprimer le dossier `.devdata\essai` et refaire les deux commandes.
+RedTime s'ouvre sur cinq ans de temps inventé, dans un dossier à part (`.devdata\essai`). Ta version habituelle peut rester ouverte à côté. Pour repartir de zéro : « Éteindre » cet essai, puis supprimer le dossier `.devdata\essai` et refaire les commandes. La première fabrique la version à essayer.
+
+```powershell
+./build/publish.ps1 -Name Essai
+```
 
 ```powershell
 dotnet run tools/SampleData.cs -- .devdata/essai
@@ -59,35 +63,38 @@ dotnet run tools/SampleData.cs -- .devdata/essai
 
 Pour revenir en arrière, éteindre RedTime, supprimer le nouveau dossier `RedTime` et redonner son nom à l'ancien.
 
-**Ouvrir RedTime**
+**Essayer une version pas encore publiée**
 
-1. Dans ta version actuelle : bouton d'alimentation, puis « Éteindre ».
+1. Dans ton RedTime installé : bouton d'alimentation, puis « Éteindre ».
 2. Dans l'**Explorateur de fichiers**, ouvrir `artifacts\Essai` et double-cliquer sur `RedTime.exe`. Ne pas passer par le terminal de Claude : Windows lui montre une copie privée de tes données.
 
 RedTime garde une copie de tes données avant de les adapter à la nouvelle version, dans `%LOCALAPPDATA%\RedTime\sauvegardes`. L'ancienne version de RedTime ne sait pas lire les données adaptées : pour revenir à elle, il faut remettre cette copie.
 
-- [ ] **Import Steam** : « Bibliothèque », « Importer de Steam ». Comparer cinq jeux avec les heures affichées dans Steam. C'est la vérification la plus utile.
+- [x] **Import Steam** : « Bibliothèque », « Importer de Steam ». Comparer cinq jeux avec les heures affichées dans Steam. C'est la vérification la plus utile.
 - [ ] Refaire l'import : « Déjà à jour » partout, et aucun total ne change.
 - [ ] **Démarrage** : cocher « Démarrer RedTime avec Windows », redémarrer l'ordinateur, vérifier l'icône près de l'horloge.
-- [ ] **Émulateur** : jouer 10 minutes à un jeu, puis 10 minutes à un autre dans le même émulateur. Chacun a ses 10 minutes.
+- [x] **Émulateur** : jouer 10 minutes à un jeu, puis 10 minutes à un autre dans le même émulateur. Chacun a ses 10 minutes.
+- [x] **Veille et verrouillage** : mettre l'ordinateur en veille, puis le verrouiller (**Windows + L**). Ce temps ne compte pas.
+- [x] **Mémoire** : laisser RedTime ouverte 24 heures, fenêtre fermée. Dans le Gestionnaire des tâches, `RedTime` reste sous 5 Mo.
 - [ ] **Tout compte** : ouvrir Discord, Spotify, Steam, uTorrent Web, Modrinth App et un dossier. Chacun apparaît dans la bibliothèque en moins de 15 secondes.
 - [ ] **Temps d'écran** : travailler 10 minutes dans un logiciel avec de la musique ouverte derrière. L'accueil monte de 10 minutes, pas de 20, et le logiciel les reçoit.
 - [ ] **Deux temps** : ouvrir la fiche de l'app de musique. « Ouverte » a pris 10 minutes, « Au premier plan » presque rien.
 - [ ] **Vidéo** : regarder une vidéo de plus de 10 minutes sans toucher à rien. Tout son temps compte. Laisser ensuite un document ouvert 10 minutes sans y toucher : ce temps-là ne compte pas.
+- [ ] **Sans pause** : dans les réglages, mettre « Pause sans clavier ni souris » à « Jamais », puis laisser le même document ouvert 10 minutes. Cette fois, tout compte.
 
 ## 3. Avec l'installateur
 
-C'est ainsi que les autres recevront RedTime. L'installateur se sert de tes vraies données : faire d'abord la partie 2, et éteindre l'autre RedTime avant.
+C'est ainsi que les autres reçoivent RedTime. L'installateur se sert de tes vraies données : éteindre l'autre RedTime avant.
 
-1. L'installateur est déjà dans le dossier `Releases`. Pour le refaire après un changement :
+1. Télécharger l'installateur depuis la [page des versions](https://github.com/ouicmoijim/RedTime/releases/latest). Pour en essayer un avant de publier, le fabriquer dans le dossier `Releases` :
 
 ```powershell
 ./build/package.ps1
 ```
 
-2. Dans l'**Explorateur de fichiers**, ouvrir `Releases` et double-cliquer sur `RedTimeApp-win-Setup.exe`. Windows affiche un avertissement, parce que le fichier n'est pas signé : « Informations complémentaires », puis « Exécuter quand même ».
+2. Double-cliquer sur `RedTimeApp-win-Setup.exe`. Windows affiche un avertissement, parce que le fichier n'est pas signé : « Informations complémentaires », puis « Exécuter quand même ».
 
 - [ ] RedTime s'ouvre avec toutes tes heures, et se trouve dans le menu Démarrer.
-- [ ] **Réglages**, « Chercher une mise à jour » : « Tu as la dernière version. » C'est normal tant qu'aucune version n'est publiée.
+- [ ] **Réglages**, « Chercher une mise à jour » : avec une version plus ancienne, la nouvelle est proposée. « Installer et redémarrer » la met en place, et toutes tes heures sont encore là. Avec la plus récente : « Tu as la dernière version. »
 - [ ] Désinstaller depuis les paramètres de Windows : RedTime demande s'il faut garder les données. Répondre de les garder.
 - [ ] Réinstaller : toutes tes heures sont encore là.
