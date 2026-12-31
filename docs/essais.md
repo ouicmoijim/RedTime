@@ -39,6 +39,13 @@ dotnet run tools/SampleData.cs -- .devdata/essai
 - [ ] **Bilan** : comparer le total de l'année avec celui de l'accueil, période « Année ». C'est le même.
 - [ ] **Bilan**, « Enregistrer en image » : choisir un dossier, puis ouvrir l'image. Refaire avec « Jeux » : elle ne montre que les jeux.
 
+### Menu et mode essentiel
+
+- [ ] Approcher la souris du bord gauche : le menu glisse par-dessus la page. L'éloigner : il se range. Passer vite près du bord ne l'ouvre pas.
+- [ ] Cliquer sur les trois barres, en haut à gauche : le menu reste ouvert, même la souris au loin. Échap, un clic à côté ou le choix d'une page le range.
+- [ ] Cocher « Mode essentiel », à côté du graphique : il ne reste que l'app active, le temps d'écran du jour et le graphique. Agrandir la fenêtre : les chiffres grandissent.
+- [ ] Fermer la fenêtre puis la rouvrir : le mode essentiel est toujours là. Décocher la case ramène l'accueil complet.
+
 ### Animations
 
 - [ ] Passer d'une section à l'autre dans le menu : l'ancienne page part vers le haut, la nouvelle arrive par le bas, puis le graphique monte. Aucun clignotement ni saut.
@@ -73,6 +80,8 @@ RedTime garde une copie de tes données avant de les adapter à la nouvelle vers
 - [x] **Import Steam** : « Bibliothèque », « Importer de Steam ». Comparer cinq jeux avec les heures affichées dans Steam. C'est la vérification la plus utile.
 - [ ] Refaire l'import : « Déjà à jour » partout, et aucun total ne change.
 - [ ] **Démarrage** : cocher « Démarrer RedTime avec Windows », redémarrer l'ordinateur, vérifier l'icône près de l'horloge.
+- [ ] **Démarrage avec la fenêtre** : cocher aussi « Ouvrir aussi la fenêtre », redémarrer. Cette fois, RedTime s'affiche.
+- [ ] **Mode essentiel** : le laisser ouvert sur un autre écran pendant une partie. L'app affichée est la bonne, et change dès que tu en changes.
 - [x] **Émulateur** : jouer 10 minutes à un jeu, puis 10 minutes à un autre dans le même émulateur. Chacun a ses 10 minutes.
 - [x] **Veille et verrouillage** : mettre l'ordinateur en veille, puis le verrouiller (**Windows + L**). Ce temps ne compte pas.
 - [x] **Mémoire** : laisser RedTime ouverte 24 heures, fenêtre fermée. Dans le Gestionnaire des tâches, `RedTime` reste sous 5 Mo.

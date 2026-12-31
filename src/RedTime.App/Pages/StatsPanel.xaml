@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:app="clr-namespace:RedTime.App"
              xmlns:c="clr-namespace:RedTime.App.Controls"
+             xmlns:pages="clr-namespace:RedTime.App.Pages"
              Focusable="False">
   <StackPanel>
     <WrapPanel>
@@ -20,48 +21,10 @@
 
     <ItemsControl ItemsSource="{Binding Tiles}" Style="{StaticResource Tiles}" Margin="0,20,0,0" />
 
-    <StackPanel Orientation="Horizontal" Margin="0,12,0,8" Visibility="{Binding HasAnyLegend, Converter={StaticResource ShowIf}}">
-     <StackPanel Orientation="Horizontal" Visibility="{Binding HasBothLegend, Converter={StaticResource ShowIf}}">
-      <Rectangle Width="11" Height="11" RadiusX="2" RadiusY="2">
-        <Rectangle.Style>
-          <Style TargetType="Rectangle">
-            <Setter Property="Fill" Value="{StaticResource RedMark}" />
-            <Style.Triggers>
-              <DataTrigger Binding="{Binding IsSoftware}" Value="True">
-                <Setter Property="Fill" Value="{StaticResource BlueMark}" />
-              </DataTrigger>
-            </Style.Triggers>
-          </Style>
-        </Rectangle.Style>
-      </Rectangle>
-      <TextBlock Text="{x:Static app:Strings.InFront}" FontSize="13" Margin="7,0,20,0" />
-      <Rectangle Width="11" Height="11" RadiusX="2" RadiusY="2">
-        <Rectangle.Style>
-          <Style TargetType="Rectangle">
-            <Setter Property="Stroke" Value="{StaticResource RedMark}" />
-            <Setter Property="Fill" Value="{StaticResource RedBehind}" />
-            <Style.Triggers>
-              <DataTrigger Binding="{Binding IsSoftware}" Value="True">
-                <Setter Property="Stroke" Value="{StaticResource BlueMark}" />
-                <Setter Property="Fill" Value="{StaticResource BlueBehind}" />
-              </DataTrigger>
-            </Style.Triggers>
-          </Style>
-        </Rectangle.Style>
-      </Rectangle>
-      <TextBlock Text="{x:Static app:Strings.WhileOpen}" FontSize="13" Margin="7,0,20,0" />
-     </StackPanel>
-     <StackPanel Orientation="Horizontal" Visibility="{Binding HasLegend, Converter={StaticResource ShowIf}}">
-      <Rectangle Width="11" Height="11" RadiusX="2" RadiusY="2" Fill="{StaticResource RedMark}" />
-      <TextBlock Text="{x:Static app:Strings.Games}" FontSize="13" Margin="7,0,20,0" />
-      <Rectangle Width="11" Height="11" RadiusX="2" RadiusY="2" Fill="{StaticResource BlueMark}" />
-      <TextBlock Text="{x:Static app:Strings.Software}" FontSize="13" Margin="7,0,20,0" />
-     </StackPanel>
-     <StackPanel Orientation="Horizontal" Visibility="{Binding HasAdded, Converter={StaticResource ShowIf}}">
-      <Border Style="{StaticResource AddedMark}" />
-      <TextBlock Text="{x:Static app:Strings.AddedTile}" FontSize="13" Margin="7,0,0,0" />
-     </StackPanel>
-    </StackPanel>
+    <DockPanel>
+      <ContentPresenter DockPanel.Dock="Right" Content="{Binding Corner, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+      <pages:ChartLegend Margin="0,12,0,8" VerticalAlignment="Center" HorizontalAlignment="Left" />
+    </DockPanel>
     <c:BarChart Bars="{Binding Bars}" Height="248" Margin="0,4,0,0" />
   </StackPanel>
 </UserControl>

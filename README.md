@@ -7,6 +7,10 @@ This app is AI made, human tested. This is why all the code is shared and I enco
 
 ![The home page: the app in front now, the screen time for the month and a chart by day](docs/images/home.png)
 
+Tick **Essential mode** next to the chart to keep only what matters: the app you are using, your screen time today and the chart. The numbers grow with the window, so you can leave it open on another screen.
+
+![Essential mode: the app in front with its running time, the screen time today and the chart](docs/images/essential.png)
+
 ## Download
 
 **[Download RedTime for Windows](https://github.com/ouicmoijim/RedTime/releases/latest/download/RedTimeApp-win-Setup.exe)** (about 78 MB)
@@ -37,6 +41,9 @@ Download RedTime only from this page. The installer is built by GitHub from the 
 - **Your real screen time.** The home page adds up the time each app spent in front of you, so apps open at the same time are never counted twice.
 - **Two times for every app.** Open an app's page to see how long it was in front, and how long it was simply open.
 - **Statistics.** By day, week, month, year, all time, or any date range, with a chart, a ranking and a comparison with the previous period. You choose the first day of the week.
+- **Essential mode.** One app, one clock, today's screen time and the chart. When nothing is in front, you see the last app you used. RedTime remembers your choice.
+- **Room for your numbers.** The menu stays out of sight. Move the mouse to the left edge, or use the button at the top left, and it slides in.
+- **Starts with Windows, if you want.** Quietly in the background, or with its window open.
 - **Groups.** Sort your apps into groups such as Photography, Gaming or School, and see how much time goes to each one. An app can be in several groups.
 - **A page for each app.** Its two times, its sessions and its own settings. Rename it, change its picture, or merge it with another one.
 - **Your day at a glance.** The History page draws each day from midnight to midnight, with the app in front of you at every moment. You can see when you worked, when you played and when you took a break.

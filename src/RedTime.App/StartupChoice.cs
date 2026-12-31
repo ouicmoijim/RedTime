@@ -20,21 +20,30 @@ public sealed class StartupChoice(AppServices services) : ObservableModel
     public bool IsEnabled
     {
         get => IsAvailable && _entry.IsEnabled;
-        set
-        {
-            try
-            {
-                _entry.Set(value);
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException or SecurityException)
-            {
-                services.Corrections.Tell(Strings.StartupNotChanged);
-            }
+        set => Change(value, opensWindow: false);
+    }
 
-            NotifyAll();
-        }
+    /// <summary>Montrer aussi la fenêtre. Sans effet si RedTime ne démarre pas avec Windows.</summary>
+    public bool OpensWindow
+    {
+        get => IsAvailable && _entry.OpensWindow;
+        set => Change(enabled: true, value);
     }
 
     /// <summary>L'utilisateur a pu le changer dans les paramètres de Windows.</summary>
     public void Refresh() => NotifyAll();
+
+    private void Change(bool enabled, bool opensWindow)
+    {
+        try
+        {
+            _entry.Set(enabled, opensWindow);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or SecurityException)
+        {
+            services.Corrections.Tell(Strings.StartupNotChanged);
+        }
+
+        NotifyAll();
+    }
 }

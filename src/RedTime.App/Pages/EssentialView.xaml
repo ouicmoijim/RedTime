@@ -1,0 +1,68 @@
+<UserControl x:Class="RedTime.App.Pages.EssentialView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="clr-namespace:RedTime.App"
+             xmlns:c="clr-namespace:RedTime.App.Controls"
+             xmlns:pages="clr-namespace:RedTime.App.Pages"
+             Focusable="False">
+  <!-- Centré dans la fenêtre : la marge de droite comprend celle que le bouton du menu prend à gauche. -->
+  <Grid Margin="40,28,76,26" MaxWidth="1500">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition />
+    </Grid.RowDefinitions>
+
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+
+      <!-- L'app active, sinon la dernière : son compteur est alors plus pâle. -->
+      <Button Click="OnOpenLast" Style="{StaticResource RowButton}" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-10,0,24,0"
+              AutomationProperties.Name="{Binding Last.Spoken}" ToolTip="{Binding Last.Details}" DataContext="{Binding}"
+              Visibility="{Binding Last, Converter={StaticResource ShowIfAny}}">
+        <DockPanel DataContext="{Binding Last}">
+          <c:AppIcon x:Name="Picture" Image="{Binding Image}" AppName="{Binding Name}" IsSoftware="{Binding IsSoftware}" Margin="0,0,16,0" />
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock x:Name="AppName" Text="{Binding Name}" Style="{StaticResource SectionTitle}" TextTrimming="CharacterEllipsis" Margin="0,0,0,6" />
+            <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource NowState}" HorizontalAlignment="Left" />
+          </StackPanel>
+        </DockPanel>
+      </Button>
+      <TextBlock x:Name="Stopwatch" Grid.Row="1" Text="{Binding Last.Stopwatch}" FontFamily="{StaticResource TitleFont}" FontWeight="SemiBold"
+                 Typography.NumeralAlignment="Tabular" LineStackingStrategy="BlockLineHeight">
+        <TextBlock.Style>
+          <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource TextSoft}" />
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding Last.IsInFront}" Value="True">
+                <Setter Property="Foreground" Value="{StaticResource Text}" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </TextBlock.Style>
+      </TextBlock>
+
+      <TextBlock Grid.Column="1" Text="{x:Static app:Strings.ScreenTimeToday}" Style="{StaticResource Soft}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,0,10" />
+      <c:RollingTime x:Name="DayTotal" Grid.Row="1" Grid.Column="1" Time="{Binding Today}" FontFamily="{StaticResource TitleFont}" FontWeight="SemiBold"
+                     LineStackingStrategy="BlockLineHeight" HorizontalAlignment="Right" />
+    </Grid>
+
+    <DockPanel Grid.Row="1" Margin="0,18,0,8">
+      <CheckBox x:Name="EssentialBox" DockPanel.Dock="Right" Style="{StaticResource Check}" IsChecked="{Binding IsEssential}" VerticalAlignment="Center" Margin="10,0,0,0"
+                Content="{x:Static app:Strings.Essential}" ToolTip="{x:Static app:Strings.EssentialTip}" />
+      <WrapPanel VerticalAlignment="Center">
+        <TextBlock Text="{Binding Stats.Period.Title}" Style="{StaticResource SectionTitle}" Margin="0,0,24,0" />
+        <pages:ChartLegend DataContext="{Binding Stats}" VerticalAlignment="Center" />
+      </WrapPanel>
+    </DockPanel>
+
+    <c:BarChart Grid.Row="2" Bars="{Binding Stats.Bars}" />
+  </Grid>
+</UserControl>

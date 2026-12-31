@@ -42,6 +42,11 @@ public sealed class AppIcon : FrameworkElement
     protected override void OnRender(DrawingContext drawingContext)
     {
         var side = Math.Min(ActualWidth, ActualHeight);
+        if (side <= 0)
+        {
+            return;
+        }
+
         var area = new Rect((ActualWidth - side) / 2, (ActualHeight - side) / 2, side, side);
         if (Image is { } image)
         {

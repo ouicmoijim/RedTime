@@ -10,13 +10,17 @@
         FontFamily="{StaticResource TextFont}" FontSize="15"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
   <Grid>
-    <Grid.ColumnDefinitions>
-      <ColumnDefinition Width="212" />
-      <ColumnDefinition />
-    </Grid.ColumnDefinitions>
+    <!-- Le bouton et le menu sont devant la page, mais aussi avant elle avec la touche Tab. -->
+    <Button x:Name="MenuButton" Panel.ZIndex="2" ToolTipService.Placement="Right" Click="OnMenu" Style="{StaticResource IconButton}" Width="42" Margin="12,12,0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
+      <Grid Width="42" Height="38">
+        <TextBlock Style="{StaticResource Icon}" Text="&#xE700;" HorizontalAlignment="Center" />
+        <!-- Le menu rangé cache l'état du suivi : une pause oubliée doit quand même se voir. -->
+        <Ellipse x:Name="MenuAlert" Width="9" Height="9" Fill="{StaticResource RedMark}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,7,6,0" Visibility="Collapsed" />
+      </Grid>
+    </Button>
 
-    <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
-      <DockPanel Margin="12,18,12,16">
+    <c:Drawer x:Name="Menu" Panel.ZIndex="1" Opener="{Binding ElementName=MenuButton}" Width="212" Background="{StaticResource Surface}" BorderBrush="{StaticResource Red}" BorderThickness="0,0,1,0">
+      <DockPanel Margin="12,64,12,16">
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
           <Button x:Name="PowerButton" Click="OnPower" Width="42" Padding="0" ToolTip="{x:Static app:Strings.PowerLabel}"
                   AutomationProperties.Name="{x:Static app:Strings.PowerLabel}">
@@ -39,7 +43,9 @@
             </Border>
           </Popup>
         </StackPanel>
-        <ListBox x:Name="Nav" Style="{StaticResource Nav}" SelectionChanged="OnNavigate" PreviewMouseLeftButtonUp="OnNavigateAgain" PreviewKeyDown="OnNavKey"
+        <!-- Défile seulement dans la plus petite fenêtre. Les marges laissent voir le contour du choix. -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="-4,-4,-4,8">
+         <ListBox x:Name="Nav" Margin="4" Style="{StaticResource Nav}" SelectionChanged="OnNavigate" PreviewMouseLeftButtonUp="OnNavigateAgain" PreviewKeyDown="OnNavKey"
                  AutomationProperties.Name="{x:Static app:Strings.NavLabel}">
           <ListBox.ItemTemplate>
             <DataTemplate>
@@ -49,12 +55,13 @@
               </DockPanel>
             </DataTemplate>
           </ListBox.ItemTemplate>
-        </ListBox>
+         </ListBox>
+        </ScrollViewer>
       </DockPanel>
-    </Border>
+    </c:Drawer>
 
-    <DockPanel Grid.Column="1">
-      <Border x:Name="Corrections" DockPanel.Dock="Bottom" c:Motion.Rises="True" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="28,9,16,9"
+    <DockPanel>
+      <Border x:Name="Corrections" DockPanel.Dock="Bottom" c:Motion.Rises="True" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="76,9,16,9"
               Visibility="{Binding HasMessage, Converter={StaticResource ShowIf}}">
         <DockPanel>
           <Button DockPanel.Dock="Right" Click="OnDismiss" Style="{StaticResource IconButton}" Content="&#xE711;" ToolTip="{x:Static app:Strings.Close}" AutomationProperties.Name="{x:Static app:Strings.Close}" />
@@ -63,7 +70,8 @@
           <TextBlock Text="{Binding Message}" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
         </DockPanel>
       </Border>
-      <c:PageStage x:Name="Stage">
+      <!-- La marge laisse la place du bouton du menu : il ne cache jamais rien. -->
+      <c:PageStage x:Name="Stage" Margin="36,0,0,0">
         <!-- Un fond plein garde le texte net pendant que la page se déplace. -->
         <DockPanel Background="{StaticResource Black}">
           <Button x:Name="BackButton" DockPanel.Dock="Top" Click="OnBack" AutomationProperties.Name="{x:Static app:Strings.Back}" Style="{StaticResource QuietButton}" HorizontalAlignment="Left" Margin="24,16,0,0" Visibility="Collapsed">

@@ -5,6 +5,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Threading;
 using RedTime.App.Controls;
 using RedTime.App.Pages;
 using RedTime.Platform;
@@ -179,6 +180,10 @@ public partial class MainWindow : Window, INavigator
         AgentDot.Fill = (Brush)FindResource(paused ? "RedMark" : running ? "Green" : "TextSoft");
         Motion.SetBreathes(AgentDot, running && !paused);
         AgentState.Text = paused ? Strings.AgentPaused : running ? Strings.AgentRunning : Strings.AgentStopped;
+        var counts = running && !paused;
+        MenuAlert.Visibility = counts ? Visibility.Collapsed : Visibility.Visible;
+        MenuButton.ToolTip = counts ? Strings.Menu : Format.Text(Strings.MenuWithState, AgentState.Text);
+        AutomationProperties.SetName(MenuButton, (string)MenuButton.ToolTip);
         PauseChoice.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
         PauseChoice.Content = paused ? Strings.PauseEnd : Strings.PauseStart;
         PauseChoice.Tag = paused ? Strings.PauseEndText : Strings.PauseStartText;
@@ -192,6 +197,13 @@ public partial class MainWindow : Window, INavigator
         if (_details.Count > 0 && (e.Key == Key.BrowserBack || (e.SystemKey == Key.Left && Keyboard.Modifiers == ModifierKeys.Alt)))
         {
             GoBack();
+            e.Handled = true;
+        }
+
+        // Le menu du bouton d'alimentation se ferme d'abord, de son côté.
+        if (e.Key == Key.Escape && Menu.IsOpen && !PowerMenu.IsOpen)
+        {
+            Menu.Close();
             e.Handled = true;
         }
 
@@ -225,8 +237,40 @@ public partial class MainWindow : Window, INavigator
 
         // WPF annonce aussi un mouvement quand la page change sous une souris immobile.
         var at = e.GetPosition(this);
-        _isPointing |= at != _pointer;
-        _pointer = at;
+        if (at != _pointer)
+        {
+            _isPointing = true;
+            _pointer = at;
+            Menu.OnPointer(at);
+        }
+    }
+
+    protected override void OnMouseLeave(MouseEventArgs e)
+    {
+        base.OnMouseLeave(e);
+        Menu.OnPointer(null);
+    }
+
+    protected override void OnPreviewMouseDown(MouseButtonEventArgs e)
+    {
+        base.OnPreviewMouseDown(e);
+
+        // Un clic à côté range le menu, sans être perdu pour la page.
+        if (Menu.IsOpen && !Menu.IsHeld && !Menu.IsMouseOver && !MenuButton.IsMouseOver)
+        {
+            Menu.Close();
+        }
+    }
+
+    protected override void OnGotKeyboardFocus(KeyboardFocusChangedEventArgs e)
+    {
+        base.OnGotKeyboardFocus(e);
+
+        // La touche Tab est passée du menu à la page.
+        if (Menu.IsPinned && !Menu.IsHeld && !Menu.IsKeyboardFocusWithin && !MenuButton.IsKeyboardFocused && e.NewFocus != this)
+        {
+            Menu.Close();
+        }
     }
 
     protected override void OnMouseDown(MouseButtonEventArgs e)
@@ -295,20 +339,29 @@ public partial class MainWindow : Window, INavigator
         // La fiche d'une app disparue est déjà revenue en arrière.
         if (page == Current)
         {
-            Stage.Show(
-                () =>
-                {
-                    Host.Content = page.View;
-                    BackButton.Visibility = _details.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-                },
-                move);
+            Put(page, move);
         }
     }
+
+    private void Put(Page page, PageMove move) => Stage.Show(
+        () =>
+        {
+            Host.Content = page.View;
+            BackButton.Visibility = _details.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        },
+        move);
 
     private void RefreshPages()
     {
         _services.Icons.Refresh();
-        Current.Refresh();
+        var page = Current;
+        page.Refresh();
+
+        // L'accueil vient d'entrer en mode essentiel, ou d'en sortir.
+        if (page == Current && Host.Content != page.View)
+        {
+            Put(page, PageMove.Up);
+        }
     }
 
     private void CloseDetails()
@@ -330,23 +383,38 @@ public partial class MainWindow : Window, INavigator
         ShowCurrent();
     }
 
-    // La page du menu est déjà choisie, mais une fiche est ouverte par-dessus.
-    private void OnNavigateAgain(object sender, MouseButtonEventArgs e)
+    private void OnNavigateAgain(object sender, MouseButtonEventArgs e) => FinishNavigating();
+
+    private void OnNavKey(object sender, KeyEventArgs e)
     {
+        // Les flèches montrent déjà chaque page derrière le menu : il ne se range qu'une fois le choix confirmé.
+        if (e.Key is Key.Enter or Key.Space)
+        {
+            FinishNavigating();
+            e.Handled = true;
+        }
+    }
+
+    private void FinishNavigating()
+    {
+        // La page du menu était déjà choisie, mais une fiche est ouverte par-dessus.
         if (_details.Count > 0)
         {
             CloseDetails();
             ShowCurrent();
         }
+
+        Menu.Close();
     }
 
-    private void OnNavKey(object sender, KeyEventArgs e)
+    private void OnMenu(object sender, RoutedEventArgs e)
     {
-        if (e.Key is Key.Enter or Key.Space && _details.Count > 0)
+        Menu.Toggle();
+        if (Menu.IsPinned)
         {
-            CloseDetails();
-            ShowCurrent();
-            e.Handled = true;
+            // Une fois le menu mis en place : ses lignes n'existent pas avant sa première ouverture.
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+                (Nav.ItemContainerGenerator.ContainerFromItem(Nav.SelectedItem) as ListBoxItem)?.Focus());
         }
     }
 
@@ -375,10 +443,16 @@ public partial class MainWindow : Window, INavigator
     {
         // Cliquer de nouveau sur le bouton ferme le menu, au lieu de le fermer puis de le rouvrir.
         PowerButton.IsHitTestVisible = false;
+        Menu.IsHeld = true;
         BackgroundChoice.Focus();
     }
 
-    private void OnPowerMenuClosed(object? sender, EventArgs e) => PowerButton.IsHitTestVisible = true;
+    private void OnPowerMenuClosed(object? sender, EventArgs e)
+    {
+        PowerButton.IsHitTestVisible = true;
+        Menu.IsHeld = false;
+        Menu.OnPointer(IsMouseOver ? Mouse.GetPosition(this) : null);
+    }
 
     private void OnPowerMenuKey(object sender, KeyEventArgs e)
     {

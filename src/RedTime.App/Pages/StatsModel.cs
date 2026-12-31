@@ -22,6 +22,9 @@ public sealed class StatsModel(AppServices services) : ObservableModel
     /// <summary>La fiche d'une app montre aussi le temps où elle est simplement ouverte.</summary>
     public bool ShowsBoth { get; init; }
 
+    /// <summary>Un clic sur une barre ouvre sa période.</summary>
+    public bool OpensBars { get; set; } = true;
+
     /// <summary>Temps au premier plan.</summary>
     public StatsResult? Result { get; private set; }
 
@@ -164,6 +167,6 @@ public sealed class StatsModel(AppServices services) : ObservableModel
             BucketUnit.Year => PeriodKind.Year,
             _ => null,
         };
-        return kind is { } k ? () => Period.Open(k, DateOnly.FromDateTime(bucket.Start)) : null;
+        return OpensBars && kind is { } k ? () => Period.Open(k, DateOnly.FromDateTime(bucket.Start)) : null;
     }
 }

@@ -2,7 +2,7 @@
 
 Application Windows qui mesure le temps passé sur les jeux **et** les logiciels, y compris ce que Steam ne voit pas : jeux lancés dans un émulateur, Lightroom, Affinity, etc. Elle tourne en arrière-plan et s'ouvre pour montrer des statistiques.
 
-**État : version 1.0.0 pour Windows, première version publique. L'utilisateur considère l'app comme finie; la suite arrive par mises à jour.** Il a confirmé par de vrais essais les émulateurs, l'import Steam, la veille, le verrouillage et la mémoire sur 24 heures. Restent à voir : l'installation sur un compte Windows neuf, une première mise à jour depuis GitHub et la reprise après un redémarrage ([docs/essais.md](docs/essais.md)). La version Linux avance à part, dans la branche `linux`. Tout ce qui a une fenêtre compte d'office : jeux, logiciels, boutiques, dossiers. « Ignorer » enlève une app. RedTime connaît par leur nom une trentaine d'émulateurs, les jeux des principales boutiques et plus de cent logiciels. Le plan de réalisation est dans [docs/PLAN.md](docs/PLAN.md). Mettre cette ligne à jour à la fin de chaque phase.
+**État : version 1.1.0 pour Windows (menu qui se range, mode essentiel, ouverture de la fenêtre avec Windows). L'utilisateur considère l'app comme finie depuis la 1.0.0, première version publique; la suite arrive par mises à jour.** Il a confirmé par de vrais essais les émulateurs, l'import Steam, la veille, le verrouillage et la mémoire sur 24 heures. Restent à voir : l'installation sur un compte Windows neuf, une première mise à jour depuis GitHub et la reprise après un redémarrage ([docs/essais.md](docs/essais.md)). La version Linux avance à part, dans la branche `linux`. Tout ce qui a une fenêtre compte d'office : jeux, logiciels, boutiques, dossiers. « Ignorer » enlève une app. RedTime connaît par leur nom une trentaine d'émulateurs, les jeux des principales boutiques et plus de cent logiciels. Le plan de réalisation est dans [docs/PLAN.md](docs/PLAN.md). Mettre cette ligne à jour à la fin de chaque phase.
 
 ## Pourquoi ce projet existe
 
@@ -29,6 +29,8 @@ Le projet est né d'un besoin personnel, mais il est public : il doit servir à 
 | **Temps au premier plan** | La fenêtre est devant (`Active` dans le code). Pour un logiciel, il faut aussi un geste récent au clavier ou à la souris, ou une vidéo en cours. |
 | **Temps d'écran** | La somme des temps au premier plan de toutes les apps. C'est le total de l'accueil. |
 | **Frise** | La bande de 0 h à 24 h du journal : l'app au premier plan à chaque moment (`DayTimeline`). |
+| **Mode essentiel** | L'accueil réduit à l'app active (sinon la dernière), au temps d'écran du jour et au graphique. Une case près du graphique l'active, et le choix est gardé. |
+| **Tiroir** | Le menu de gauche, rangé hors de la fenêtre (`Drawer`). |
 | **Bilan** | La page d'une année, que l'utilisateur peut enregistrer en image. |
 | **Entrée manuelle** | Temps ajouté par l'utilisateur ou importé de Steam. Datée, étalée sur une période, ou non datée. |
 | **Ignorer** | Bouton sur chaque app, ou touche **L** (Loose) sur l'app pointée. Elle n'est plus comptée, mais son temps est gardé. La page « Ignorées » ou la touche **K** (Keep) la ramène. |
@@ -53,6 +55,7 @@ Ces règles définissent le produit. Ne pas les changer sans l'accord de l'utili
 - **Un import Steam se remplace, il ne s'additionne pas.** Réimporter ne doit jamais doubler les heures.
 - **Une app ignorée n'est ni comptée ni enregistrée** tant qu'elle l'est. Son temps d'avant revient avec elle.
 - **La frise donne chaque tranche de 5 minutes à l'app la plus utilisée.** Son infobulle dit combien de temps les autres y ont pris, pour que rien ne disparaisse. Une pause de moins de 5 minutes ne s'y voit pas. Le temps ajouté à la main y paraît rayé s'il a une heure de début, sans jamais cacher ce que RedTime a mesuré.
+- **Le mode essentiel suit les mêmes règles que l'accueil.** Le compteur est le temps au premier plan de la session en cours, le total est celui de la journée. Les filtres sont ignorés, puisqu'on ne les y voit pas.
 - **Une pause demandée arrête tout** jusqu'à la reprise, ou jusqu'au prochain démarrage de RedTime : une pause oubliée ferait perdre des jours.
 - **Une session coupée par un plantage** se termine au dernier battement enregistré, jamais à l'heure du redémarrage.
 
@@ -92,7 +95,7 @@ Limites à respecter, à remesurer à la fin de chaque étape : **agent sous 5 M
 - **Attendre plutôt que vérifier en boucle.** Préférer un événement Windows à une minuterie. Une minuterie doit être tolérante (`SetCoalescableTimer`) et s'arrêter quand elle ne sert à rien.
 - **Pas de nouvelle dépendance** sans mesurer son coût. Dans `Core` et `Platform`, rien qui exige la réflexion : l'agent est compilé en natif.
 - **Fenêtre : dessin par le processeur** (`SoftwareOnly`), pour laisser la carte graphique au jeu. Pas d'ombre floue ni de fenêtre transparente. Pinceaux figés, listes virtualisées.
-- **Animations : toutes passent par `Motion`**, dans la fenêtre seulement. Les permanentes ne changent que l'opacité ou un angle, à 15 ou 30 images par seconde, et s'arrêtent dès qu'une autre fenêtre est devant. Pendant un changement de page, l'ancienne n'est plus qu'une image et la nouvelle est mise en cache (`PageStage`). Fenêtre au repos : 1,3 % d'un seul cœur, mesuré le 2026-12-29.
+- **Animations : toutes passent par `Motion`**, dans la fenêtre seulement. Les permanentes ne changent que l'opacité ou un angle, à 15 ou 30 images par seconde, et s'arrêtent dès qu'une autre fenêtre est devant. Pendant un changement de page, l'ancienne n'est plus qu'une image et la nouvelle est mise en cache (`PageStage`). Fenêtre au repos : 1,3 % d'un seul cœur, mesuré le 2026-12-29. En mode essentiel, une app au premier plan : 1,5 %, mesuré le 2026-12-31. Ce mode reste ouvert toute la journée : entre deux relevés, son compteur avance sans relire la base.
 
 ## Palette
 
@@ -131,6 +134,7 @@ Dépendances permises : `Agent → Platform → Core` et `App → Platform → C
 - Lancer `RedTime.exe` une seconde fois ramène la fenêtre du premier.
 - Fermer la fenêtre ne quitte pas RedTime. « Éteindre », dans le menu de l'icône ou sous le bouton d'alimentation de la fenêtre, arrête les deux programmes.
 - La fenêtre lancée seule démarre l'agent.
+- Le démarrage avec Windows tient dans une seule entrée du registre : `RedTime.exe --background` pour l'icône seule, `RedTime.exe` pour ouvrir aussi la fenêtre. Il n'y a pas d'autre réglage à tenir d'accord avec elle (`StartupEntry`).
 - Une mise à jour se fait depuis les réglages : la fenêtre télécharge, arrête l'agent, attend qu'il ait tout enregistré, puis laisse Velopack remplacer les fichiers et relancer RedTime.
 - L'installateur lance `RedTime.exe` avec `--veloapp-…`. L'agent y répond lui-même (`Installation.cs`), sans charger Velopack. À la désinstallation, une copie de l'agent dans `%TEMP%` demande s'il faut garder les données (`--farewell`).
 - Une restauration se fait quand plus rien n'a la base ouverte : la fenêtre note la copie choisie, l'agent ferme tout, remplace la base, puis repart (`InstanceCommand.Restore`).
@@ -150,6 +154,8 @@ Vérifiés sur la machine cible le 2026-12-28, sauf mention contraire.
   `Fritchii | v5.7 | Clang 22.1.8 | <Nom du jeu> (64-bit) | Nvidia`
 - **Le titre de Fritchii suit le même format que celui de yuzu.** Il est fait de morceaux séparés par `|`, dont le nombre change avec les versions : chercher `Jeu (64-bit)`, jamais une position.
 - **Une propriété animée doit avoir sa valeur finale comme valeur de base.** Hors de l'écran (image du bilan) ou sans animations, le contrôle se dessine alors tout de suite à sa place. Un graphique ne remonte de zéro que si la page s'ouvre ou si la période change, jamais à une simple mise à jour.
+- **Une vue qui calcule ses tailles le fait dans `MeasureOverride`**, pas après l'affichage : sinon elle est dessinée une première fois sans taille, et `FormattedText` plante avec une police de 0.
+- **Un menu WPF qui s'ouvre prend la souris avant d'annoncer qu'il est ouvert.** La fenêtre croit que la souris est partie : tout ce qui se ferme à ce moment doit pouvoir annuler sa fermeture (`Drawer.IsHeld`).
 - **Windows peut avoir ses propres animations désactivées** (`ClientAreaAnimation`), comme sur la machine cible. RedTime ne suit pas ce réglage, sinon les animations demandées par l'utilisateur ne se verraient jamais chez lui. Elle a le sien, « Animations ».
 - **Un même émulateur peut être installé en plusieurs copies**, une par dossier de jeu. Le reconnaître par **nom d'exécutable**, jamais par chemin complet.
 - **Affinity est une app du Microsoft Store (MSIX).** Son chemin contient le numéro de version et change à chaque mise à jour. L'identifier par *package family name* : `Canva.Affinity_8a0j1tnjnt4a4`.

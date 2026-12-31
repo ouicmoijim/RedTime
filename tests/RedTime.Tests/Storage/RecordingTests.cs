@@ -94,6 +94,64 @@ public sealed class RecordingTests : IDisposable
     }
 
     [Fact]
+    public void L_app_active_est_celle_au_premier_plan_meme_si_une_autre_reste_ouverte()
+    {
+        var pc = new Simulation().Open(Simulation.Game).Run(600).Open(Simulation.Software).Run(100);
+        Save(pc);
+
+        var group = LastInFront(pc.Now + 5)!;
+
+        Assert.Equal((Simulation.Software.Id, true, 105), (group.App.Id, group.IsActive, group.ActiveWithin(s_day).TotalSeconds));
+    }
+
+    [Fact]
+    public void L_app_qui_vient_d_arriver_passe_avant_celle_qu_elle_remplace()
+    {
+        var pc = new Simulation().Open(Simulation.Software).Run(100).Open(Simulation.Game);
+        Save(pc);
+
+        // À la seconde même du changement, les deux ont été vues « maintenant ».
+        Assert.Equal(Simulation.Game.Id, LastInFront(pc.Now)!.App.Id);
+    }
+
+    [Fact]
+    public void Sans_app_au_premier_plan_la_derniere_qui_l_a_ete_reste_avec_son_temps()
+    {
+        // Le jeu est ouvert plus tard, mais il n'est jamais passé devant.
+        var pc = new Simulation().Open(Simulation.Software).Run(100).Focus(null).Open(Simulation.Game, foreground: false).Run(300);
+        Save(pc);
+
+        var group = LastInFront(pc.Now)!;
+
+        Assert.Equal((Simulation.Software.Id, true, false), (group.App.Id, group.IsOpen, group.IsActive));
+        Assert.Equal((100, s_start.AddSeconds(100)), (group.ActiveWithin(s_day).TotalSeconds, group.LastInFront(s_start.AddSeconds(pc.Now))));
+    }
+
+    [Fact]
+    public void La_derniere_app_active_se_retrouve_fermee_et_des_jours_plus_tard()
+    {
+        Save(new Simulation().Open(Simulation.Game).Run(600).Close(Simulation.Game).Focus(Simulation.Software).Run(5).Stop());
+
+        var group = LastInFront(TimeSpan.FromDays(9).TotalSeconds)!;
+
+        Assert.Equal((Simulation.Game.Id, false, false, 600), (group.App.Id, group.IsOpen, group.IsActive, group.ActiveWithin(s_day).TotalSeconds));
+    }
+
+    [Fact]
+    public void Une_app_ignoree_ou_un_agent_arrete_ne_laisse_pas_d_app_active()
+    {
+        Assert.Null(LastInFront(0));
+        var pc = new Simulation().Open(Simulation.Game).Run(100).Open(Simulation.Software).Run(100);
+        Save(pc);
+
+        Assert.False(LastInFront(pc.Now + 3600)!.IsActive);
+        Database.Execute(_db, $"UPDATE apps SET status = 'ignored' WHERE id = {Simulation.Software.Id}");
+        Assert.Equal(Simulation.Game.Id, LastInFront(pc.Now)!.App.Id);
+        Database.Execute(_db, "UPDATE apps SET status = 'ignored'");
+        Assert.Null(LastInFront(pc.Now));
+    }
+
+    [Fact]
     public void Une_base_occupee_ne_fait_perdre_aucun_evenement()
     {
         _db.DefaultTimeout = 1;
@@ -318,6 +376,8 @@ public sealed class RecordingTests : IDisposable
     }
 
     private IReadOnlyList<SessionRecord> Load(double now) => new SessionReader(_db).Load(s_day, s_start.AddSeconds(now));
+
+    private SessionGroup? LastInFront(double now) => new SessionReader(_db).LastInFront(s_start.AddSeconds(now), TimeZoneInfo.Utc);
 
     private object? Scalar(string sql)
     {

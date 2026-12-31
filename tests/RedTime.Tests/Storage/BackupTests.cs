@@ -209,6 +209,21 @@ public sealed class BackupTests : IDisposable
             entry.Set(false);
             Assert.False(entry.IsEnabled);
 
+            // Avec la fenêtre : la même commande, sans « --background ».
+            entry.Set(true, opensWindow: true);
+            Assert.Equal((true, true), (entry.IsEnabled, entry.OpensWindow));
+            Assert.False(new StartupEntry(@"D:\Autre\RedTime.exe", root).OpensWindow);
+            using (var run = Registry.CurrentUser.OpenSubKey($@"{root}\Run")!)
+            {
+                Assert.Equal("\"C:\\Mes jeux\\RedTime.exe\"", run.GetValue("RedTime"));
+            }
+
+            entry.Forget();
+            Assert.Equal((false, false), (entry.IsEnabled, entry.OpensWindow));
+            entry.Set(true, opensWindow: true);
+            entry.Set(true);
+            Assert.Equal((true, false), (entry.IsEnabled, entry.OpensWindow));
+
             // Désinstaller une copie ne touche pas au démarrage d'une autre.
             entry.Set(true);
             new StartupEntry(@"D:\Autre\RedTime.exe", root).Forget();
@@ -221,6 +236,19 @@ public sealed class BackupTests : IDisposable
         {
             Registry.CurrentUser.DeleteSubKeyTree(root, throwOnMissingSubKey: false);
         }
+    }
+
+    [Fact]
+    public void Le_mode_essentiel_se_retrouve_a_la_prochaine_ouverture()
+    {
+        using var db = Database.Open(Db);
+        Assert.False(new SettingsStore(db).IsEssential());
+
+        new SettingsStore(db).SetEssential(true);
+        Assert.True(new SettingsStore(db).IsEssential());
+
+        new SettingsStore(db).SetEssential(false);
+        Assert.False(new SettingsStore(db).IsEssential());
     }
 
     [Fact]

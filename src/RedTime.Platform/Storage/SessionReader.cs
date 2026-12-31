@@ -55,6 +55,45 @@ public sealed class SessionReader(SqliteConnection connection)
     }
 
     /// <summary>
+    /// La session de l'app au premier plan, ou, s'il n'y en a pas, de la dernière qui l'a été. <c>null</c> si aucune
+    /// app suivie ne l'a jamais été.
+    /// </summary>
+    public SessionGroup? LastInFront(DateTimeOffset now, TimeZoneInfo zone)
+    {
+        long appId;
+        DateTimeOffset last;
+        using (var command = connection.CreateCommand())
+        {
+            // À la même seconde, l'app qui vient d'arriver passe avant celle qu'elle remplace.
+            command.CommandText = """
+                SELECT s.app_id,
+                       CASE WHEN p.end_utc IS NOT NULL THEN p.end_utc
+                            WHEN $now - s.last_seen_utc < $stale THEN max($now, s.last_seen_utc)
+                            ELSE s.last_seen_utc END AS seen
+                FROM active_spans p
+                JOIN sessions s ON s.id = p.session_id
+                JOIN apps a ON a.id = s.app_id
+                WHERE a.status = 'tracked'
+                ORDER BY seen DESC, p.start_utc DESC
+                LIMIT 1
+                """;
+            command.Parameters.AddWithValue("$now", now.ToUnixTimeSeconds());
+            command.Parameters.AddWithValue("$stale", (long)StaleAfter.TotalSeconds);
+            using var reader = command.ExecuteReader();
+            if (!reader.Read())
+            {
+                return null;
+            }
+
+            (appId, last) = (reader.GetInt64(0), FromUnix(reader.GetInt64(1)));
+        }
+
+        // Toute la journée, pour réunir les sessions rapprochées comme partout ailleurs.
+        var day = Interval.ForDay(DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(last, zone).DateTime), zone);
+        return SessionGroup.From(Load(day, now, appId)).MaxBy(g => g.LastInFront(now));
+    }
+
+    /// <summary>
     /// Débuts des longues sessions terminées que l'utilisateur n'a pas encore vérifiées. À confirmer avec
     /// <see cref="SessionGroup.IsSuspicious"/> : la durée retenue ici est le temps ouvert.
     /// </summary>

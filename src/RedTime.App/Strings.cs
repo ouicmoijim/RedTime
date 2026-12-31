@@ -20,6 +20,8 @@ public static class Strings
     public static string NavIgnored => Pick("Ignorées", "Ignored");
     public static string NavSettings => Pick("Réglages", "Settings");
     public static string NavLabel => "Pages";
+    public static string Menu => "Menu";
+    public static string MenuWithState => "Menu ({0})";
     public static string Back => Pick("Retour", "Back");
     public static string AgentRunning => Pick("En arrière-plan", "In the background");
     public static string AgentStopped => Pick("Arrêté", "Stopped");
@@ -126,6 +128,12 @@ public static class Strings
     public static string KindFilter => Pick("Type", "Type");
     public static string CountingNote => Pick("C'est le temps passé avec chaque app au premier plan. Le temps où une app est simplement ouverte se trouve dans sa fiche.", "This is the time each app spent in front. The time an app was simply open is on its own page.");
 
+    // Mode essentiel
+    public static string Essential => Pick("Mode essentiel", "Essential mode");
+    public static string EssentialTip => Pick("Ne montrer que l'app active, ton temps d'écran d'aujourd'hui et le graphique.", "Show only the active app, your screen time today and the chart.");
+    public static string ScreenTimeToday => Pick("Temps d'écran aujourd'hui", "Screen time today");
+    public static string OpenBetween => Pick("ouvert de {0} à {1}", "open {0} to {1}");
+
     // Bibliothèque
     public static string LibraryEmptyTitle => Pick("Tes jeux et tes logiciels, au même endroit", "Your games and software in one place");
     public static string LibraryEmptyText => Pick("Chaque app utilisée aura sa fiche ici, avec son temps total et ses sessions.", "Every app you use gets its own page here, with its total time and sessions.");
@@ -193,7 +201,9 @@ public static class Strings
     // Démarrage, inactivité, sauvegardes et export
     public static string StartupTitle => Pick("Démarrage", "Startup");
     public static string StartupSwitch => Pick("Démarrer RedTime avec Windows", "Start RedTime with Windows");
-    public static string StartupHelp => Pick("Il se lance en arrière-plan, sans fenêtre, pour ne rien manquer.", "It starts in the background, with no window, so nothing is missed.");
+    public static string StartupHelp => Pick("Il se lance en arrière-plan, pour ne rien manquer.", "It starts in the background, so nothing is missed.");
+    public static string StartupWindow => Pick("Ouvrir aussi la fenêtre", "Open the window too");
+    public static string StartupWindowHelp => Pick("RedTime s'affiche dès l'ouverture de Windows, au lieu de rester caché près de l'horloge.", "RedTime shows up as soon as Windows opens, instead of staying hidden near the clock.");
     public static string StartupTrial => Pick("Indisponible ici : cette fenêtre se sert d'un dossier de données d'essai.", "Not available here: this window uses a trial data folder.");
     public static string StartupNotChanged => Pick("Windows a refusé ce changement.", "Windows refused this change.");
     public static string IdleTitle => Pick("Pause sans clavier ni souris", "Stop counting when idle");

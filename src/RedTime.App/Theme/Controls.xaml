@@ -89,6 +89,28 @@
     <Setter Property="Margin" Value="4,0" />
   </Style>
 
+  <!-- « Au premier plan » en vert, ou depuis quand l'app ne l'est plus. -->
+  <DataTemplate x:Key="NowState">
+    <Border>
+      <Border.Style>
+        <Style TargetType="Border" BasedOn="{StaticResource Tag}">
+          <Setter Property="Margin" Value="0" />
+          <Setter Property="Background" Value="{StaticResource Line}" />
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding IsInFront}" Value="True">
+              <Setter Property="Background" Value="{StaticResource Green}" />
+            </DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </Border.Style>
+      <StackPanel Orientation="Horizontal">
+        <Ellipse Width="7" Height="7" Fill="{StaticResource Text}" VerticalAlignment="Center" Margin="0,1,7,0" c:Motion.Breathes="True"
+                 Visibility="{Binding IsInFront, Converter={StaticResource ShowIf}}" />
+        <TextBlock Text="{Binding State}" FontSize="13" />
+      </StackPanel>
+    </Border>
+  </DataTemplate>
+
   <!-- Touche du clavier, dessinée sur le bouton qu'elle remplace. -->
   <Style x:Key="KeyCap" TargetType="Border">
     <Setter Property="BorderBrush" Value="{StaticResource Text}" />
@@ -347,7 +369,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="CheckBox">
-          <Grid Background="Transparent">
+          <Grid x:Name="Row" Background="Transparent">
             <Grid.ColumnDefinitions>
               <ColumnDefinition />
               <ColumnDefinition Width="Auto" />
@@ -364,6 +386,9 @@
               <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource RedMark}" />
               <Setter TargetName="Thumb" Property="Fill" Value="{StaticResource Text}" />
               <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="Row" Property="Opacity" Value="0.45" />
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>

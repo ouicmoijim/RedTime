@@ -48,6 +48,11 @@ public sealed record SessionGroup(TrackedApp App, IReadOnlyList<SessionRecord> S
 
     public string? HostName => Sessions[^1].HostName;
 
+    /// <summary>La dernière fois que l'app était au premier plan : maintenant, si elle y est encore.</summary>
+    public DateTimeOffset LastInFront(DateTimeOffset now) => IsActive
+        ? now
+        : Sessions.SelectMany(s => s.Active).Select(a => a.End).DefaultIfEmpty(DateTimeOffset.MinValue).Max();
+
     public TimeSpan OpenWithin(Interval range) => Sum(s => s.OpenWithin(range));
 
     public TimeSpan ActiveWithin(Interval range) => Sum(s => s.ActiveWithin(range));

@@ -31,6 +31,7 @@ public static class SettingKeys
     private const string LastUpdateCheck = "last_update_check_utc";
     private const string LanguageKey = "language";
     private const string Animations = "animations";
+    private const string Essential = "essential";
 
     /// <summary>Délai sans clavier ni souris après lequel un logiciel cesse de compter, ou <c>null</c> pour jamais.</summary>
     public static TimeSpan? GetIdleThreshold(this SettingsStore settings) =>
@@ -89,6 +90,11 @@ public static class SettingKeys
             AnimationLevel.None => "none",
             _ => "all",
         });
+
+    /// <summary>L'accueil ne montre que l'app active, le temps d'écran du jour et le graphique.</summary>
+    public static bool IsEssential(this SettingsStore settings) => settings.Get(Essential) == "1";
+
+    public static void SetEssential(this SettingsStore settings, bool value) => settings.Set(Essential, value ? "1" : "0");
 
     /// <summary>Chercher une nouvelle version à l'ouverture de la fenêtre. Faux tant que l'utilisateur ne l'a pas permis.</summary>
     public static bool GetChecksUpdates(this SettingsStore settings) => settings.Get(ChecksUpdates) == "1";

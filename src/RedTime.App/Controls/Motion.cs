@@ -99,6 +99,28 @@ public static class Motion
         element.BeginAnimation(progress, steps);
     }
 
+    /// <summary>Fait glisser de côté ce que <paramref name="shift"/> déplace, depuis l'endroit où il se trouve.</summary>
+    /// <param name="done">Appelé à l'arrivée.</param>
+    public static void Slide(TranslateTransform shift, double to, Action done)
+    {
+        var from = shift.X;
+        shift.X = to;
+        if (!IsOn || from == to)
+        {
+            shift.BeginAnimation(TranslateTransform.XProperty, null);
+            done();
+            return;
+        }
+
+        var slide = new DoubleAnimation(from, to, Glide)
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+            FillBehavior = FillBehavior.Stop,
+        };
+        slide.Completed += (_, _) => done();
+        shift.BeginAnimation(TranslateTransform.XProperty, slide);
+    }
+
     /// <summary>Part vite et se pose en douceur.</summary>
     public static double Ease(double progress)
     {

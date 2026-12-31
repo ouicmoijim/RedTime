@@ -20,7 +20,8 @@ public abstract class Page(AppServices services) : ObservableModel
     /// <summary>Caractère de Segoe Fluent Icons, pour une page du menu.</summary>
     public virtual string Icon => string.Empty;
 
-    public FrameworkElement View => _view ??= CreateView();
+    /// <summary>Une page peut en avoir plus d'un : la fenêtre montre toujours celui-ci après un changement.</summary>
+    public virtual FrameworkElement View => _view ??= CreateView();
 
     protected AppServices Services { get; } = services;
 

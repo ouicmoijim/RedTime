@@ -278,7 +278,7 @@ Les graphiques sont dessinés par un élément WPF maison (`OnRender`) : des bar
 
 | Page | Contenu |
 |---|---|
-| **Accueil** | App au premier plan et celles des 10 dernières minutes avec chrono, sélecteur de période, temps d'écran, comparaison, graphique empilé jeux et logiciels, classement par app ou par groupe |
+| **Accueil** | App au premier plan et celles des 10 dernières minutes avec chrono, sélecteur de période, temps d'écran, comparaison, graphique empilé jeux et logiciels, classement par app ou par groupe. En mode essentiel : l'app active, le temps d'écran du jour et le graphique |
 | **Bibliothèque** | Grille des apps avec icône et total, recherche, tri, filtre par type |
 | **Fiche d'une app** | Temps au premier plan et temps ouvert, graphique des deux, sessions, groupes, type, image, temps ajouté, renommer, fusionner, effacer |
 | **Groupes** | Récapitulatif de chaque groupe pour la période, suggestions prêtes à créer. La fiche d'un groupe a ses statistiques et la liste de ses apps |
@@ -286,6 +286,10 @@ Les graphiques sont dessinés par un élément WPF maison (`OnRender`) : des bar
 | **Bilan** | Une année : temps d'écran, mois par mois, mois le plus chargé, plus longue session, plus longue série de jours, cinq apps les plus utilisées. S'enregistre en image PNG de 1200 sur 1500 points |
 | **Ignorées** | Apps qui ne comptent plus, avec leur temps gardé et « Compter de nouveau » |
 | **Réglages** | Pause sans clavier ni souris, démarrage, émulateurs, import Steam, raccourcis, langue, premier jour de la semaine, sauvegardes, export, mises à jour |
+
+**Menu.** Rangé hors de la fenêtre pour laisser toute la place à la page. Il glisse par-dessus elle, sans la déplacer, quand la souris s'attarde à moins de 60 points du bord gauche, et repart quand elle s'éloigne. Le bouton à trois barres, en haut à gauche, l'ouvre pour de bon : il se range alors avec le même bouton, Échap, un clic à côté ou le choix d'une page. Un point rouge sur ce bouton dit que rien ne compte (pause ou agent arrêté), puisque l'état du suivi est dans le menu.
+
+**Mode essentiel.** Une case à côté du graphique, la même sur les deux écrans. À gauche, une seule app : celle au premier plan, avec le temps de sa session qui avance, sinon la dernière active, avec un compteur plus pâle et depuis quand. À droite, le temps d'écran du jour. Dessous, le graphique de la période choisie avant de cocher la case, sur toute la place qui reste. Rien ne défile, et les chiffres grandissent avec la fenêtre. Les filtres sont ignorés et les barres ne se cliquent pas : il n'y aurait rien à l'écran pour revenir en arrière.
 
 **Frise.** Dessinée depuis les plages au premier plan, enregistrées depuis la première version : les journées passées s'affichent aussi, sans rien changer à la base. Deux couleurs seulement, jeux et logiciels; l'icône de l'app est dans le bloc dès qu'il a la place, et son nom s'il tient en entier. Le calcul est dans `DayTimeline`, le dessin dans `DayStrip`.
 
@@ -307,7 +311,7 @@ Velopack fabrique l'installateur et les mises à jour. Il s'installe pour l'util
 
 | Moment | Ce qui se passe |
 |---|---|
-| **Installation** | Raccourci dans le menu Démarrer, puis RedTime s'ouvre. L'accueil propose de démarrer avec Windows; rien n'est activé sans réponse |
+| **Installation** | Raccourci dans le menu Démarrer, puis RedTime s'ouvre. L'accueil propose de démarrer avec Windows; rien n'est activé sans réponse. Un second réglage ouvre aussi la fenêtre |
 | **Mise à jour** | Bouton au bas des réglages. Un réglage, désactivé par défaut, la cherche aussi à l'ouverture de la fenêtre, une fois par jour au plus. L'agent enregistre et s'arrête avant le remplacement des fichiers |
 | **Désinstallation** | L'entrée de démarrage est retirée, puis une question : garder les données (choix par défaut, aussi si on ferme la question) ou tout supprimer. Seuls les fichiers de RedTime sont supprimés, jamais un autre fichier du même dossier |
 
@@ -451,6 +455,20 @@ L'utilisateur a déclaré l'app finie le 2026-12-30, sans demander d'autre chang
 **Pas encore essayé** : la même chose sur un compte Windows neuf, et une mise à jour depuis une vraie version publiée sur GitHub. La première occasion est le passage de 0.4.0 à 1.0.0 sur la machine de l'utilisateur.
 
 L'installateur n'est pas signé : Windows affiche un avertissement SmartScreen au premier lancement. C'est le choix de l'utilisateur, car un certificat est payant. Le README l'explique.
+
+### Version 1.1.0
+
+Demandes de l'utilisateur du 2026-12-31 :
+
+- [x] Démarrer avec Windows et ouvrir aussi la fenêtre, au choix
+- [x] Menu de gauche rangé, qui paraît à l'approche de la souris ou par un bouton à trois barres
+- [x] Mode essentiel sur l'accueil
+
+**Réussite :** après un redémarrage, la fenêtre s'ouvre si le réglage le demande; le menu ne gêne jamais et s'atteint aussi au clavier; le mode essentiel montre une seule app, la bonne, et reste choisi d'une ouverture à l'autre.
+
+**Vérifié le 2026-12-31**, sur la version publiée et des données inventées, avec une souris simulée : ouverture et fermeture du menu de toutes les façons prévues, mode essentiel de 620 sur 440 à 1920 sur 1040 points, app au premier plan, changement d'app affiché en moins d'une seconde, dernière app active, choix gardé après un redémarrage de RedTime. L'agent n'a pas grossi : 3,3 Mo.
+
+**Pas encore essayé** : l'ouverture de la fenêtre après un vrai redémarrage de Windows, et le menu avec une vraie souris.
 
 ---
 

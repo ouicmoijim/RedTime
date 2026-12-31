@@ -9,7 +9,8 @@ namespace RedTime.App.Pages;
 
 /// <summary>
 /// Sur quoi l'utilisateur travaille en ce moment, puis son temps d'écran pour la période choisie. Seul le temps
-/// au premier plan est montré ici : une seule app l'est à la fois.
+/// au premier plan est montré ici : une seule app l'est à la fois. En mode essentiel, il n'en reste que l'app active,
+/// le temps d'écran du jour et le graphique.
 /// </summary>
 public sealed class HomePage : Page
 {
@@ -20,7 +21,14 @@ public sealed class HomePage : Page
     private const int ShortNow = 6;
     private const long NoGroup = 0;
 
+    private static readonly TimeSpan s_tick = TimeSpan.FromSeconds(1);
+
+    // Les totaux s'affichent à la minute près : les recalculer chaque seconde ne montrerait rien de plus.
+    private static readonly TimeSpan s_statsDelay = TimeSpan.FromSeconds(20);
+
     private readonly DispatcherTimer _timer;
+    private EssentialView? _essentialView;
+    private bool _isEssential;
     private DateTimeOffset _statsAt;
     private bool? _software;
     private long _groupId = NoGroup;
@@ -32,13 +40,43 @@ public sealed class HomePage : Page
         : base(services)
     {
         Stats = new StatsModel(services);
-        _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
+        _isEssential = services.Settings.IsEssential();
+        _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = s_tick };
         _timer.Tick += (_, _) => Tick();
     }
 
     public override string Name => Strings.NavHome;
 
     public override string Icon => "\uE80F";
+
+    public override FrameworkElement View => ShowsEssential ? _essentialView ??= new EssentialView { DataContext = this } : base.View;
+
+    /// <summary>Gardé d'une ouverture à l'autre : c'est ainsi que l'utilisateur laisse RedTime à l'écran.</summary>
+    public bool IsEssential
+    {
+        get => _isEssential;
+        set
+        {
+            if (value != _isEssential)
+            {
+                _isEssential = value;
+                Services.Settings.SetEssential(value);
+
+                // La fenêtre remet la page à jour et voit que son écran n'est plus le même.
+                Services.NotifyChanged();
+
+                // La même case existe sur les deux écrans : le clavier y reste.
+                View.Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+                    (View is EssentialView view ? view.EssentialBox : ((HomeView)View).EssentialBox).Focus());
+            }
+        }
+    }
+
+    /// <summary>Mode essentiel : l'app au premier plan, sinon la dernière qui l'a été.</summary>
+    public NowRow? Last { get; private set; }
+
+    /// <summary>Mode essentiel : temps d'écran depuis minuit, peu importe la période du graphique.</summary>
+    public TimeSpan Today { get; private set; }
 
     public StatsModel Stats { get; }
 
@@ -137,23 +175,47 @@ public sealed class HomePage : Page
 
     public override void Refresh()
     {
-        RefreshNow();
-        RefreshStats();
+        if (!ShowsEssential)
+        {
+            RefreshNow();
+        }
 
-        // Le compteur ne tourne que s'il a quelque chose à compter.
-        _timer.IsEnabled = HasNow;
+        RefreshStats();
+        if (ShowsEssential)
+        {
+            RefreshEssential();
+        }
+
+        Schedule();
     }
 
     public override void Pause() => _timer.Stop();
 
     protected override FrameworkElement CreateView() => new HomeView { DataContext = this };
 
+    // Rien n'a encore jamais été enregistré : l'accueil explique d'abord RedTime.
+    private bool ShowsEssential => _isEssential && HasHistory;
+
     private void Tick()
     {
-        RefreshNow();
+        var isDue = DateTimeOffset.UtcNow - _statsAt >= s_statsDelay;
+        if (ShowsEssential)
+        {
+            // Cet écran reste ouvert toute la journée : entre deux relevés, le compteur avance sans relire la base.
+            if (!isDue && Last is { IsInFront: true } active)
+            {
+                active.Advance(DateTimeOffset.UtcNow);
+            }
+            else
+            {
+                Refresh();
+            }
 
-        // Les totaux s'affichent à la minute près : les recalculer chaque seconde ne montrerait rien de plus.
-        if (DateTimeOffset.UtcNow - _statsAt >= TimeSpan.FromSeconds(20))
+            return;
+        }
+
+        RefreshNow();
+        if (isDue)
         {
             RefreshStats();
         }
@@ -162,7 +224,42 @@ public sealed class HomePage : Page
             NotifyAll();
         }
 
-        _timer.IsEnabled = HasNow;
+        Schedule();
+    }
+
+    /// <summary>Le compteur ne tourne que s'il a quelque chose à compter.</summary>
+    private void Schedule()
+    {
+        // Sans app au premier plan, le mode essentiel n'a que « Il y a 3 min » et minuit à suivre.
+        var interval = ShowsEssential && Last is not { IsInFront: true } ? s_statsDelay : s_tick;
+        if (_timer.Interval != interval)
+        {
+            _timer.Interval = interval;
+        }
+
+        _timer.IsEnabled = ShowsEssential || HasNow;
+    }
+
+    private void RefreshEssential()
+    {
+        var now = DateTimeOffset.UtcNow;
+        if (Services.Sessions.LastInFront(now, TimeZoneInfo.Local) is { } group)
+        {
+            var id = group.App.Id;
+            if (Last?.AppId != id)
+            {
+                Last = new NowRow(id, () => Services.Navigator.OpenApp(id));
+            }
+
+            Last!.Update(group, now, Services.Icons.Get(id));
+        }
+        else
+        {
+            Last = null;
+        }
+
+        Today = Services.Compute(Period.Containing(PeriodKind.Day, Format.Today)).Total;
+        NotifyAll();
     }
 
     private void RefreshNow()
@@ -172,7 +269,7 @@ public sealed class HomePage : Page
         var groups = SessionGroup.From(Services.Sessions.Load(today, now))
             .Where(g => NowRow.IsNow(g, now))
             .DistinctBy(g => g.App.Id)
-            .OrderByDescending(g => NowRow.LastInFront(g, now))
+            .OrderByDescending(g => g.LastInFront(now))
             .ToList();
         var hidden = _showsAllNow ? 0 : Math.Max(0, groups.Count - ShortNow);
         HasMoreNow = hidden > 0;
@@ -203,7 +300,11 @@ public sealed class HomePage : Page
 
         var group = groups.FirstOrDefault(g => g.Id == _groupId);
         _groupId = group?.Id ?? NoGroup;
-        Stats.Filter = new StatsFilter(group?.AppIds, _software);
+
+        // Les filtres sont cachés en mode essentiel : le graphique ne doit pas en suivre un sans le dire. Et une barre
+        // ouverte par un clic y resterait, sans rien pour revenir en arrière.
+        Stats.Filter = _isEssential ? StatsFilter.None : new StatsFilter(group?.AppIds, _software);
+        Stats.OpensBars = !_isEssential;
         Stats.Refresh();
 
         // Une app ouverte mais pas encore utilisée ne suffit pas : il n'y a toujours rien à montrer.
